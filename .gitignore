@@ -36,3 +36,5 @@ data/official/*.parquet
 Thumbs.db
 .vscode/
 .idea/
+
+.vercel
