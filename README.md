@@ -48,8 +48,9 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 # Or invoke directly via .\.venv\Scripts\python.exe
 
-pip install -r requirements.txt
-Copy-Item .env.example .env   # Optional; defaults work out of the box
+pip install -r requirements-local.txt   # Full local stack (FAISS, Sentence Transformers, PyTorch, Pytest)
+# Or for lightweight serverless / NumPy-only runtime: pip install -r requirements.txt
+Copy-Item .env.example .env           # Optional; defaults work out of the box
 ```
 
 Ingest the development dataset and build the FAISS indexes:

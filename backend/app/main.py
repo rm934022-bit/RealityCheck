@@ -7,14 +7,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.app.api.routes import get_pipeline, router
-from backend.app.core.config import ROOT_DIR, get_settings
+from backend.app.api.routes import ensure_runtime_initialized, get_pipeline, router
+from backend.app.core.config import ROOT_DIR, get_settings, is_vercel_runtime
 from backend.app.db.database import init_db
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Preload FAISS indexes & embedding model on server startup so first user request is fast
+    ensure_runtime_initialized()
     try:
         get_pipeline().retriever.ensure_indexes_loaded()
     except Exception:
@@ -42,7 +42,7 @@ def create_app() -> FastAPI:
     app.include_router(router)
 
     dist_dir = ROOT_DIR / "frontend" / "dist"
-    if dist_dir.exists() and (dist_dir / "index.html").exists():
+    if not is_vercel_runtime() and dist_dir.exists() and (dist_dir / "index.html").exists():
         assets_dir = dist_dir / "assets"
         products_dir = dist_dir / "products"
         if assets_dir.exists():

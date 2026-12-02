@@ -9,7 +9,7 @@ from typing import List, Optional
 
 import numpy as np
 
-from backend.app.core.config import get_settings
+from backend.app.core.config import get_settings, is_vercel_runtime
 
 
 class BaseEmbedder(ABC):
@@ -22,7 +22,7 @@ class BaseEmbedder(ABC):
 
 
 class HashingFallbackEmbedder(BaseEmbedder):
-    """Deterministic local n-gram embedder used when explicitly configured for offline tests."""
+    """Deterministic local n-gram embedder used in serverless or offline environments without torch."""
 
     def __init__(self, dimension: int = 384) -> None:
         self.dimension = dimension
@@ -89,7 +89,7 @@ def get_embedder(
     resolved_path = (model_path or settings.embedding_model_path).strip()
     resolved_name = (model_name or settings.embedding_model_name).strip()
 
-    if active_backend == "hashing":
+    if active_backend == "hashing" or (active_backend == "auto" and is_vercel_runtime()):
         return HashingFallbackEmbedder(dimension=settings.embedding_dimension)
 
     target = resolved_path if (resolved_path and Path(resolved_path).exists()) else resolved_name

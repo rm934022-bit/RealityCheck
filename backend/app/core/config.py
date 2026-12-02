@@ -1,10 +1,15 @@
 from functools import lru_cache
+import os
 from pathlib import Path
 from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 ROOT_DIR = Path(__file__).resolve().parents[3]
+
+
+def is_vercel_runtime() -> bool:
+    return bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 
 class Settings(BaseSettings):
@@ -21,7 +26,7 @@ class Settings(BaseSettings):
     policy_faiss_index_path: str = "data/policies.faiss"
     policy_faiss_id_map_path: str = "data/policies_faiss_ids.json"
 
-    embedding_backend: str = "sentence_transformers"
+    embedding_backend: str = "auto"
     embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
     embedding_model_path: str = ""
     embedding_dimension: int = 384
@@ -48,7 +53,17 @@ class Settings(BaseSettings):
 
     def resolve_path(self, relative_or_abs: str) -> Path:
         p = Path(relative_or_abs)
-        return p if p.is_absolute() else (ROOT_DIR / p)
+        if p.is_absolute():
+            return p
+        if is_vercel_runtime() and relative_or_abs in {
+            self.sqlite_db_path,
+            self.faiss_index_path,
+            self.faiss_id_map_path,
+            self.policy_faiss_index_path,
+            self.policy_faiss_id_map_path,
+        }:
+            return Path("/tmp/realitycheck") / p.name
+        return ROOT_DIR / p
 
     @property
     def cors_origin_list(self) -> List[str]:

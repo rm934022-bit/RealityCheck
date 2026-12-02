@@ -3,10 +3,14 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
-import faiss
 import numpy as np
+
+try:
+    import faiss  # type: ignore
+except ImportError:
+    faiss = None
 
 from backend.app.core.config import get_settings
 from backend.app.db.database import get_connection, row_to_product_dict, utc_now_iso
@@ -38,6 +42,38 @@ def build_policy_embedding_text(row: Dict[str, Any]) -> str:
     )
 
 
+def _save_vector_artifacts(
+    vectors: np.ndarray,
+    ids: list[str],
+    index_path: Path,
+    id_map_path: Path,
+    model_name: str,
+    dimension: int,
+) -> None:
+    index_path.parent.mkdir(parents=True, exist_ok=True)
+    npy_path = index_path.with_suffix(".npy")
+    np.save(str(npy_path), vectors)
+
+    if faiss is not None:
+        idx = faiss.IndexFlatIP(dimension)
+        if vectors.shape[0] > 0:
+            idx.add(vectors)
+        faiss.write_index(idx, str(index_path))
+
+    id_map_path.write_text(
+        json.dumps(
+            {
+                "model": model_name,
+                "dimension": dimension,
+                "ids": ids,
+                "backend": "faiss" if faiss is not None else "numpy",
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+
 def build_faiss_indexes(
     db_path: Optional[Path] = None,
     product_index_path: Optional[Path] = None,
@@ -46,7 +82,7 @@ def build_faiss_indexes(
     policy_id_map_path: Optional[Path] = None,
     embedder: Optional[BaseEmbedder] = None,
 ) -> Dict[str, Any]:
-    """Build and persist FAISS IP indexes for products and policy sections."""
+    """Build and persist FAISS IP indexes (with NumPy matrix fallback) for products and policies."""
     settings = get_settings()
     resolved_db = db_path or settings.resolve_path(settings.sqlite_db_path)
     prod_idx_p = product_index_path or settings.resolve_path(settings.faiss_index_path)
@@ -69,18 +105,13 @@ def build_faiss_indexes(
     if prod_vectors.shape[0] == 0:
         prod_vectors = np.zeros((0, active_embedder.dimension), dtype=np.float32)
 
-    prod_index = faiss.IndexFlatIP(active_embedder.dimension)
-    if prod_vectors.shape[0] > 0:
-        prod_index.add(prod_vectors)
-
-    prod_idx_p.parent.mkdir(parents=True, exist_ok=True)
-    faiss.write_index(prod_index, str(prod_idx_p))
-    prod_map_p.write_text(
-        json.dumps(
-            {"model": active_embedder.model_name, "dimension": active_embedder.dimension, "ids": prod_ids},
-            indent=2,
-        ),
-        encoding="utf-8",
+    _save_vector_artifacts(
+        prod_vectors,
+        prod_ids,
+        prod_idx_p,
+        prod_map_p,
+        active_embedder.model_name,
+        active_embedder.dimension,
     )
 
     pol_texts = [build_policy_embedding_text(p) for p in policies]
@@ -89,18 +120,13 @@ def build_faiss_indexes(
     if pol_vectors.shape[0] == 0:
         pol_vectors = np.zeros((0, active_embedder.dimension), dtype=np.float32)
 
-    pol_index = faiss.IndexFlatIP(active_embedder.dimension)
-    if pol_vectors.shape[0] > 0:
-        pol_index.add(pol_vectors)
-
-    pol_idx_p.parent.mkdir(parents=True, exist_ok=True)
-    faiss.write_index(pol_index, str(pol_idx_p))
-    pol_map_p.write_text(
-        json.dumps(
-            {"model": active_embedder.model_name, "dimension": active_embedder.dimension, "ids": pol_ids},
-            indent=2,
-        ),
-        encoding="utf-8",
+    _save_vector_artifacts(
+        pol_vectors,
+        pol_ids,
+        pol_idx_p,
+        pol_map_p,
+        active_embedder.model_name,
+        active_embedder.dimension,
     )
 
     with get_connection(resolved_db) as conn:
@@ -116,6 +142,7 @@ def build_faiss_indexes(
     return {
         "status": "ok",
         "embedding_model": active_embedder.model_name,
+        "vector_backend": "faiss" if faiss is not None else "numpy",
         "dimension": active_embedder.dimension,
         "product_vectors": len(prod_ids),
         "policy_vectors": len(pol_ids),
@@ -125,7 +152,7 @@ def build_faiss_indexes(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build FAISS indexes for RealityCheck")
+    parser = argparse.ArgumentParser(description="Build vector indexes for RealityCheck")
     parser.add_argument("--db", type=str, default=None, help="SQLite database path")
     args = parser.parse_args()
     res = build_faiss_indexes(db_path=Path(args.db) if args.db else None)

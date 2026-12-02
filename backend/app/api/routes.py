@@ -7,26 +7,51 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Query
 
 from backend.app.core.config import get_settings
-from backend.app.db.database import get_connection, row_to_product_dict
+from backend.app.db.database import get_connection, init_db, row_to_product_dict
 from backend.app.db.schemas import ChatRequest, ChatResponse, PolicySectionRecord
 from backend.app.evaluation.runner import get_latest_eval_run, load_test_cases, run_evaluation_suite
+from backend.app.ingestion.ingest import ingest_dataset
 from backend.app.pipeline import ShoppingAssistantPipeline
 
 router = APIRouter(prefix="/api")
 
 _PIPELINE: Optional[ShoppingAssistantPipeline] = None
+_INITIALIZED: bool = False
+
+
+def ensure_runtime_initialized() -> None:
+    """Ensure SQLite database and vector index exist (auto-seeds /tmp on Vercel cold starts)."""
+    global _INITIALIZED
+    if _INITIALIZED:
+        return
+    settings = get_settings()
+    db_path = settings.resolve_path(settings.sqlite_db_path)
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        count = conn.execute("SELECT COUNT(*) FROM products").fetchone()[0]
+    if count == 0:
+        ingest_dataset(
+            source_dir=settings.resolve_path(settings.data_dir),
+            db_path=db_path,
+            mapping_path=settings.resolve_path(settings.schema_mapping_path),
+        )
+    _INITIALIZED = True
 
 
 def get_pipeline() -> ShoppingAssistantPipeline:
     global _PIPELINE
     if _PIPELINE is None:
+        ensure_runtime_initialized()
         _PIPELINE = ShoppingAssistantPipeline()
+        _PIPELINE.retriever.ensure_indexes_loaded()
     return _PIPELINE
 
 
 def set_pipeline(pipeline: Optional[ShoppingAssistantPipeline]) -> None:
-    global _PIPELINE
+    global _PIPELINE, _INITIALIZED
     _PIPELINE = pipeline
+    if pipeline is not None:
+        _INITIALIZED = True
 
 
 @router.get("/health")

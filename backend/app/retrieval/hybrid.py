@@ -6,8 +6,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import faiss
 import numpy as np
+
+try:
+    import faiss  # type: ignore
+except ImportError:
+    faiss = None
 
 from backend.app.core.config import get_settings
 from backend.app.db.database import get_connection, row_to_product_dict
@@ -59,7 +63,7 @@ class RetrievalResult:
 
 
 class HybridRetriever:
-    """Combines SQLite hard constraint filtering with FAISS semantic ranking."""
+    """Combines SQLite hard constraint filtering with FAISS (or NumPy fallback) semantic ranking."""
 
     def __init__(
         self,
@@ -78,19 +82,27 @@ class HybridRetriever:
         self.policy_id_map_path = policy_id_map_path or settings.resolve_path(settings.policy_faiss_id_map_path)
         self.embedder = embedder or get_embedder()
 
-        self._product_index: Optional[faiss.Index] = None
+        self._product_index: Any = None
+        self._product_matrix: Optional[np.ndarray] = None
         self._product_ids: List[str] = []
         self._product_id_to_pos: Dict[str, int] = {}
 
-        self._policy_index: Optional[faiss.Index] = None
+        self._policy_index: Any = None
+        self._policy_matrix: Optional[np.ndarray] = None
         self._policy_ids: List[str] = []
         self._policy_id_to_pos: Dict[str, int] = {}
 
     def ensure_indexes_loaded(self) -> None:
+        prod_npy = self.product_index_path.with_suffix(".npy")
+        pol_npy = self.policy_index_path.with_suffix(".npy")
+
+        has_prod_vecs = self.product_index_path.exists() if faiss is not None else prod_npy.exists()
+        has_pol_vecs = self.policy_index_path.exists() if faiss is not None else pol_npy.exists()
+
         need_build = not (
-            self.product_index_path.exists()
+            has_prod_vecs
+            and has_pol_vecs
             and self.product_id_map_path.exists()
-            and self.policy_index_path.exists()
             and self.policy_id_map_path.exists()
         )
         if need_build:
@@ -103,21 +115,33 @@ class HybridRetriever:
                 embedder=self.embedder,
             )
 
-        if self._product_index is None:
-            self._product_index = faiss.read_index(str(self.product_index_path))
+        if self._product_ids == []:
             prod_meta = json.loads(self.product_id_map_path.read_text(encoding="utf-8"))
             self._product_ids = prod_meta["ids"]
             self._product_id_to_pos = {pid: idx for idx, pid in enumerate(self._product_ids)}
 
-        if self._policy_index is None:
-            self._policy_index = faiss.read_index(str(self.policy_index_path))
+        if self._product_index is None and faiss is not None and self.product_index_path.exists():
+            self._product_index = faiss.read_index(str(self.product_index_path))
+        if self._product_matrix is None and prod_npy.exists():
+            self._product_matrix = np.load(str(prod_npy))
+
+        if self._policy_ids == []:
             pol_meta = json.loads(self.policy_id_map_path.read_text(encoding="utf-8"))
             self._policy_ids = pol_meta["ids"]
             self._policy_id_to_pos = {sid: idx for idx, sid in enumerate(self._policy_ids)}
 
+        if self._policy_index is None and faiss is not None and self.policy_index_path.exists():
+            self._policy_index = faiss.read_index(str(self.policy_index_path))
+        if self._policy_matrix is None and pol_npy.exists():
+            self._policy_matrix = np.load(str(pol_npy))
+
     def reload_indexes(self) -> None:
         self._product_index = None
+        self._product_matrix = None
+        self._product_ids = []
         self._policy_index = None
+        self._policy_matrix = None
+        self._policy_ids = []
         self.ensure_indexes_loaded()
 
     def get_known_brands(self) -> List[str]:
@@ -175,7 +199,6 @@ class HybridRetriever:
 
         products = [ProductRecord(**row_to_product_dict(r)) for r in rows]
 
-        # Exact size option check when requested
         if constraints.size:
             target_size = constraints.size.lower().replace(" ", "")
             filtered: List[ProductRecord] = []
@@ -185,7 +208,6 @@ class HybridRetriever:
                     filtered.append(p)
             products = filtered
 
-        # Guard against subcategory false-positive like "Shirt" matching "T-Shirt"
         if constraints.subcategory and constraints.subcategory.lower() == "shirts":
             products = [
                 p
@@ -220,28 +242,37 @@ class HybridRetriever:
         candidates: List[ProductRecord],
     ) -> Dict[str, float]:
         self.ensure_indexes_loaded()
-        if not candidates or self._product_index is None or self._product_index.ntotal == 0:
+        if not candidates:
             return {}
 
         q_vec = self.embedder.encode([query_text])
-        faiss_indices = [
+        pos_list = [
             self._product_id_to_pos[p.id]
             for p in candidates
             if p.id in self._product_id_to_pos
         ]
-        if not faiss_indices:
+        if not pos_list:
             return {}
 
-        selector = faiss.IDSelectorBatch(faiss_indices)
-        params = faiss.SearchParameters(sel=selector)
-        k = len(faiss_indices)
-        distances, indices = self._product_index.search(q_vec, k, params=params)
+        if faiss is not None and self._product_index is not None and self._product_index.ntotal > 0:
+            selector = faiss.IDSelectorBatch(pos_list)
+            params = faiss.SearchParameters(sel=selector)
+            distances, indices = self._product_index.search(q_vec, len(pos_list), params=params)
+            scores: Dict[str, float] = {}
+            for idx, dist in zip(indices[0], distances[0]):
+                if 0 <= idx < len(self._product_ids):
+                    scores[self._product_ids[idx]] = float(dist)
+            return scores
 
-        scores: Dict[str, float] = {}
-        for idx, dist in zip(indices[0], distances[0]):
-            if idx >= 0 and idx < len(self._product_ids):
-                scores[self._product_ids[idx]] = float(dist)
-        return scores
+        if self._product_matrix is not None and self._product_matrix.shape[0] > 0:
+            sub_mat = self._product_matrix[pos_list]
+            dots = sub_mat @ q_vec[0]
+            return {
+                self._product_ids[pos]: float(score)
+                for pos, score in zip(pos_list, dots)
+            }
+
+        return {}
 
     def _lexical_overlap_score(self, keywords: List[str], product: ProductRecord) -> Tuple[float, List[str]]:
         if not keywords:
@@ -293,7 +324,6 @@ class HybridRetriever:
     def search_products(self, parsed: ParsedQuery, limit: int = 8) -> RetrievalResult:
         self.ensure_indexes_loaded()
 
-        # 1. Explicit SKU IDs override search filters
         if parsed.explicit_product_ids:
             placeholders = ",".join("?" for _ in parsed.explicit_product_ids)
             with get_connection(self.db_path) as conn:
@@ -313,7 +343,6 @@ class HybridRetriever:
                 total_sql_candidates=len(products),
             )
 
-        # 2. Check for explicit out-of-catalogue product terms (e.g., iPhone, Rolex)
         absent_term = self._detect_absent_item_term(parsed)
         if absent_term:
             policies = self.search_policies(parsed.raw_query, [], limit=2) if parsed.policy_query_active else []
@@ -325,12 +354,10 @@ class HybridRetriever:
                 total_sql_candidates=0,
             )
 
-        # 3. Pure policy query skips product search unless constraints exist
         if parsed.intent == "policy_query":
             policies = self.search_policies(parsed.raw_query, [], limit=4)
             return RetrievalResult(products=[], policies=policies, total_sql_candidates=0)
 
-        # 4. SQLite hard-constraint filtering
         constraints = parsed.merged_constraints
         candidates = self._query_sql_candidates(constraints)
         total_sql = len(candidates)
@@ -345,7 +372,6 @@ class HybridRetriever:
                 total_sql_candidates=0,
             )
 
-        # 5. FAISS semantic ranking within verified SQL candidates
         semantic_query = parsed.normalized_query or " ".join(constraints.keywords) or (constraints.category or "")
         faiss_scores = self._score_candidates_faiss(semantic_query, candidates)
 
@@ -379,7 +405,6 @@ class HybridRetriever:
             if kw_hits:
                 matched_fields.extend(f"term:{kw}" for kw in kw_hits)
 
-            # When user gave zero structured filters, enforce semantic/lexical relevance gate
             if not has_structured_filter and constraints.keywords:
                 if lex == 0.0 and sem < 0.34:
                     continue
@@ -447,11 +472,15 @@ class HybridRetriever:
         scored: List[Tuple[float, PolicySectionRecord]] = []
 
         faiss_scores: Dict[str, float] = {}
-        if self._policy_index is not None and self._policy_index.ntotal > 0:
+        if faiss is not None and self._policy_index is not None and self._policy_index.ntotal > 0:
             dists, idxs = self._policy_index.search(q_vec, min(len(self._policy_ids), 10))
             for idx, dist in zip(idxs[0], dists[0]):
                 if 0 <= idx < len(self._policy_ids):
                     faiss_scores[self._policy_ids[idx]] = float(dist)
+        elif self._policy_matrix is not None and self._policy_matrix.shape[0] > 0:
+            dots = self._policy_matrix @ q_vec[0]
+            for sid, score in zip(self._policy_ids, dots):
+                faiss_scores[sid] = float(score)
 
         for sid, pol in all_policies.items():
             score = faiss_scores.get(sid, 0.0)
