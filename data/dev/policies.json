@@ -1,0 +1,71 @@
+{
+  "policy_label": "DEMONSTRATION_POLICY",
+  "is_demonstration": true,
+  "notice": "Demonstration retail policy documents created for local development until official RT-03 policy documents are provided.",
+  "sections": [
+    {
+      "section_id": "POL-RET-01",
+      "policy_name": "Return & Exchange Policy",
+      "title": "Standard 14-Day Return Window (Apparel, Footwear, Bags & Home)",
+      "content": "Apparel, Footwear, Bags & Travel, and Home & Kitchen items may be returned or exchanged within 14 calendar days from the date of delivery, provided the item is unused, unwashed, with all original tags and retail packaging intact. Returns cannot be accepted after 14 days from delivery under any circumstance.",
+      "applies_to": ["Apparel", "Footwear", "Bags & Travel", "Home & Kitchen"],
+      "source_file": "data/dev/policies.json"
+    },
+    {
+      "section_id": "POL-RET-02",
+      "policy_name": "Return & Exchange Policy",
+      "title": "7-Day Replacement Policy (Electronics & Accessories)",
+      "content": "Electronics & Accessories are eligible for a 7-calendar-day replacement or refund only in cases of dead-on-arrival (DOA), manufacturing defect, missing accessories, or physical damage reported with unboxing evidence within 48 hours of delivery. Change-of-mind returns are not accepted for opened Electronics & Accessories after 7 days.",
+      "applies_to": ["Electronics & Accessories"],
+      "source_file": "data/dev/policies.json"
+    },
+    {
+      "section_id": "POL-RET-03",
+      "policy_name": "Return & Exchange Policy",
+      "title": "Non-Returnable Items & Refund Processing Timeline",
+      "content": "Opened Personal Care items, hygiene-sensitive accessories (such as opened in-ear tips without defect), and final-clearance products explicitly marked non-returnable cannot be returned. Once a returned item passes doorstep or warehouse quality inspection, refunds are issued to the original payment method within 5 to 7 business days.",
+      "applies_to": ["Personal Care", "All"],
+      "source_file": "data/dev/policies.json"
+    },
+    {
+      "section_id": "POL-WAR-01",
+      "policy_name": "Warranty Policy",
+      "title": "1-Year Limited Electronics Warranty",
+      "content": "Electronics & Accessories include a 1-year limited manufacturer warranty covering internal hardware and electrical defects from the invoice date, unless a shorter or longer warranty is explicitly listed in the product record. Physical damage, liquid ingress, unauthorized repairs, and normal battery degradation are excluded.",
+      "applies_to": ["Electronics & Accessories"],
+      "source_file": "data/dev/policies.json"
+    },
+    {
+      "section_id": "POL-WAR-02",
+      "policy_name": "Warranty Policy",
+      "title": "Apparel, Footwear & Home Goods Warranty Coverage",
+      "content": "Apparel, Footwear, Personal Care, and general Home & Kitchen items do not include an extended manufacturer warranty beyond the applicable 14-day return window, unless a specific warranty duration is explicitly recorded in the product's verified attributes.",
+      "applies_to": ["Apparel", "Footwear", "Home & Kitchen", "Personal Care", "Bags & Travel"],
+      "source_file": "data/dev/policies.json"
+    },
+    {
+      "section_id": "POL-SHP-01",
+      "policy_name": "Shipping Policy",
+      "title": "Standard Domestic Shipping Rates & Delivery Timelines",
+      "content": "Standard domestic shipping across India is free on orders of ₹999 or above. Orders below ₹999 incur a flat shipping fee of ₹79. Estimated delivery takes 3 to 5 business days in metro cities and 5 to 7 business days in non-metro pin codes after dispatch.",
+      "applies_to": ["All"],
+      "source_file": "data/dev/policies.json"
+    },
+    {
+      "section_id": "POL-SHP-02",
+      "policy_name": "Shipping Policy",
+      "title": "Express Delivery Exclusions & Dispatch Cut-Off",
+      "content": "Express next-business-day delivery is available in Bengaluru, Mumbai, Delhi NCR, Hyderabad, Chennai, and Pune for ₹149 per order on items under 3 kg. Cabin luggage and bulky home appliances are excluded from express delivery. Orders placed before 2:00 PM IST dispatch the same business day.",
+      "applies_to": ["All"],
+      "source_file": "data/dev/policies.json"
+    },
+    {
+      "section_id": "POL-CAN-01",
+      "policy_name": "Cancellation & Pricing Policy",
+      "title": "Pre-Dispatch Cancellation & Verified Catalogue Pricing",
+      "content": "Orders may be cancelled without penalty prior to warehouse dispatch. Once dispatched, standard return rules apply. All listed prices in INR (₹) are inclusive of applicable GST. RealityCheck does not offer external marketplace price matching.",
+      "applies_to": ["All"],
+      "source_file": "data/dev/policies.json"
+    }
+  ]
+}

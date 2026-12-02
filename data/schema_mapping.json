@@ -1,0 +1,30 @@
+{
+  "_comment": "Configurable mapping for RealityCheck CSV/JSON ingestion. Update field_aliases to adapt to official competition datasets without changing application code.",
+  "dataset_files": {
+    "products": ["products.json", "products.csv", "catalogue.json", "catalogue.csv"],
+    "policies": ["policies.json", "policies.md", "policies.csv"]
+  },
+  "product_field_aliases": {
+    "id": ["id", "product_id", "sku", "item_id", "asin"],
+    "title": ["title", "name", "product_name", "item_name"],
+    "description": ["description", "desc", "summary", "details", "product_description"],
+    "category": ["category", "main_category", "department", "product_category"],
+    "subcategory": ["subcategory", "sub_category", "type", "product_type"],
+    "brand": ["brand", "manufacturer", "make", "label"],
+    "price_inr": ["price_inr", "price", "selling_price", "sale_price", "mrp_inr", "amount"],
+    "currency": ["currency", "curr"],
+    "stock_qty": ["stock_qty", "stock", "quantity", "qty", "inventory", "available_qty"],
+    "in_stock": ["in_stock", "available", "availability", "is_available"],
+    "rating": ["rating", "avg_rating", "average_rating", "stars"],
+    "rating_count": ["rating_count", "review_count", "reviews_count", "num_reviews"],
+    "color": ["color", "colour", "shade"],
+    "material": ["material", "fabric", "composition"],
+    "size_options": ["size_options", "sizes", "available_sizes", "size"],
+    "attributes": ["attributes", "specs", "specifications", "metadata"],
+    "image_url": ["image_url", "image", "thumbnail", "img_url", "photo_url"]
+  },
+  "defaults": {
+    "currency": "INR",
+    "in_stock_when_qty_positive": true
+  }
+}
