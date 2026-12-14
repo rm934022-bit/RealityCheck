@@ -5,13 +5,14 @@ Read this first, then `ARCHITECTURE.md`, `PROGRESS.md`, `COMPETITION_RULES.md`, 
 ## 1. What this project is
 A grounded conversational shopping assistant for the fictional **Saffron Retail Group**. It answers over a fixed 5,000-product catalogue and a store policy, in English and Hinglish. Every claim cites a product ID or policy section, and it never invents a price. Final actions are only `answer`, `clarify`, `refuse`. It must run **offline** during judging.
 
-## 2. Status: Phase 6 COMPLETE (Phases 1–6 done; Frontend & final submission pending)
+## 2. Status: Phase 7 COMPLETE (Phases 1–7 done; Final 150-question submission & zip packaging pending)
 | Item | Result |
 |---|---|
 | Official dev score (unchanged `evaluate.py`, 40 questions) | **1.0000** (supplied baseline: 0.7315) |
 | Action accuracy / hallucinated prices | 1.000 / **0** |
 | Dev latency mean / p95 (cold+warm) | 68.86 / 47.62 ms; warm mean 62.53 / P50 55.12 / P95 93.18 ms; FactGate 0.648 ms; tokens 0 / 0 |
-| Automated tests | **63 passed** (`pytest backend/tests`) |
+| Backend / Frontend automated tests | **63 passed** (`pytest backend/tests`) · **5 passed** (`vitest run`) · Playwright E2E **passed** |
+| Frontend production build (`npm run build`) | `tsc --noEmit` 0 errors · `vite build` 186 ms (offline Fontsource fonts, lazy routes) |
 | Phase 6 150-case generalization (Independent Factual Oracle) | **150/150** (100.00%), **0** hallucinated prices, **0** constraint violations |
 | Phase 6 multi-turn robustness | **12/12** conversations (**26/26** turns), reset + 4-thread concurrent OK |
 | PriceGuard stress (`n=12`) & Infra/Adversarial (`n=5`) | **12/12** (`0` escaped) & **5/5** |

@@ -244,3 +244,10 @@ pytest backend/tests -v
 - PriceGuard stress (`12/12`, `0` escaped), adversarial & infra recovery (`5/5`), offline readiness verified (`offline_readiness.json`).
 - EvalLab read-only API: `GET /api/v1/evaluation/{summary,runs,runs/{run_id},comparison,failures}`.
 - Official dev score: **1.0000** (`63/63` pytest tests passing, `0` tokens, `12/12` official file checksums match).
+
+## Phase 7 status — Full-Stack Frontend (`FULL_CODE/frontend/`)
+
+- Stack: React, TypeScript (strict), Vite, Tailwind CSS, TanStack Query, Zustand, Recharts, Motion, Lucide, locally bundled Fontsource fonts (100% offline).
+- Routes: `/` (Discover), `/assistant` (Chat + Evidence Inspector), `/catalogue` (5,000 products, server-side pagination), `/product/:id`, `/compare`, `/policies`, `/evaluation` (EvalLab), `/verification` (FactGate Lab), `/system` (System Status + Warmup).
+- Startup: `./FULL_CODE/scripts/start_fullstack.sh` (starts FastAPI on `:8000`, runs `/api/v1/warmup`, starts Vite on `:5173`), or `cd FULL_CODE/frontend && npm run build`.
+- Verification: `tsc --noEmit` 0 errors, `npm run build` 186 ms, `npm test` (5/5 Vitest), Playwright full-stack E2E passed across 320px–1920px with 0 console errors.

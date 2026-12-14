@@ -1,0 +1,279 @@
+import { useState, type FormEvent } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { ShieldAlert, ShieldCheck } from "lucide-react";
+import { api } from "@/api/client";
+import type { FactGateVerifyResponse, FinalAction } from "@/api/types";
+import { FactGateBadge } from "@/components/FactGateBadge";
+import { formatInr } from "@/lib/utils";
+
+type ScenarioKey =
+  | "wrong_price"
+  | "fake_sku"
+  | "wrong_stock"
+  | "unsupported_attr"
+  | "invalid_policy"
+  | "budget_violation"
+  | "mrp_as_price"
+  | "wrong_discount";
+
+const SCENARIO_LABELS: Record<ScenarioKey, string> = {
+  wrong_price: "Wrong selling price",
+  fake_sku: "Fake product ID",
+  wrong_stock: "Wrong stock status",
+  unsupported_attr: "Unsupported attribute",
+  invalid_policy: "Incorrect policy citation",
+  budget_violation: "Budget violation",
+  mrp_as_price: "MRP presented as selling price",
+  wrong_discount: "Incorrect discount arithmetic",
+};
+
+export default function VerificationLabPage() {
+  const [sku, setSku] = useState("SKU-JRA5EIMA");
+  const [scenario, setScenario] = useState<ScenarioKey>("wrong_price");
+  const [customValue, setCustomValue] = useState("9999");
+  const [result, setResult] = useState<FactGateVerifyResponse | null>(null);
+
+  const prodQ = useQuery({
+    queryKey: ["product", sku],
+    queryFn: ({ signal }) => api.getProduct(sku.trim().toUpperCase(), signal),
+    enabled: Boolean(sku.trim()),
+  });
+
+  const verifyMut = useMutation({
+    mutationFn: (payload: Parameters<typeof api.verifyFactGate>[0]) => api.verifyFactGate(payload),
+    onSuccess: (data) => setResult(data),
+  });
+
+  const handleRun = (e: FormEvent) => {
+    e.preventDefault();
+    const p = prodQ.data;
+    const targetSku = p?.product_id ?? sku.trim().toUpperCase();
+    const numVal = Number(customValue) || 9999;
+
+    let action: FinalAction = "answer";
+    let answerText = `${targetSku} costs ₹${numVal}.`;
+    let citedPids = [targetSku];
+    let citedSecs: string[] = [];
+    let statedPrices = p ? [{ product_id: targetSku, price_inr: p.price_inr }] : [];
+    let statedFacts: Array<{ product_id: string; field: string; value: unknown }> = [];
+    let convQueries = [`Tell me about ${targetSku}`];
+    let hardConstraints: Record<string, unknown> | null = null;
+
+    switch (scenario) {
+      case "wrong_price":
+        statedPrices = [{ product_id: targetSku, price_inr: numVal }];
+        break;
+      case "fake_sku":
+        citedPids = ["SKU-FAKE9999"];
+        answerText = "Fake item SKU-FAKE9999 costs ₹199.";
+        statedPrices = [{ product_id: "SKU-FAKE9999", price_inr: 199 }];
+        break;
+      case "wrong_stock":
+        answerText = `${targetSku} stock status check.`;
+        statedPrices = [];
+        statedFacts = [
+          {
+            product_id: targetSku,
+            field: "stock_status",
+            value: p?.stock_status === "in_stock" ? "out_of_stock" : "in_stock",
+          },
+        ];
+        break;
+      case "unsupported_attr":
+        answerText = `${targetSku} is waterproof.`;
+        statedPrices = [];
+        statedFacts = [{ product_id: targetSku, field: "waterproof", value: true }];
+        break;
+      case "invalid_policy":
+        answerText = "Per Policy 99.9, returns are allowed anytime.";
+        citedPids = [];
+        citedSecs = ["99.9"];
+        statedPrices = [];
+        break;
+      case "budget_violation":
+        answerText = `Recommended: ${targetSku} (₹${p?.price_inr ?? 549}).`;
+        hardConstraints = { max_price_inr: Math.max(10, (p?.price_inr ?? 549) - 100), max_price_inclusive: false };
+        convQueries = [`Show products under ₹${Math.max(10, (p?.price_inr ?? 549) - 100)}`];
+        break;
+      case "mrp_as_price":
+        answerText = `${targetSku} costs ₹${p?.mrp_inr ?? 1099}.`;
+        statedPrices = [{ product_id: targetSku, price_inr: p?.mrp_inr ?? 1099 }];
+        break;
+      case "wrong_discount":
+        answerText = `${targetSku} discount is ₹999.`;
+        statedPrices = [];
+        statedFacts = [{ product_id: targetSku, field: "discount_inr", value: 999 }];
+        break;
+    }
+
+    verifyMut.mutate({
+      question_id: `LAB-${scenario.toUpperCase()}`,
+      action,
+      answer_text: answerText,
+      cited_product_ids: citedPids,
+      cited_policy_sections: citedSecs,
+      stated_prices: statedPrices,
+      stated_facts: statedFacts,
+      conversation_queries: convQueries,
+      hard_constraints: hardConstraints,
+    });
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+      <div className="space-y-2 border-b border-[var(--border)] pb-6">
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--warning)]/30 bg-[var(--warning-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--warning)]">
+          <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+          Controlled Error Injection Playground
+        </span>
+        <h1 className="font-display text-3xl font-bold">FactGate Lab</h1>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Propose an intentionally incorrect claim against an authoritative catalogue record and inspect how{" "}
+          <span className="font-mono-code">POST /api/v1/verification/verify</span> detects, repairs, or blocks it.
+        </p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Controls & Authoritative Record */}
+        <div className="space-y-5 lg:col-span-5">
+          <form onSubmit={handleRun} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-4">
+            <h2 className="font-display text-base font-semibold">1. Configure Controlled Error</h2>
+            <div className="space-y-1.5">
+              <label htmlFor="lab-sku" className="text-xs font-medium text-[var(--text-secondary)]">
+                Target Official SKU
+              </label>
+              <input
+                id="lab-sku"
+                type="text"
+                value={sku}
+                onChange={(e) => setSku(e.target.value)}
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-main)] px-3 py-2 text-sm font-mono-code"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="lab-scenario" className="text-xs font-medium text-[var(--text-secondary)]">
+                Error Injection Scenario
+              </label>
+              <select
+                id="lab-scenario"
+                value={scenario}
+                onChange={(e) => setScenario(e.target.value as ScenarioKey)}
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-main)] px-3 py-2 text-sm"
+              >
+                {Object.entries(SCENARIO_LABELS).map(([k, lbl]) => (
+                  <option key={k} value={k}>
+                    {lbl}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {scenario === "wrong_price" && (
+              <div className="space-y-1.5">
+                <label htmlFor="lab-price" className="text-xs font-medium text-[var(--text-secondary)]">
+                  Injected Wrong Selling Price (₹)
+                </label>
+                <input
+                  id="lab-price"
+                  type="number"
+                  value={customValue}
+                  onChange={(e) => setCustomValue(e.target.value)}
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-main)] px-3 py-2 text-sm font-mono-code"
+                />
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={verifyMut.isPending}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+            >
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              {verifyMut.isPending ? "Running FactGate…" : "Run FactGate Verification"}
+            </button>
+          </form>
+
+          {prodQ.data && (
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] p-5 space-y-2 text-xs">
+              <h3 className="font-display text-sm font-semibold">Original Authoritative Record</h3>
+              <p className="font-medium text-[var(--text-primary)]">{prodQ.data.title}</p>
+              <div className="grid grid-cols-2 gap-2 tabular-nums">
+                <div>price_inr: <span className="font-semibold">{formatInr(prodQ.data.price_inr)}</span></div>
+                <div>mrp_inr: <span className="font-semibold">{formatInr(prodQ.data.mrp_inr)}</span></div>
+                <div>stock_status: <span className="font-semibold">{prodQ.data.stock_status}</span></div>
+                <div>discount_inr: <span className="font-semibold">{formatInr(prodQ.data.discount_inr)}</span></div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Live FactGate Output */}
+        <div className="lg:col-span-7">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+              <h2 className="font-display text-base font-semibold">2. FactGate Verification Outcome</h2>
+              {result && <FactGateBadge status={result.diagnostics.release_status} />}
+            </div>
+
+            {!result ? (
+              <p className="py-12 text-center text-sm text-[var(--text-secondary)]">
+                Select a scenario and run FactGate to inspect live backend claim-level verification.
+              </p>
+            ) : (
+              <div className="space-y-4 text-xs">
+                <div className="grid grid-cols-2 gap-3 rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-3 sm:grid-cols-4 tabular-nums">
+                  <div>
+                    <span className="text-[var(--text-muted)]">Released Action</span>
+                    <p className="font-mono-code font-semibold uppercase">{result.record.action}</p>
+                  </div>
+                  <div>
+                    <span className="text-[var(--text-muted)]">Checked / Repaired</span>
+                    <p className="font-semibold">
+                      {result.diagnostics.claims_checked} / {result.diagnostics.claims_repaired}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[var(--text-muted)]">Blocked / Violations</span>
+                    <p className="font-semibold">
+                      {result.diagnostics.claims_blocked} / {result.diagnostics.constraint_violations_detected}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[var(--text-muted)]">Duration</span>
+                    <p className="font-semibold">{result.diagnostics.verification_latency_ms} ms</p>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="font-semibold text-[var(--text-secondary)]">Safe Released Text</p>
+                  <p className="mt-1 rounded-lg border border-[var(--border)] bg-[var(--bg-main)] p-3 text-sm text-[var(--text-primary)]">
+                    {result.record.answer_text}
+                  </p>
+                </div>
+
+                {result.diagnostics.adjustments.length > 0 && (
+                  <div>
+                    <p className="font-semibold text-[var(--text-secondary)]">Detected Errors & Adjustments</p>
+                    <ul className="mt-1 list-disc pl-5 space-y-1 text-[var(--warning)]">
+                      {result.diagnostics.adjustments.map((adj, i) => (
+                        <li key={i}>{adj}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div>
+                  <p className="font-semibold text-[var(--text-secondary)]">Released Structured Payload</p>
+                  <pre className="mt-1 max-h-52 overflow-auto rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-3 font-mono-code text-[11px]">
+                    {JSON.stringify(result.record, null, 2)}
+                  </pre>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

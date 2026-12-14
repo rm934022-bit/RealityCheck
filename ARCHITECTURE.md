@@ -24,7 +24,9 @@ RealityCheck/                     (repo root = R3_Grounded_Shopping_Assistant)
     │   ├── llm/             OptionalLocalLLMService (Qwen2.5-1.5B-Instruct GGUF, disabled by default)
     │   └── main.py          FastAPI app
     ├── backend/tests/       63 tests
-    ├── data/ models/ storage/ (git-ignored)   baseline/ docs/ evaluation/ scripts/ frontend/(empty)
+    ├── frontend/            React 19 + TypeScript (strict) + Vite + Tailwind v4 + TanStack Query + Zustand + Recharts + Motion + Fontsource (offline)
+    │   └── src/             api/, components/, pages/ (9 routes), store/, lib/, test/
+    ├── data/ models/ storage/ (git-ignored)   baseline/ docs/ evaluation/ scripts/ (incl. start_fullstack.sh)
     └── evaluate.py download_models.py sample_submission.jsonl requirements.txt .env.example
 ```
 

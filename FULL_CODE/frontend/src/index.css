@@ -1,0 +1,89 @@
+@import "tailwindcss";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+
+:root {
+  --bg-main: #FAF7F5;
+  --bg-secondary: #F5F5F4;
+  --bg-card: #FFFFFF;
+  --text-primary: #1C1917;
+  --text-secondary: #78716C;
+  --text-muted: #A8A29E;
+  --accent: #A67B5B;
+  --accent-hover: #8E6547;
+  --aluminium: #E2E8F0;
+  --border: #E7E5E4;
+  --border-strong: #D6D3D1;
+  --verified: #047857;
+  --verified-bg: #ECFDF5;
+  --warning: #B45309;
+  --warning-bg: #FFFBEB;
+  --danger: #B91C1C;
+  --danger-bg: #FEF2F2;
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.dark {
+  --bg-main: #141311;
+  --bg-secondary: #1C1917;
+  --bg-card: #24211E;
+  --text-primary: #FAF7F5;
+  --text-secondary: #A8A29E;
+  --text-muted: #78716C;
+  --accent: #B89272;
+  --accent-hover: #CCA788;
+  --aluminium: #334155;
+  --border: #38332F;
+  --border-strong: #4A443F;
+  --verified: #34D399;
+  --verified-bg: rgba(4, 120, 87, 0.18);
+  --warning: #FBBF24;
+  --warning-bg: rgba(180, 83, 9, 0.18);
+  --danger: #F87171;
+  --danger-bg: rgba(185, 28, 28, 0.18);
+}
+
+html,
+body {
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focus visibility for WCAG AA */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -8,16 +8,14 @@
 | 3 | Query intelligence: 16 intents, bilingual (English/Hinglish) lexicon, attribute registry, numeric/budget parsing, negation, preferences, comparison/superlative, policy topics, warranty 3.1 handling, context references, unsupported detection | 180/181 synthetic cases |
 | 4 | Conversation memory, context resolution, constraint inheritance, topic switching, pending clarification, variant fact agreement, evidence sufficiency, decision engine, deterministic responses, safety gate, chat API, batch CLI, end-to-end evaluation | Dev 1.0000, 0 hallucinated prices, 58 tests pass, 130/130 decision cases, 28/28 conversations |
 | 5 | RealityCheck FactGate (`PriceGuard`, `PolicyVerifier`, attribute/citation/constraint/math checks), verification diagnostics & endpoints (`/verification/*`, `/llm/status`, `/warmup`), optional local LLM layer (disabled by default), adversarial & generalization benchmarks, cold/warm latency analysis | Dev 1.0000, 0 hallucinated prices, 61 tests pass, 12/12 injected + 9/9 natural adversarial, 24/24 generalization cases (29/29 turns), FactGate overhead 0.156 ms |
-| 6 | Evaluation audit & IC-144 diagnosis, 150-case generalization benchmark + Independent Factual Oracle, PriceGuard 12-scenario stress test, 12-scenario multi-turn + reset + 4-thread concurrency, adversarial/infra recovery, latency & memory profiling, offline readiness, EvalLab API (`/evaluation/*`) & 7 reports | **Dev 1.0000**, 0 hallucinated prices, **63 tests pass**, **150/150** generalization (0 violations), **12/12** multi-turn (26/26 turns), **12/12** PriceGuard stress (`escaped=0`), **5/5** infra/adversarial |
+| 6 | Evaluation audit & IC-144 diagnosis, 150-case generalization benchmark + Independent Factual Oracle, PriceGuard 12-scenario stress test, 12-scenario multi-turn + reset + 4-thread concurrency, adversarial/infra recovery, latency & memory profiling, offline readiness, EvalLab API (`/evaluation/*`) & 7 reports | Dev 1.0000, 0 hallucinated prices, 63 tests pass, 150/150 generalization (0 violations), 12/12 multi-turn (26/26 turns), 12/12 PriceGuard stress (`escaped=0`), 5/5 infra/adversarial |
+| 7 | Material-Minimalism React + TypeScript + Vite + Tailwind CSS frontend (`FULL_CODE/frontend/`), locally bundled Fontsource fonts, 9 routes (`/`, `/assistant`, `/catalogue`, `/product/:id`, `/compare`, `/policies`, `/evaluation`, `/verification`, `/system`), Evidence Inspector, EvalLab Recharts, FactGate Lab, `scripts/start_fullstack.sh`, Vitest + Playwright E2E | **Dev 1.0000**, 0 hallucinated prices, **63 backend + 5 Vitest tests pass**, Playwright E2E all passed (0 console errors, 0 horizontal overflow 320–1920px), offline `vite build` 186 ms |
 
 ## Pending (not started — do only when the user asks)
-Suggested Phase 7+ scope:
-1. **Frontend** (`FULL_CODE/frontend/`): chat UI + Evidence Inspector & EvalLab consuming `/api/v1/chat`, `/api/v1/verification/*`, `/api/v1/evaluation/*`.
-2. **Optional offline LLM benchmarking with GGUF cached**: if downloading `Qwen2.5-1.5B-Instruct-GGUF` (Apache-2.0, 1.12 GB) + `llama-cpp-python`, benchmark Mode C vs Mode B; keep disabled unless it improves reliability.
-3. **Final submission**: run `scripts/generate_predictions.py` on `data/questions_test.csv` → `submission/R3_predictions.jsonl` (150 lines), validate format, commit it.
-4. **Packaging**: root README with setup for macOS/Windows/Linux, model download steps, licence declaration, latency/token-cost report; fresh `git clone` zip test as `teamID_R3.zip` (move `HANDOVER.md`, `ARCHITECTURE.md`, `PROGRESS.md`, `COMPETITION_RULES.md`, `CHANGELOG.md` into `FULL_CODE/docs/` before zipping).
-5. Update `app_version` in `core/config.py` / `.env.example` (still `2.0.0-phase1`).
-6. Cross-platform check (Windows/Linux) of FAISS subprocess isolation and paths.
+Suggested Phase 8 (Final Submission & Packaging):
+1. **Final submission**: run `scripts/generate_predictions.py` on `data/questions_test.csv` → `submission/R3_predictions.jsonl` (150 lines), validate format, commit it.
+2. **Packaging**: root README with setup for macOS/Windows/Linux, model download steps, licence declaration, latency/token-cost report; fresh `git clone` zip test as `teamID_R3.zip` (move `HANDOVER.md`, `ARCHITECTURE.md`, `PROGRESS.md`, `COMPETITION_RULES.md`, `CHANGELOG.md` into `FULL_CODE/docs/` before zipping).
+3. Update `app_version` in `core/config.py` / `.env.example` (still `2.0.0-phase1`).
 
 ## Remaining known issues
 - 1 failing Phase 3 synthetic case (see `evaluation/reports/intelligence_evaluation.md`).

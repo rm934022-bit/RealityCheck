@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Phase 7 — Material-Minimalism Frontend & Full-Stack Integration (complete)
+- Built `FULL_CODE/frontend/` with React 19, TypeScript (strict), Vite 8, Tailwind CSS v4, TanStack Query, Zustand, Recharts, Motion, Lucide icons, and locally bundled `@fontsource` fonts (zero external CDNs).
+- Implemented all 9 routes: `/` (Homepage), `/assistant` (Chat + Sidebar + Evidence Inspector), `/catalogue` (5,000-product server-side pagination & hybrid search), `/product/:id`, `/compare` (up to 4 SKUs), `/policies`, `/evaluation` (EvalLab Recharts), `/verification` (FactGate Lab controlled error injection), and `/system` (live readiness + `/api/v1/warmup`).
+- Added unified startup script `FULL_CODE/scripts/start_fullstack.sh`, Vitest tests (`5/5`), and Playwright full-stack E2E + responsive verification (`320px`–`1920px`).
+
 ## Phase 6 — Final Evaluation, Generalization & Robustness (complete)
 - Audited existing evaluations and investigated `IC-144` (documented as internal `POLICY_QUERY` vs `PRODUCT_POLICY_QUERY` label on `3.4`; fixed `"file a ... claim"` verb false positive in `category_gate.py`).
 - Added `evaluation/factual_oracle.py` (`IndependentFactualOracle` reading SQLite & `policy.md` directly), `evaluation/phase6_generalization_cases.jsonl` (150 cases), `evaluation/phase6_multiturn_cases.jsonl` (12 conversations / 26 turns), and `evaluation/evaluate_phase6.py`.
