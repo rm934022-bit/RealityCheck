@@ -1,0 +1,392 @@
+{
+  "benchmark_version": "phase3_v1",
+  "registries": {
+    "attribute_registry_count": 158,
+    "attribute_registry_stats": {
+      "total_attribute_keys": 158,
+      "top_level_fact_fields": 10,
+      "boolean_keys": 43,
+      "numeric_keys": 47,
+      "string_keys": 67,
+      "list_keys": 1,
+      "unit_bearing_keys": 39,
+      "total_indexed_aliases": 536
+    },
+    "policy_topics": {
+      "total_topics": 33,
+      "covered_subsections": 30,
+      "product_dependent_topics": 7,
+      "policy_gap_detectors": 5
+    },
+    "lexicon": {
+      "total_products": 5000,
+      "products_with_extracted_line": 5000,
+      "brands": 51,
+      "brand_aliases": 51,
+      "product_lines": 1213,
+      "product_line_aliases": 2601,
+      "distinct_titles": 4975,
+      "categories": 10,
+      "sub_categories": 91,
+      "attribute_keys": 158,
+      "colours": 25,
+      "materials": 67,
+      "units": 22,
+      "variant_groups": 2778
+    }
+  },
+  "synthetic_benchmark": {
+    "total_cases": 181,
+    "cases_passing_all_checks": 180,
+    "case_pass_rate": 0.9945,
+    "metrics": {
+      "1_intent_classification_accuracy": {
+        "accuracy": 0.9945,
+        "correct": 180,
+        "denominator": 181,
+        "secondary_intent_inclusion_accuracy": 1.0,
+        "secondary_intent_denominator": 62
+      },
+      "2_intent_macro_f1": {
+        "macro_f1": 0.9906,
+        "evaluated_intent_classes": 16,
+        "per_intent": {
+          "ATTRIBUTE_LOOKUP": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 18,
+            "fp": 0,
+            "fn": 0,
+            "support": 18
+          },
+          "CLARIFICATION_RESPONSE": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "support": 1
+          },
+          "DISCOUNT_LOOKUP": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "support": 1
+          },
+          "FOLLOW_UP": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 9,
+            "fp": 0,
+            "fn": 0,
+            "support": 9
+          },
+          "MRP_LOOKUP": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "support": 2
+          },
+          "POLICY_QUERY": {
+            "precision": 0.9231,
+            "recall": 1.0,
+            "f1": 0.96,
+            "tp": 12,
+            "fp": 1,
+            "fn": 0,
+            "support": 12
+          },
+          "PRICE_LOOKUP": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 17,
+            "fp": 0,
+            "fn": 0,
+            "support": 17
+          },
+          "PRODUCT_COMPARISON": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 11,
+            "fp": 0,
+            "fn": 0,
+            "support": 11
+          },
+          "PRODUCT_LOOKUP": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "support": 1
+          },
+          "PRODUCT_POLICY_QUERY": {
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1": 0.8889,
+            "tp": 4,
+            "fp": 0,
+            "fn": 1,
+            "support": 5
+          },
+          "PRODUCT_RECOMMENDATION": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "support": 2
+          },
+          "PRODUCT_SEARCH": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 70,
+            "fp": 0,
+            "fn": 0,
+            "support": 70
+          },
+          "PRODUCT_SUPERLATIVE": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "support": 12
+          },
+          "STOCK_LOOKUP": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 7,
+            "fp": 0,
+            "fn": 0,
+            "support": 7
+          },
+          "UNKNOWN": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "support": 1
+          },
+          "UNSUPPORTED_REQUEST": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "support": 12
+          }
+        }
+      },
+      "3_requested_fact_extraction": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 82,
+        "fp": 0,
+        "fn": 0,
+        "exact_case_accuracy": 1.0,
+        "evaluated_cases": 73
+      },
+      "4_attribute_mapping_accuracy": {
+        "item_accuracy": 1.0,
+        "item_hits": 48,
+        "item_denominator": 48,
+        "case_accuracy": 1.0,
+        "case_denominator": 43
+      },
+      "5_numeric_extraction_accuracy": {
+        "item_accuracy": 1.0,
+        "item_hits": 22,
+        "item_denominator": 22,
+        "case_accuracy": 1.0,
+        "case_denominator": 22
+      },
+      "6_budget_operator_accuracy": {
+        "accuracy": 1.0,
+        "correct": 44,
+        "denominator": 44
+      },
+      "7_negation_accuracy": {
+        "accuracy": 1.0,
+        "correct": 10,
+        "denominator": 10
+      },
+      "8_entity_resolution_accuracy": {
+        "item_accuracy": 1.0,
+        "item_hits": 122,
+        "item_denominator": 122,
+        "case_accuracy": 1.0,
+        "case_denominator": 71
+      },
+      "9_comparison_target_accuracy": {
+        "accuracy": 1.0,
+        "correct": 12,
+        "denominator": 12
+      },
+      "10_superlative_detection_accuracy": {
+        "accuracy": 1.0,
+        "correct": 13,
+        "denominator": 13
+      },
+      "11_policy_topic_accuracy": {
+        "accuracy": 1.0,
+        "correct": 17,
+        "denominator": 17
+      },
+      "12_context_reference_detection": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 10,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "tn": 171,
+        "denominator": 181
+      },
+      "13_unsupported_request_detection": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "tn": 169,
+        "denominator": 181,
+        "reason_code_accuracy": 1.0,
+        "reason_code_denominator": 12
+      },
+      "14_parsing_latency_ms": {
+        "mean_ms": 2.091,
+        "median_p50_ms": 2.043,
+        "p95_ms": 4.621,
+        "min_ms": 0.136,
+        "max_ms": 7.601
+      },
+      "supplementary": {
+        "language_detection_accuracy": 1.0,
+        "language_denominator": 181,
+        "contradiction_detection_accuracy": 1.0,
+        "contradiction_denominator": 4
+      }
+    },
+    "category_breakdown": {
+      "alternatives_preferences": {
+        "total": 10,
+        "all_checks_passed": 10
+      },
+      "budget_boundaries": {
+        "total": 12,
+        "all_checks_passed": 12
+      },
+      "comparisons": {
+        "total": 10,
+        "all_checks_passed": 10
+      },
+      "context": {
+        "total": 10,
+        "all_checks_passed": 10
+      },
+      "contradictions": {
+        "total": 4,
+        "all_checks_passed": 4
+      },
+      "english_lookup": {
+        "total": 12,
+        "all_checks_passed": 12
+      },
+      "hindi_devanagari": {
+        "total": 2,
+        "all_checks_passed": 2
+      },
+      "hinglish": {
+        "total": 10,
+        "all_checks_passed": 10
+      },
+      "informal": {
+        "total": 8,
+        "all_checks_passed": 8
+      },
+      "missing_and_ambiguity": {
+        "total": 6,
+        "all_checks_passed": 6
+      },
+      "misspellings": {
+        "total": 10,
+        "all_checks_passed": 10
+      },
+      "model_numbers": {
+        "total": 8,
+        "all_checks_passed": 8
+      },
+      "multi_fact": {
+        "total": 10,
+        "all_checks_passed": 10
+      },
+      "negation": {
+        "total": 10,
+        "all_checks_passed": 10
+      },
+      "numeric_budgets": {
+        "total": 10,
+        "all_checks_passed": 10
+      },
+      "policy": {
+        "total": 16,
+        "all_checks_passed": 15
+      },
+      "superlatives": {
+        "total": 10,
+        "all_checks_passed": 10
+      },
+      "units_conversions": {
+        "total": 12,
+        "all_checks_passed": 12
+      },
+      "unsupported": {
+        "total": 11,
+        "all_checks_passed": 11
+      }
+    },
+    "failures": [
+      {
+        "case_id": "IC-144",
+        "category_tag": "policy",
+        "query": "How do I file a warranty claim if my toaster stopped working?",
+        "issues": [
+          "primary_intent: expected=PRODUCT_POLICY_QUERY, got=POLICY_QUERY (sec=[])"
+        ]
+      }
+    ]
+  },
+  "end_to_end_analyze_latency": {
+    "sample_size": 31,
+    "mean_parsing_ms": 2.376,
+    "p95_parsing_ms": 4.516,
+    "mean_retrieval_ms": 27.655,
+    "p95_retrieval_ms": 53.079,
+    "mean_total_ms": 30.038,
+    "p95_total_ms": 55.803
+  }
+}

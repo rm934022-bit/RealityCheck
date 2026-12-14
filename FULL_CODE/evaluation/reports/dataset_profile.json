@@ -1,0 +1,1753 @@
+{
+  "generated_at_utc": "2026-12-12T05:46:14.482856+00:00",
+  "source_checksums_sha256": {
+    "catalogue.csv": "3e1b5532f7cdeeb3bc8fdceb29a8e4eea23e01b3b85e07aa867bda5adfa2943a",
+    "catalogue.jsonl": "575c8f63909650001a1098321118fdd5acd2682f5948cefc702ece8a9a17e2ea",
+    "policy.md": "300e0997b4fbdd03a3d19b46f1324266399b4f513be07fa995648a9f446b53c6",
+    "questions_dev.csv": "7cc88812bf54ff1786f9637fc51a69a88db71d079ec06c082adbd7b9a99ab5ea",
+    "questions_test.csv": "07741690f52595e55d8f2d43d3c526367180f5de67ab64675805874ea5216078",
+    "questions_dev_truth.jsonl": "cb4ae5d4854442803245c63e1ae72847cf0b5952e297fb7f05aafc0af96b19dc"
+  },
+  "catalogue": {
+    "total_products": 5000,
+    "unique_product_ids": 5000,
+    "csv_jsonl_equivalent": true,
+    "csv_jsonl_difference_count": 0,
+    "category_count": 10,
+    "categories": {
+      "Apparel": 900,
+      "Home & Kitchen": 650,
+      "Beauty & Personal Care": 550,
+      "Footwear": 550,
+      "Electronics Accessories": 450,
+      "Sports & Fitness": 450,
+      "Bags & Luggage": 400,
+      "Small Appliances": 350,
+      "Stationery & Office": 350,
+      "Toys & Games": 350
+    },
+    "sub_category_count": 91,
+    "sub_categories": {
+      "T-Shirts": 151,
+      "Running Shoes": 126,
+      "Kurtis": 118,
+      "Kurtas": 107,
+      "Shirts": 107,
+      "Backpacks": 100,
+      "Sneakers": 88,
+      "Face Wash": 86,
+      "Jeans": 86,
+      "Water Bottles": 86,
+      "Yoga Mats": 82,
+      "Walking Shoes": 80,
+      "Wireless Earbuds": 78,
+      "Track Pants": 75,
+      "Dumbbells": 72,
+      "Bedsheets": 71,
+      "Pressure Cookers": 71,
+      "Shampoo": 71,
+      "Trolley Bags": 71,
+      "Notebooks": 69,
+      "Building Blocks": 67,
+      "Flip-Flops & Slippers": 64,
+      "Hoodies & Sweatshirts": 64,
+      "Jackets": 64,
+      "Kadai & Woks": 64,
+      "Kids Wear": 64,
+      "Sandals": 64,
+      "Sarees": 64,
+      "Pens": 63,
+      "Board Games": 61,
+      "Soft Toys": 61,
+      "Deodorants & Perfumes": 57,
+      "Hair Oil": 57,
+      "Handbags": 57,
+      "Lunch Boxes": 57,
+      "Sunscreen": 57,
+      "Trimmers": 57,
+      "Badminton Rackets": 56,
+      "Cricket Bats": 56,
+      "Bluetooth Speakers": 55,
+      "Power Banks": 55,
+      "USB Cables": 55,
+      "Body Lotion": 50,
+      "Frying Pans": 50,
+      "Storage Containers": 50,
+      "Tawa": 50,
+      "Wallets": 50,
+      "Chargers": 49,
+      "Electric Kettles": 49,
+      "Mixer Grinders": 49,
+      "Wired Earphones": 49,
+      "Footballs": 48,
+      "Formal Shoes": 48,
+      "Remote Control Cars": 47,
+      "Irons": 44,
+      "Computer Mouse": 43,
+      "Dinner Sets": 43,
+      "Duffel Bags": 43,
+      "Hair Dryers": 43,
+      "School Bags": 43,
+      "Towels": 43,
+      "Art & Craft Kits": 40,
+      "Colours & Crayons": 40,
+      "Ethnic Footwear": 40,
+      "Jigsaw Puzzles": 40,
+      "Kids School Shoes": 40,
+      "Resistance Bands": 40,
+      "Fans": 39,
+      "Induction Cooktops": 39,
+      "Curtains": 36,
+      "Hair Straighteners": 36,
+      "Keyboards": 36,
+      "Laptop Sleeves": 36,
+      "Lip Balm": 36,
+      "Files & Folders": 34,
+      "Pencils": 34,
+      "STEM Kits": 34,
+      "Gym Gloves": 32,
+      "Shaker Bottles": 32,
+      "Skipping Ropes": 32,
+      "Mobile Stands": 30,
+      "Air Fryers": 29,
+      "Calculators": 29,
+      "Cushion Covers": 29,
+      "Desk Organisers": 29,
+      "Geometry Boxes": 29,
+      "Toasters": 29,
+      "Hand Blenders": 24,
+      "Room Heaters": 24,
+      "Sandwich Makers": 24,
+      "Sticky Notes": 23
+    },
+    "brand_count": 51,
+    "brands": {
+      "Kitchora": 228,
+      "Threadcraft": 188,
+      "Northline": 166,
+      "Kesariya": 158,
+      "Tanvika": 148,
+      "Rasoiya": 138,
+      "Sanchayo": 137,
+      "Trailnest": 135,
+      "Saanjh": 127,
+      "Ironnest": 121,
+      "Runvex": 115,
+      "Urbanloom": 113,
+      "Sootli": 110,
+      "Kadambh": 109,
+      "Herbique": 108,
+      "Chargit": 107,
+      "Gharkraft": 105,
+      "Trekora": 100,
+      "Groomex": 99,
+      "Stepzo": 99,
+      "Mistique": 98,
+      "Flexmora": 96,
+      "Sonique": 93,
+      "Padvi": 92,
+      "Voltura": 90,
+      "Boltek": 89,
+      "Tulsiya": 87,
+      "Ghoomo": 86,
+      "Zentrix": 85,
+      "Doodlr": 84,
+      "Strikeforce": 84,
+      "Glowveda": 82,
+      "Brickie": 80,
+      "Kridaa": 77,
+      "Silkara": 76,
+      "Wavefin": 76,
+      "Pavana": 74,
+      "Yatrik": 74,
+      "Funkari": 73,
+      "Jholi": 72,
+      "Shuttlr": 72,
+      "Inkwell": 71,
+      "Tinkorra": 71,
+      "Kalamkaar": 68,
+      "Packwell": 68,
+      "Khilona": 67,
+      "Likhavat": 66,
+      "Pagecraft": 61,
+      "Champu": 59,
+      "Grindora": 59,
+      "Zestro": 59
+    },
+    "selling_price_inr_distribution": {
+      "count": 5000,
+      "min": 29.0,
+      "p10": 249.0,
+      "p25": 439.0,
+      "median_p50": 779.0,
+      "mean": 1120.16,
+      "p75": 1399.0,
+      "p90": 2379.0,
+      "p95": 3139.5,
+      "max": 13499.0,
+      "std": 1118.44
+    },
+    "mrp_inr_distribution": {
+      "count": 5000,
+      "min": 49.0,
+      "p10": 349.0,
+      "p25": 599.0,
+      "median_p50": 1099.0,
+      "mean": 1475.11,
+      "p75": 1899.0,
+      "p90": 2999.0,
+      "p95": 3899.0,
+      "max": 13599.0,
+      "std": 1400.53
+    },
+    "discount_inr_distribution": {
+      "count": 5000,
+      "min": 0.0,
+      "p10": 0.0,
+      "p25": 20.0,
+      "median_p50": 200.0,
+      "mean": 354.95,
+      "p75": 460.0,
+      "p90": 870.0,
+      "p95": 1250.0,
+      "max": 5820.0,
+      "std": 519.08,
+      "discounted_product_count": 3758,
+      "zero_discount_product_count": 1242,
+      "discount_percent_distribution": {
+        "count": 5000,
+        "min": 0.0,
+        "p10": 0.0,
+        "p25": 10.0,
+        "median_p50": 20.08,
+        "mean": 23.72,
+        "p75": 35.77,
+        "p90": 50.58,
+        "p95": 60.04,
+        "max": 64.22,
+        "std": 19.05
+      }
+    },
+    "stock_status_distribution": {
+      "in_stock": 3882,
+      "low_stock": 534,
+      "out_of_stock": 584
+    },
+    "ratings": {
+      "rated_product_count": 4634,
+      "missing_rating_count": 366,
+      "zero_review_product_count": 366,
+      "distribution": {
+        "count": 4634,
+        "min": 1.4,
+        "p10": 3.4,
+        "p25": 3.7,
+        "median_p50": 4.0,
+        "mean": 4.03,
+        "p75": 4.4,
+        "p90": 4.7,
+        "p95": 4.9,
+        "max": 5.0,
+        "std": 0.49
+      }
+    },
+    "attributes": {
+      "distinct_attribute_keys": 158,
+      "total_attribute_entries": 25143,
+      "value_type_counts": {
+        "bool": 2352,
+        "float": 367,
+        "int": 5384,
+        "list": 1418,
+        "str": 15622
+      },
+      "value_state_counts": {
+        "boolean_false": 1000,
+        "boolean_true": 1352,
+        "known_string": 15622,
+        "non_empty_list": 1418,
+        "numeric_nonzero": 5751
+      },
+      "missing_slots_across_all_keys": 764857,
+      "key_frequencies": {
+        "colour": 3699,
+        "material": 2577,
+        "gender": 1643,
+        "sizes": 1418,
+        "warranty_months": 1007,
+        "pattern": 711,
+        "upper_material": 550,
+        "sole_material": 510,
+        "pack_of": 496,
+        "sleeve": 483,
+        "fit": 445,
+        "closure": 398,
+        "wattage_w": 393,
+        "occasion": 390,
+        "volume_ml": 378,
+        "care": 341,
+        "age_group": 337,
+        "capacity_l": 335,
+        "key_ingredient": 264,
+        "weight_g": 230,
+        "pieces": 229,
+        "water_resistant": 202,
+        "skin_type": 193,
+        "induction_compatible": 178,
+        "diameter_cm": 164,
+        "output_w": 159,
+        "neck": 151,
+        "dishwasher_safe": 141,
+        "battery_life_hours": 133,
+        "compartments": 129,
+        "hooded": 128,
+        "has_mic": 125,
+        "capacity_ml": 118,
+        "hair_type": 116,
+        "speed_settings": 112,
+        "ports": 104,
+        "paper_size": 103,
+        "connector": 98,
+        "style": 88,
+        "gsm": 87,
+        "lid_included": 87,
+        "length_cm": 82,
+        "thickness_mm": 82,
+        "water_resistance_rating": 82,
+        "length": 80,
+        "connectivity": 79,
+        "laptop_compartment": 79,
+        "bluetooth_version": 78,
+        "paraben_free": 78,
+        "weight_kg": 72,
+        "bed_size": 71,
+        "insulated": 71,
+        "lid_type": 71,
+        "luggage_size": 71,
+        "pillow_covers": 71,
+        "shell": 71,
+        "thread_count": 71,
+        "wheels": 71,
+        "leak_proof": 70,
+        "spf": 70,
+        "binding": 69,
+        "pages": 69,
+        "ruling": 69,
+        "theme": 67,
+        "max_temp_c": 65,
+        "rise": 65,
+        "saree_length_m": 64,
+        "ink_colour": 63,
+        "pen_type": 63,
+        "animal": 61,
+        "auto_shutoff": 61,
+        "game_type": 61,
+        "height_cm": 61,
+        "players": 61,
+        "anti_slip": 60,
+        "lock_type": 60,
+        "fits_laptop_upto_in": 58,
+        "adjustable": 57,
+        "bag_type": 57,
+        "blade_material": 57,
+        "charging_port": 57,
+        "containers": 57,
+        "cordless": 57,
+        "fragrance_family": 57,
+        "kind": 57,
+        "length_settings": 57,
+        "runtime_min": 57,
+        "ball_type": 56,
+        "bat_size": 56,
+        "microwave_safe": 56,
+        "willow": 56,
+        "cable_type": 55,
+        "capacity_mah": 55,
+        "length_m": 55,
+        "blouse_piece": 54,
+        "card_slots": 50,
+        "cable_length_m": 49,
+        "carry_strap": 49,
+        "jars": 49,
+        "non_toxic": 49,
+        "airtight": 48,
+        "ball_size": 48,
+        "stitching": 48,
+        "rechargeable": 47,
+        "scale": 47,
+        "pa_rating": 45,
+        "iron_type": 44,
+        "soleplate": 44,
+        "strung": 44,
+        "dpi": 43,
+        "heat_settings": 43,
+        "tip_mm": 41,
+        "colour_type": 40,
+        "craft_theme": 40,
+        "noise_cancellation": 40,
+        "puzzle_theme": 40,
+        "resistance_levels": 40,
+        "braided": 39,
+        "cable_included": 39,
+        "fan_type": 39,
+        "sweep_mm": 39,
+        "zip_pockets": 39,
+        "non_sticky": 38,
+        "sulphate_free": 37,
+        "flavour": 36,
+        "layout": 36,
+        "length_ft": 36,
+        "plate_material": 36,
+        "bpa_free": 35,
+        "file_type": 34,
+        "grade": 34,
+        "stem_theme": 34,
+        "handle_material": 32,
+        "oscillation": 32,
+        "shoe_compartment": 31,
+        "foldable": 30,
+        "calculator_type": 29,
+        "digits": 29,
+        "power": 29,
+        "preset_menus": 29,
+        "slices": 29,
+        "range_m": 28,
+        "eraser_tip": 25,
+        "rain_cover": 25,
+        "browning_levels": 24,
+        "embroidered": 24,
+        "heater_type": 24,
+        "plate_type": 24,
+        "sheets": 23,
+        "battery_required": 22,
+        "overload_protection": 22,
+        "wrist_support": 22,
+        "ball_bearing": 21,
+        "washable": 21,
+        "backlit": 18,
+        "overheat_protection": 18,
+        "blackout": 17,
+        "rfid_blocking": 16
+      },
+      "key_value_types": {
+        "colour": {
+          "str": 3699
+        },
+        "material": {
+          "str": 2577
+        },
+        "gender": {
+          "str": 1643
+        },
+        "sizes": {
+          "list": 1418
+        },
+        "warranty_months": {
+          "int": 1007
+        },
+        "pattern": {
+          "str": 711
+        },
+        "upper_material": {
+          "str": 550
+        },
+        "sole_material": {
+          "str": 510
+        },
+        "pack_of": {
+          "int": 496
+        },
+        "sleeve": {
+          "str": 483
+        },
+        "fit": {
+          "str": 445
+        },
+        "closure": {
+          "str": 398
+        },
+        "wattage_w": {
+          "int": 393
+        },
+        "occasion": {
+          "str": 390
+        },
+        "volume_ml": {
+          "int": 378
+        },
+        "care": {
+          "str": 341
+        },
+        "age_group": {
+          "str": 337
+        },
+        "capacity_l": {
+          "float": 78,
+          "int": 257
+        },
+        "key_ingredient": {
+          "str": 264
+        },
+        "weight_g": {
+          "float": 36,
+          "int": 194
+        },
+        "pieces": {
+          "int": 229
+        },
+        "water_resistant": {
+          "bool": 202
+        },
+        "skin_type": {
+          "str": 193
+        },
+        "induction_compatible": {
+          "bool": 178
+        },
+        "diameter_cm": {
+          "int": 164
+        },
+        "output_w": {
+          "float": 17,
+          "int": 142
+        },
+        "neck": {
+          "str": 151
+        },
+        "dishwasher_safe": {
+          "bool": 141
+        },
+        "battery_life_hours": {
+          "int": 133
+        },
+        "compartments": {
+          "int": 129
+        },
+        "hooded": {
+          "bool": 128
+        },
+        "has_mic": {
+          "bool": 125
+        },
+        "capacity_ml": {
+          "int": 118
+        },
+        "hair_type": {
+          "str": 116
+        },
+        "speed_settings": {
+          "int": 112
+        },
+        "ports": {
+          "int": 104
+        },
+        "paper_size": {
+          "str": 103
+        },
+        "connector": {
+          "str": 98
+        },
+        "style": {
+          "str": 88
+        },
+        "gsm": {
+          "int": 87
+        },
+        "lid_included": {
+          "bool": 87
+        },
+        "length_cm": {
+          "int": 82
+        },
+        "thickness_mm": {
+          "int": 82
+        },
+        "water_resistance_rating": {
+          "str": 82
+        },
+        "length": {
+          "str": 80
+        },
+        "connectivity": {
+          "str": 79
+        },
+        "laptop_compartment": {
+          "bool": 79
+        },
+        "bluetooth_version": {
+          "str": 78
+        },
+        "paraben_free": {
+          "bool": 78
+        },
+        "weight_kg": {
+          "int": 72
+        },
+        "bed_size": {
+          "str": 71
+        },
+        "insulated": {
+          "bool": 71
+        },
+        "lid_type": {
+          "str": 71
+        },
+        "luggage_size": {
+          "str": 71
+        },
+        "pillow_covers": {
+          "int": 71
+        },
+        "shell": {
+          "str": 71
+        },
+        "thread_count": {
+          "int": 71
+        },
+        "wheels": {
+          "int": 71
+        },
+        "leak_proof": {
+          "bool": 70
+        },
+        "spf": {
+          "int": 70
+        },
+        "binding": {
+          "str": 69
+        },
+        "pages": {
+          "int": 69
+        },
+        "ruling": {
+          "str": 69
+        },
+        "theme": {
+          "str": 67
+        },
+        "max_temp_c": {
+          "int": 65
+        },
+        "rise": {
+          "str": 65
+        },
+        "saree_length_m": {
+          "float": 64
+        },
+        "ink_colour": {
+          "str": 63
+        },
+        "pen_type": {
+          "str": 63
+        },
+        "animal": {
+          "str": 61
+        },
+        "auto_shutoff": {
+          "bool": 61
+        },
+        "game_type": {
+          "str": 61
+        },
+        "height_cm": {
+          "int": 61
+        },
+        "players": {
+          "str": 61
+        },
+        "anti_slip": {
+          "bool": 60
+        },
+        "lock_type": {
+          "str": 60
+        },
+        "fits_laptop_upto_in": {
+          "float": 27,
+          "int": 31
+        },
+        "adjustable": {
+          "bool": 57
+        },
+        "bag_type": {
+          "str": 57
+        },
+        "blade_material": {
+          "str": 57
+        },
+        "charging_port": {
+          "str": 57
+        },
+        "containers": {
+          "int": 57
+        },
+        "cordless": {
+          "bool": 57
+        },
+        "fragrance_family": {
+          "str": 57
+        },
+        "kind": {
+          "str": 57
+        },
+        "length_settings": {
+          "int": 57
+        },
+        "runtime_min": {
+          "int": 57
+        },
+        "ball_type": {
+          "str": 56
+        },
+        "bat_size": {
+          "str": 56
+        },
+        "microwave_safe": {
+          "bool": 56
+        },
+        "willow": {
+          "str": 56
+        },
+        "cable_type": {
+          "str": 55
+        },
+        "capacity_mah": {
+          "int": 55
+        },
+        "length_m": {
+          "float": 55
+        },
+        "blouse_piece": {
+          "bool": 54
+        },
+        "card_slots": {
+          "int": 50
+        },
+        "cable_length_m": {
+          "float": 49
+        },
+        "carry_strap": {
+          "bool": 49
+        },
+        "jars": {
+          "int": 49
+        },
+        "non_toxic": {
+          "bool": 49
+        },
+        "airtight": {
+          "bool": 48
+        },
+        "ball_size": {
+          "int": 48
+        },
+        "stitching": {
+          "str": 48
+        },
+        "rechargeable": {
+          "bool": 47
+        },
+        "scale": {
+          "str": 47
+        },
+        "pa_rating": {
+          "str": 45
+        },
+        "iron_type": {
+          "str": 44
+        },
+        "soleplate": {
+          "str": 44
+        },
+        "strung": {
+          "bool": 44
+        },
+        "dpi": {
+          "int": 43
+        },
+        "heat_settings": {
+          "int": 43
+        },
+        "tip_mm": {
+          "float": 41
+        },
+        "colour_type": {
+          "str": 40
+        },
+        "craft_theme": {
+          "str": 40
+        },
+        "noise_cancellation": {
+          "bool": 40
+        },
+        "puzzle_theme": {
+          "str": 40
+        },
+        "resistance_levels": {
+          "str": 40
+        },
+        "braided": {
+          "bool": 39
+        },
+        "cable_included": {
+          "bool": 39
+        },
+        "fan_type": {
+          "str": 39
+        },
+        "sweep_mm": {
+          "int": 39
+        },
+        "zip_pockets": {
+          "bool": 39
+        },
+        "non_sticky": {
+          "bool": 38
+        },
+        "sulphate_free": {
+          "bool": 37
+        },
+        "flavour": {
+          "str": 36
+        },
+        "layout": {
+          "str": 36
+        },
+        "length_ft": {
+          "int": 36
+        },
+        "plate_material": {
+          "str": 36
+        },
+        "bpa_free": {
+          "bool": 35
+        },
+        "file_type": {
+          "str": 34
+        },
+        "grade": {
+          "str": 34
+        },
+        "stem_theme": {
+          "str": 34
+        },
+        "handle_material": {
+          "str": 32
+        },
+        "oscillation": {
+          "bool": 32
+        },
+        "shoe_compartment": {
+          "bool": 31
+        },
+        "foldable": {
+          "bool": 30
+        },
+        "calculator_type": {
+          "str": 29
+        },
+        "digits": {
+          "int": 29
+        },
+        "power": {
+          "str": 29
+        },
+        "preset_menus": {
+          "int": 29
+        },
+        "slices": {
+          "int": 29
+        },
+        "range_m": {
+          "int": 28
+        },
+        "eraser_tip": {
+          "bool": 25
+        },
+        "rain_cover": {
+          "bool": 25
+        },
+        "browning_levels": {
+          "int": 24
+        },
+        "embroidered": {
+          "bool": 24
+        },
+        "heater_type": {
+          "str": 24
+        },
+        "plate_type": {
+          "str": 24
+        },
+        "sheets": {
+          "int": 23
+        },
+        "battery_required": {
+          "bool": 22
+        },
+        "overload_protection": {
+          "bool": 22
+        },
+        "wrist_support": {
+          "bool": 22
+        },
+        "ball_bearing": {
+          "bool": 21
+        },
+        "washable": {
+          "bool": 21
+        },
+        "backlit": {
+          "bool": 18
+        },
+        "overheat_protection": {
+          "bool": 18
+        },
+        "blackout": {
+          "bool": 17
+        },
+        "rfid_blocking": {
+          "bool": 16
+        }
+      }
+    },
+    "duplicate_titles": {
+      "group_count": 25,
+      "product_count_in_groups": 50,
+      "groups": [
+        {
+          "title": "Gharkraft ZenMini Opal Glass Dinner Set - 40 Pieces",
+          "count": 2,
+          "product_ids": [
+            "SKU-CQ0Y35K4",
+            "SKU-NN6JPKFG"
+          ],
+          "differing_attributes": [
+            "colour"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr",
+            "stock_status"
+          ]
+        },
+        {
+          "title": "Glowveda AeroFlex Mint Lip Balm 4.5 g",
+          "count": 2,
+          "product_ids": [
+            "SKU-5XK0ZM5U",
+            "SKU-DP8CC10Q"
+          ],
+          "differing_attributes": [
+            "pack_of"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr"
+          ]
+        },
+        {
+          "title": "Glowveda GlideGo Cherry Lip Balm 4.5 g",
+          "count": 2,
+          "product_ids": [
+            "SKU-03TFZ2E5",
+            "SKU-VE054I60"
+          ],
+          "differing_attributes": [
+            "pack_of"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr"
+          ]
+        },
+        {
+          "title": "Glowveda HaloEdge Unflavoured Lip Balm 4.5 g",
+          "count": 2,
+          "product_ids": [
+            "SKU-1E64OH1J",
+            "SKU-E9ZMC1KZ"
+          ],
+          "differing_attributes": [
+            "pack_of"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr"
+          ]
+        },
+        {
+          "title": "Glowveda QuillNeo Cherry Lip Balm 4.5 g",
+          "count": 2,
+          "product_ids": [
+            "SKU-J2DT827P",
+            "SKU-XACXJAN6"
+          ],
+          "differing_attributes": [
+            "pack_of"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr"
+          ]
+        },
+        {
+          "title": "Groomex FrostFusion Mint Lip Balm 4.5 g",
+          "count": 2,
+          "product_ids": [
+            "SKU-GT2GYOXX",
+            "SKU-HZ4FH0CG"
+          ],
+          "differing_attributes": [
+            "pack_of"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr"
+          ]
+        },
+        {
+          "title": "Herbique RippleBolt Strawberry Lip Balm 4.5 g",
+          "count": 2,
+          "product_ids": [
+            "SKU-C15FBHJA",
+            "SKU-NWA2Y81R"
+          ],
+          "differing_attributes": [
+            "pack_of"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr",
+            "stock_status"
+          ]
+        },
+        {
+          "title": "Herbique UrbanPro Mint Lip Balm 4.5 g",
+          "count": 2,
+          "product_ids": [
+            "SKU-DIG58GW0",
+            "SKU-HYYKRIKT"
+          ],
+          "differing_attributes": [
+            "pack_of"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr"
+          ]
+        },
+        {
+          "title": "Kitchora AmberGo Melamine Dinner Set - 40 Pieces",
+          "count": 2,
+          "product_ids": [
+            "SKU-JICWSLG0",
+            "SKU-P7MGVCOQ"
+          ],
+          "differing_attributes": [
+            "colour"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr"
+          ]
+        },
+        {
+          "title": "Kitchora DuneWave Opal Glass Dinner Set - 24 Pieces",
+          "count": 2,
+          "product_ids": [
+            "SKU-8VI8CH7N",
+            "SKU-SOFJGB7E"
+          ],
+          "differing_attributes": [
+            "colour"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr"
+          ]
+        },
+        {
+          "title": "Kitchora FluxStep Stainless Steel Dinner Set - 24 Pieces",
+          "count": 2,
+          "product_ids": [
+            "SKU-HC76Z33R",
+            "SKU-HLCQ1VH3"
+          ],
+          "differing_attributes": [
+            "colour"
+          ],
+          "differing_top_fields": []
+        },
+        {
+          "title": "Kitchora IonMax Ceramic Dinner Set - 32 Pieces",
+          "count": 2,
+          "product_ids": [
+            "SKU-KGJPAAPF",
+            "SKU-M2ARL1IS"
+          ],
+          "differing_attributes": [
+            "colour"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr"
+          ]
+        },
+        {
+          "title": "Kitchora JetNeo Stainless Steel Dinner Set - 40 Pieces",
+          "count": 2,
+          "product_ids": [
+            "SKU-CLQ871SO",
+            "SKU-LEJPTKEU"
+          ],
+          "differing_attributes": [
+            "colour"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "stock_status"
+          ]
+        },
+        {
+          "title": "Kitchora TerraFit Melamine Dinner Set - 40 Pieces",
+          "count": 2,
+          "product_ids": [
+            "SKU-4KD5CRE5",
+            "SKU-F8EPFSY2"
+          ],
+          "differing_attributes": [
+            "colour"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "stock_status"
+          ]
+        },
+        {
+          "title": "Mistique AstraEdge Cherry Lip Balm 4.5 g",
+          "count": 2,
+          "product_ids": [
+            "SKU-9YPOOUVZ",
+            "SKU-R9B1BMVD"
+          ],
+          "differing_attributes": [
+            "pack_of"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr",
+            "stock_status"
+          ]
+        },
+        {
+          "title": "Mistique ZenNeo Unflavoured Lip Balm 4.5 g",
+          "count": 2,
+          "product_ids": [
+            "SKU-HFN0H8AM",
+            "SKU-QGQ2BEMW"
+          ],
+          "differing_attributes": [
+            "pack_of"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr"
+          ]
+        },
+        {
+          "title": "Rasoiya PixelFlex Melamine Dinner Set - 32 Pieces",
+          "count": 2,
+          "product_ids": [
+            "SKU-X7AGXFO9",
+            "SKU-YW5WE72P"
+          ],
+          "differing_attributes": [
+            "colour"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr",
+            "stock_status"
+          ]
+        },
+        {
+          "title": "Rasoiya UrbanBolt Opal Glass Dinner Set - 24 Pieces",
+          "count": 2,
+          "product_ids": [
+            "SKU-REC5PGDC",
+            "SKU-SWSEDZUI"
+          ],
+          "differing_attributes": [
+            "colour"
+          ],
+          "differing_top_fields": [
+            "price_inr"
+          ]
+        },
+        {
+          "title": "Rasoiya VistaPro Opal Glass Dinner Set - 40 Pieces",
+          "count": 2,
+          "product_ids": [
+            "SKU-SYVFD4TF",
+            "SKU-XRUZWDMP"
+          ],
+          "differing_attributes": [
+            "colour"
+          ],
+          "differing_top_fields": [
+            "stock_status"
+          ]
+        },
+        {
+          "title": "Sanchayo DuneFlex Opal Glass Dinner Set - 24 Pieces",
+          "count": 2,
+          "product_ids": [
+            "SKU-21DGTCK5",
+            "SKU-CRWBDDG6"
+          ],
+          "differing_attributes": [
+            "colour"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "stock_status"
+          ]
+        },
+        {
+          "title": "Sanchayo OpalEdge Melamine Dinner Set - 18 Pieces",
+          "count": 2,
+          "product_ids": [
+            "SKU-1454YQCP",
+            "SKU-PIRT07EO"
+          ],
+          "differing_attributes": [
+            "colour"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "stock_status"
+          ]
+        },
+        {
+          "title": "Sanchayo ZephyrOne Stainless Steel Dinner Set - 18 Pieces",
+          "count": 2,
+          "product_ids": [
+            "SKU-9WGGN5SO",
+            "SKU-LCL9RWY0"
+          ],
+          "differing_attributes": [
+            "colour"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr"
+          ]
+        },
+        {
+          "title": "Silkara KiteNeo Strawberry Lip Balm 4.5 g",
+          "count": 2,
+          "product_ids": [
+            "SKU-5N8C7LYN",
+            "SKU-9TDL8HPN"
+          ],
+          "differing_attributes": [
+            "pack_of"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr"
+          ]
+        },
+        {
+          "title": "Silkara SwiftMax Strawberry Lip Balm 4.5 g",
+          "count": 2,
+          "product_ids": [
+            "SKU-978OZALP",
+            "SKU-NPJSC5ES"
+          ],
+          "differing_attributes": [
+            "pack_of"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr"
+          ]
+        },
+        {
+          "title": "Tulsiya PixelDash Strawberry Lip Balm 4.5 g",
+          "count": 2,
+          "product_ids": [
+            "SKU-KI6T4FRF",
+            "SKU-LGOX1811"
+          ],
+          "differing_attributes": [
+            "pack_of"
+          ],
+          "differing_top_fields": [
+            "price_inr",
+            "mrp_inr"
+          ]
+        }
+      ]
+    },
+    "product_variant_groups": {
+      "products_with_identifiable_line": 5000,
+      "total_distinct_brand_line_subcat_groups": 2778,
+      "multi_variant_group_count": 1562,
+      "products_in_multi_variant_groups": 3784,
+      "groups_with_varying_price": 1172,
+      "groups_with_varying_stock": 687,
+      "top_25_largest_variant_groups": [
+        {
+          "brand": "Flexmora",
+          "product_line": "EmberSoft",
+          "sub_category": "Dumbbells",
+          "variant_count": 4,
+          "distinct_prices": 4,
+          "distinct_stock_statuses": 1,
+          "product_ids": [
+            "SKU-5Y0TIXMF",
+            "SKU-7BNDCLTR",
+            "SKU-A4779HS2",
+            "SKU-V7G6N941"
+          ]
+        },
+        {
+          "brand": "Flexmora",
+          "product_line": "SageFlex",
+          "sub_category": "Yoga Mats",
+          "variant_count": 4,
+          "distinct_prices": 3,
+          "distinct_stock_statuses": 2,
+          "product_ids": [
+            "SKU-75OES0IB",
+            "SKU-DQMRWBE1",
+            "SKU-DS9KYT6L",
+            "SKU-YUQS5J3P"
+          ]
+        },
+        {
+          "brand": "Flexmora",
+          "product_line": "UltraFusion",
+          "sub_category": "Yoga Mats",
+          "variant_count": 4,
+          "distinct_prices": 3,
+          "distinct_stock_statuses": 1,
+          "product_ids": [
+            "SKU-6A6SFVUH",
+            "SKU-KCZPDDC7",
+            "SKU-OF80QOJK",
+            "SKU-YMC9X9Y7"
+          ]
+        },
+        {
+          "brand": "Gharkraft",
+          "product_line": "AmberSoft",
+          "sub_category": "Water Bottles",
+          "variant_count": 4,
+          "distinct_prices": 2,
+          "distinct_stock_statuses": 3,
+          "product_ids": [
+            "SKU-6MB8G20P",
+            "SKU-A0Y58DEL",
+            "SKU-KCXGMAZ5",
+            "SKU-QN7R9T0D"
+          ]
+        },
+        {
+          "brand": "Gharkraft",
+          "product_line": "EchoAir",
+          "sub_category": "Water Bottles",
+          "variant_count": 4,
+          "distinct_prices": 3,
+          "distinct_stock_statuses": 3,
+          "product_ids": [
+            "SKU-1O6E3XEF",
+            "SKU-1SI44HZ4",
+            "SKU-5TW15UA8",
+            "SKU-MLBE8CLO"
+          ]
+        },
+        {
+          "brand": "Gharkraft",
+          "product_line": "TidalEdge",
+          "sub_category": "Water Bottles",
+          "variant_count": 4,
+          "distinct_prices": 3,
+          "distinct_stock_statuses": 2,
+          "product_ids": [
+            "SKU-4951RBZL",
+            "SKU-DKMABLKA",
+            "SKU-FXSRW9BF",
+            "SKU-MIW3NQOZ"
+          ]
+        },
+        {
+          "brand": "Gharkraft",
+          "product_line": "VistaGrip",
+          "sub_category": "Water Bottles",
+          "variant_count": 4,
+          "distinct_prices": 2,
+          "distinct_stock_statuses": 2,
+          "product_ids": [
+            "SKU-2HW3P7EN",
+            "SKU-5LWWOJYP",
+            "SKU-EZL5LWX8",
+            "SKU-I0JKTMU7"
+          ]
+        },
+        {
+          "brand": "Ghoomo",
+          "product_line": "FluxEdge",
+          "sub_category": "Backpacks",
+          "variant_count": 4,
+          "distinct_prices": 2,
+          "distinct_stock_statuses": 3,
+          "product_ids": [
+            "SKU-1NHZFBPB",
+            "SKU-8BT9G7D9",
+            "SKU-QP4QGX2R",
+            "SKU-U2YUVKA2"
+          ]
+        },
+        {
+          "brand": "Ghoomo",
+          "product_line": "NovaOne",
+          "sub_category": "Backpacks",
+          "variant_count": 4,
+          "distinct_prices": 2,
+          "distinct_stock_statuses": 2,
+          "product_ids": [
+            "SKU-CRMEUAFN",
+            "SKU-HZA41HDV",
+            "SKU-SAEI7PDV",
+            "SKU-WALEB3KY"
+          ]
+        },
+        {
+          "brand": "Ironnest",
+          "product_line": "DriftFit",
+          "sub_category": "Yoga Mats",
+          "variant_count": 4,
+          "distinct_prices": 2,
+          "distinct_stock_statuses": 2,
+          "product_ids": [
+            "SKU-7UK5K46U",
+            "SKU-9F2CFADR",
+            "SKU-NTUU2GL8",
+            "SKU-Q6OHKYKH"
+          ]
+        },
+        {
+          "brand": "Ironnest",
+          "product_line": "JetGo",
+          "sub_category": "Dumbbells",
+          "variant_count": 4,
+          "distinct_prices": 4,
+          "distinct_stock_statuses": 2,
+          "product_ids": [
+            "SKU-2OLFVEZH",
+            "SKU-8E1FDKOX",
+            "SKU-9KQ3YKOW",
+            "SKU-S6UIFENU"
+          ]
+        },
+        {
+          "brand": "Ironnest",
+          "product_line": "NovaDash",
+          "sub_category": "Dumbbells",
+          "variant_count": 4,
+          "distinct_prices": 4,
+          "distinct_stock_statuses": 2,
+          "product_ids": [
+            "SKU-LGV2GB2K",
+            "SKU-MNCT50P9",
+            "SKU-PRHGT2S6",
+            "SKU-VMSDMKVA"
+          ]
+        },
+        {
+          "brand": "Ironnest",
+          "product_line": "RipplePro",
+          "sub_category": "Yoga Mats",
+          "variant_count": 4,
+          "distinct_prices": 1,
+          "distinct_stock_statuses": 2,
+          "product_ids": [
+            "SKU-627ONMPW",
+            "SKU-M02FE2U3",
+            "SKU-P55ZL55V",
+            "SKU-RR7PVSXM"
+          ]
+        },
+        {
+          "brand": "Jholi",
+          "product_line": "LarkDash",
+          "sub_category": "Backpacks",
+          "variant_count": 4,
+          "distinct_prices": 3,
+          "distinct_stock_statuses": 1,
+          "product_ids": [
+            "SKU-0G31RRH9",
+            "SKU-BV2RHDV1",
+            "SKU-EEU4AL3M",
+            "SKU-EWTTAWY5"
+          ]
+        },
+        {
+          "brand": "Kadambh",
+          "product_line": "BreezeFusion",
+          "sub_category": "Running Shoes",
+          "variant_count": 4,
+          "distinct_prices": 3,
+          "distinct_stock_statuses": 2,
+          "product_ids": [
+            "SKU-94OSQTTJ",
+            "SKU-A2Y1CMCN",
+            "SKU-IQYP86ZV",
+            "SKU-TB3UIB0P"
+          ]
+        },
+        {
+          "brand": "Kadambh",
+          "product_line": "EchoFusion",
+          "sub_category": "Flip-Flops & Slippers",
+          "variant_count": 4,
+          "distinct_prices": 2,
+          "distinct_stock_statuses": 2,
+          "product_ids": [
+            "SKU-AALVSI6Z",
+            "SKU-BOU9098W",
+            "SKU-JTMF2JIP",
+            "SKU-TQMFGU0B"
+          ]
+        },
+        {
+          "brand": "Kadambh",
+          "product_line": "RippleOne",
+          "sub_category": "Flip-Flops & Slippers",
+          "variant_count": 4,
+          "distinct_prices": 2,
+          "distinct_stock_statuses": 2,
+          "product_ids": [
+            "SKU-7Y6SGDD8",
+            "SKU-9QNX6YV3",
+            "SKU-IIE7GD1C",
+            "SKU-QR7QK5BM"
+          ]
+        },
+        {
+          "brand": "Kadambh",
+          "product_line": "SageFlex",
+          "sub_category": "Running Shoes",
+          "variant_count": 4,
+          "distinct_prices": 2,
+          "distinct_stock_statuses": 2,
+          "product_ids": [
+            "SKU-FW68R6QX",
+            "SKU-QNHFVO32",
+            "SKU-S7VHYGHB",
+            "SKU-TOZWXY6K"
+          ]
+        },
+        {
+          "brand": "Kadambh",
+          "product_line": "SwiftPlus",
+          "sub_category": "Running Shoes",
+          "variant_count": 4,
+          "distinct_prices": 3,
+          "distinct_stock_statuses": 1,
+          "product_ids": [
+            "SKU-21MJJ4PS",
+            "SKU-GTM2ZRZ3",
+            "SKU-M8GKKRKU",
+            "SKU-T9RPYNQV"
+          ]
+        },
+        {
+          "brand": "Kadambh",
+          "product_line": "UltraFusion",
+          "sub_category": "Sneakers",
+          "variant_count": 4,
+          "distinct_prices": 1,
+          "distinct_stock_statuses": 1,
+          "product_ids": [
+            "SKU-51PX6QXN",
+            "SKU-7KC0QZ0M",
+            "SKU-8L6U2OA6",
+            "SKU-YDK1UBM9"
+          ]
+        },
+        {
+          "brand": "Kesariya",
+          "product_line": "AeroStep",
+          "sub_category": "T-Shirts",
+          "variant_count": 4,
+          "distinct_prices": 1,
+          "distinct_stock_statuses": 2,
+          "product_ids": [
+            "SKU-0XBYNUYE",
+            "SKU-AXQDNFZE",
+            "SKU-IMJE387U",
+            "SKU-LCAZFJHK"
+          ]
+        },
+        {
+          "brand": "Kesariya",
+          "product_line": "AmberSoft",
+          "sub_category": "Kurtas",
+          "variant_count": 4,
+          "distinct_prices": 2,
+          "distinct_stock_statuses": 1,
+          "product_ids": [
+            "SKU-1IFQKIPL",
+            "SKU-HE4SGC9N",
+            "SKU-HG1DY3VF",
+            "SKU-QDG0IJ1D"
+          ]
+        },
+        {
+          "brand": "Kesariya",
+          "product_line": "CoralStep",
+          "sub_category": "Hoodies & Sweatshirts",
+          "variant_count": 4,
+          "distinct_prices": 1,
+          "distinct_stock_statuses": 1,
+          "product_ids": [
+            "SKU-1HF62JIL",
+            "SKU-A6GAMP2L",
+            "SKU-F825AHNY",
+            "SKU-K5Q6HHER"
+          ]
+        },
+        {
+          "brand": "Kesariya",
+          "product_line": "EmberWave",
+          "sub_category": "T-Shirts",
+          "variant_count": 4,
+          "distinct_prices": 3,
+          "distinct_stock_statuses": 2,
+          "product_ids": [
+            "SKU-0C8X1JFA",
+            "SKU-AVE3DE7H",
+            "SKU-GDW41QG5",
+            "SKU-QHTO3IY5"
+          ]
+        },
+        {
+          "brand": "Kesariya",
+          "product_line": "GlideAir",
+          "sub_category": "Hoodies & Sweatshirts",
+          "variant_count": 4,
+          "distinct_prices": 4,
+          "distinct_stock_statuses": 1,
+          "product_ids": [
+            "SKU-4L95VVI7",
+            "SKU-4RGDD296",
+            "SKU-KGFGN31I",
+            "SKU-ZK0XV9Y1"
+          ]
+        }
+      ]
+    }
+  },
+  "policy": {
+    "document_title": "Saffron Retail Group — Online Store Policies",
+    "policy_version": "1 October 2026",
+    "source_file": "policy.md",
+    "total_sections": 38,
+    "parent_section_count": 8,
+    "subsection_count": 30,
+    "parent_sections": [
+      {
+        "section_id": "1",
+        "title": "Returns and Refunds"
+      },
+      {
+        "section_id": "2",
+        "title": "Shipping and Delivery"
+      },
+      {
+        "section_id": "3",
+        "title": "Warranty"
+      },
+      {
+        "section_id": "4",
+        "title": "Payments"
+      },
+      {
+        "section_id": "5",
+        "title": "Cancellations"
+      },
+      {
+        "section_id": "6",
+        "title": "Non-returnable Items"
+      },
+      {
+        "section_id": "7",
+        "title": "Prices and Offers"
+      },
+      {
+        "section_id": "8",
+        "title": "Customer Support"
+      }
+    ],
+    "subsection_ids": [
+      "1.1",
+      "1.2",
+      "1.3",
+      "1.4",
+      "1.5",
+      "1.6",
+      "1.7",
+      "2.1",
+      "2.2",
+      "2.3",
+      "2.4",
+      "2.5",
+      "3.1",
+      "3.2",
+      "3.3",
+      "3.4",
+      "4.1",
+      "4.2",
+      "4.3",
+      "5.1",
+      "5.2",
+      "6.1",
+      "6.2",
+      "6.3",
+      "7.1",
+      "7.2",
+      "7.3",
+      "7.4",
+      "7.5",
+      "8.1"
+    ]
+  },
+  "questions": {
+    "development": {
+      "question_count": 40,
+      "conversation_count": 38,
+      "single_turn_conversation_count": 36,
+      "multi_turn_conversation_count": 2,
+      "turns_in_multi_turn_conversations": 4,
+      "turn_length_distribution": {
+        "1": 36,
+        "2": 2
+      }
+    },
+    "test": {
+      "question_count": 150,
+      "conversation_count": 137,
+      "single_turn_conversation_count": 129,
+      "multi_turn_conversation_count": 8,
+      "turns_in_multi_turn_conversations": 21,
+      "turn_length_distribution": {
+        "1": 129,
+        "2": 3,
+        "3": 5
+      }
+    }
+  }
+}

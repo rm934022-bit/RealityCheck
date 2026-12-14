@@ -1,0 +1,518 @@
+{
+  "total_records": 5000,
+  "unique_product_ids": 5000,
+  "is_valid": true,
+  "error_count": 0,
+  "errors": [],
+  "warning_count": 0,
+  "warnings": [],
+  "missing_rating_count": 366,
+  "zero_review_count": 366,
+  "unrated_with_nonzero_reviews": [],
+  "rated_with_zero_reviews": [],
+  "stock_status_counts": {
+    "in_stock": 3882,
+    "low_stock": 534,
+    "out_of_stock": 584
+  },
+  "category_counts": {
+    "Apparel": 900,
+    "Home & Kitchen": 650,
+    "Beauty & Personal Care": 550,
+    "Footwear": 550,
+    "Electronics Accessories": 450,
+    "Sports & Fitness": 450,
+    "Bags & Luggage": 400,
+    "Small Appliances": 350,
+    "Stationery & Office": 350,
+    "Toys & Games": 350
+  },
+  "sub_category_counts": {
+    "T-Shirts": 151,
+    "Running Shoes": 126,
+    "Kurtis": 118,
+    "Kurtas": 107,
+    "Shirts": 107,
+    "Backpacks": 100,
+    "Sneakers": 88,
+    "Face Wash": 86,
+    "Jeans": 86,
+    "Water Bottles": 86,
+    "Yoga Mats": 82,
+    "Walking Shoes": 80,
+    "Wireless Earbuds": 78,
+    "Track Pants": 75,
+    "Dumbbells": 72,
+    "Bedsheets": 71,
+    "Pressure Cookers": 71,
+    "Shampoo": 71,
+    "Trolley Bags": 71,
+    "Notebooks": 69,
+    "Building Blocks": 67,
+    "Flip-Flops & Slippers": 64,
+    "Hoodies & Sweatshirts": 64,
+    "Jackets": 64,
+    "Kadai & Woks": 64,
+    "Kids Wear": 64,
+    "Sandals": 64,
+    "Sarees": 64,
+    "Pens": 63,
+    "Board Games": 61,
+    "Soft Toys": 61,
+    "Deodorants & Perfumes": 57,
+    "Hair Oil": 57,
+    "Handbags": 57,
+    "Lunch Boxes": 57,
+    "Sunscreen": 57,
+    "Trimmers": 57,
+    "Badminton Rackets": 56,
+    "Cricket Bats": 56,
+    "Bluetooth Speakers": 55,
+    "Power Banks": 55,
+    "USB Cables": 55,
+    "Body Lotion": 50,
+    "Frying Pans": 50,
+    "Storage Containers": 50,
+    "Tawa": 50,
+    "Wallets": 50,
+    "Chargers": 49,
+    "Electric Kettles": 49,
+    "Mixer Grinders": 49,
+    "Wired Earphones": 49,
+    "Footballs": 48,
+    "Formal Shoes": 48,
+    "Remote Control Cars": 47,
+    "Irons": 44,
+    "Computer Mouse": 43,
+    "Dinner Sets": 43,
+    "Duffel Bags": 43,
+    "Hair Dryers": 43,
+    "School Bags": 43,
+    "Towels": 43,
+    "Art & Craft Kits": 40,
+    "Colours & Crayons": 40,
+    "Ethnic Footwear": 40,
+    "Jigsaw Puzzles": 40,
+    "Kids School Shoes": 40,
+    "Resistance Bands": 40,
+    "Fans": 39,
+    "Induction Cooktops": 39,
+    "Curtains": 36,
+    "Hair Straighteners": 36,
+    "Keyboards": 36,
+    "Laptop Sleeves": 36,
+    "Lip Balm": 36,
+    "Files & Folders": 34,
+    "Pencils": 34,
+    "STEM Kits": 34,
+    "Gym Gloves": 32,
+    "Shaker Bottles": 32,
+    "Skipping Ropes": 32,
+    "Mobile Stands": 30,
+    "Air Fryers": 29,
+    "Calculators": 29,
+    "Cushion Covers": 29,
+    "Desk Organisers": 29,
+    "Geometry Boxes": 29,
+    "Toasters": 29,
+    "Hand Blenders": 24,
+    "Room Heaters": 24,
+    "Sandwich Makers": 24,
+    "Sticky Notes": 23
+  },
+  "attribute_state_counts": {
+    "boolean_false": 1000,
+    "boolean_true": 1352,
+    "known_string": 15622,
+    "missing": 764857,
+    "non_empty_list": 1418,
+    "numeric_nonzero": 5751
+  },
+  "attribute_type_counts": {
+    "bool": 2352,
+    "float": 367,
+    "int": 5384,
+    "list": 1418,
+    "str": 15622
+  },
+  "missing_attribute_slots_across_keys": 764857,
+  "null_attribute_entries": 0,
+  "duplicate_title_group_count": 25,
+  "duplicate_title_product_count": 50,
+  "duplicate_title_groups": [
+    {
+      "title": "Gharkraft ZenMini Opal Glass Dinner Set - 40 Pieces",
+      "count": 2,
+      "product_ids": [
+        "SKU-CQ0Y35K4",
+        "SKU-NN6JPKFG"
+      ],
+      "differing_attributes": [
+        "colour"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr",
+        "stock_status"
+      ]
+    },
+    {
+      "title": "Glowveda AeroFlex Mint Lip Balm 4.5 g",
+      "count": 2,
+      "product_ids": [
+        "SKU-5XK0ZM5U",
+        "SKU-DP8CC10Q"
+      ],
+      "differing_attributes": [
+        "pack_of"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr"
+      ]
+    },
+    {
+      "title": "Glowveda GlideGo Cherry Lip Balm 4.5 g",
+      "count": 2,
+      "product_ids": [
+        "SKU-03TFZ2E5",
+        "SKU-VE054I60"
+      ],
+      "differing_attributes": [
+        "pack_of"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr"
+      ]
+    },
+    {
+      "title": "Glowveda HaloEdge Unflavoured Lip Balm 4.5 g",
+      "count": 2,
+      "product_ids": [
+        "SKU-1E64OH1J",
+        "SKU-E9ZMC1KZ"
+      ],
+      "differing_attributes": [
+        "pack_of"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr"
+      ]
+    },
+    {
+      "title": "Glowveda QuillNeo Cherry Lip Balm 4.5 g",
+      "count": 2,
+      "product_ids": [
+        "SKU-J2DT827P",
+        "SKU-XACXJAN6"
+      ],
+      "differing_attributes": [
+        "pack_of"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr"
+      ]
+    },
+    {
+      "title": "Groomex FrostFusion Mint Lip Balm 4.5 g",
+      "count": 2,
+      "product_ids": [
+        "SKU-GT2GYOXX",
+        "SKU-HZ4FH0CG"
+      ],
+      "differing_attributes": [
+        "pack_of"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr"
+      ]
+    },
+    {
+      "title": "Herbique RippleBolt Strawberry Lip Balm 4.5 g",
+      "count": 2,
+      "product_ids": [
+        "SKU-C15FBHJA",
+        "SKU-NWA2Y81R"
+      ],
+      "differing_attributes": [
+        "pack_of"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr",
+        "stock_status"
+      ]
+    },
+    {
+      "title": "Herbique UrbanPro Mint Lip Balm 4.5 g",
+      "count": 2,
+      "product_ids": [
+        "SKU-DIG58GW0",
+        "SKU-HYYKRIKT"
+      ],
+      "differing_attributes": [
+        "pack_of"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr"
+      ]
+    },
+    {
+      "title": "Kitchora AmberGo Melamine Dinner Set - 40 Pieces",
+      "count": 2,
+      "product_ids": [
+        "SKU-JICWSLG0",
+        "SKU-P7MGVCOQ"
+      ],
+      "differing_attributes": [
+        "colour"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr"
+      ]
+    },
+    {
+      "title": "Kitchora DuneWave Opal Glass Dinner Set - 24 Pieces",
+      "count": 2,
+      "product_ids": [
+        "SKU-8VI8CH7N",
+        "SKU-SOFJGB7E"
+      ],
+      "differing_attributes": [
+        "colour"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr"
+      ]
+    },
+    {
+      "title": "Kitchora FluxStep Stainless Steel Dinner Set - 24 Pieces",
+      "count": 2,
+      "product_ids": [
+        "SKU-HC76Z33R",
+        "SKU-HLCQ1VH3"
+      ],
+      "differing_attributes": [
+        "colour"
+      ],
+      "differing_top_fields": []
+    },
+    {
+      "title": "Kitchora IonMax Ceramic Dinner Set - 32 Pieces",
+      "count": 2,
+      "product_ids": [
+        "SKU-KGJPAAPF",
+        "SKU-M2ARL1IS"
+      ],
+      "differing_attributes": [
+        "colour"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr"
+      ]
+    },
+    {
+      "title": "Kitchora JetNeo Stainless Steel Dinner Set - 40 Pieces",
+      "count": 2,
+      "product_ids": [
+        "SKU-CLQ871SO",
+        "SKU-LEJPTKEU"
+      ],
+      "differing_attributes": [
+        "colour"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "stock_status"
+      ]
+    },
+    {
+      "title": "Kitchora TerraFit Melamine Dinner Set - 40 Pieces",
+      "count": 2,
+      "product_ids": [
+        "SKU-4KD5CRE5",
+        "SKU-F8EPFSY2"
+      ],
+      "differing_attributes": [
+        "colour"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "stock_status"
+      ]
+    },
+    {
+      "title": "Mistique AstraEdge Cherry Lip Balm 4.5 g",
+      "count": 2,
+      "product_ids": [
+        "SKU-9YPOOUVZ",
+        "SKU-R9B1BMVD"
+      ],
+      "differing_attributes": [
+        "pack_of"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr",
+        "stock_status"
+      ]
+    },
+    {
+      "title": "Mistique ZenNeo Unflavoured Lip Balm 4.5 g",
+      "count": 2,
+      "product_ids": [
+        "SKU-HFN0H8AM",
+        "SKU-QGQ2BEMW"
+      ],
+      "differing_attributes": [
+        "pack_of"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr"
+      ]
+    },
+    {
+      "title": "Rasoiya PixelFlex Melamine Dinner Set - 32 Pieces",
+      "count": 2,
+      "product_ids": [
+        "SKU-X7AGXFO9",
+        "SKU-YW5WE72P"
+      ],
+      "differing_attributes": [
+        "colour"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr",
+        "stock_status"
+      ]
+    },
+    {
+      "title": "Rasoiya UrbanBolt Opal Glass Dinner Set - 24 Pieces",
+      "count": 2,
+      "product_ids": [
+        "SKU-REC5PGDC",
+        "SKU-SWSEDZUI"
+      ],
+      "differing_attributes": [
+        "colour"
+      ],
+      "differing_top_fields": [
+        "price_inr"
+      ]
+    },
+    {
+      "title": "Rasoiya VistaPro Opal Glass Dinner Set - 40 Pieces",
+      "count": 2,
+      "product_ids": [
+        "SKU-SYVFD4TF",
+        "SKU-XRUZWDMP"
+      ],
+      "differing_attributes": [
+        "colour"
+      ],
+      "differing_top_fields": [
+        "stock_status"
+      ]
+    },
+    {
+      "title": "Sanchayo DuneFlex Opal Glass Dinner Set - 24 Pieces",
+      "count": 2,
+      "product_ids": [
+        "SKU-21DGTCK5",
+        "SKU-CRWBDDG6"
+      ],
+      "differing_attributes": [
+        "colour"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "stock_status"
+      ]
+    },
+    {
+      "title": "Sanchayo OpalEdge Melamine Dinner Set - 18 Pieces",
+      "count": 2,
+      "product_ids": [
+        "SKU-1454YQCP",
+        "SKU-PIRT07EO"
+      ],
+      "differing_attributes": [
+        "colour"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "stock_status"
+      ]
+    },
+    {
+      "title": "Sanchayo ZephyrOne Stainless Steel Dinner Set - 18 Pieces",
+      "count": 2,
+      "product_ids": [
+        "SKU-9WGGN5SO",
+        "SKU-LCL9RWY0"
+      ],
+      "differing_attributes": [
+        "colour"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr"
+      ]
+    },
+    {
+      "title": "Silkara KiteNeo Strawberry Lip Balm 4.5 g",
+      "count": 2,
+      "product_ids": [
+        "SKU-5N8C7LYN",
+        "SKU-9TDL8HPN"
+      ],
+      "differing_attributes": [
+        "pack_of"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr"
+      ]
+    },
+    {
+      "title": "Silkara SwiftMax Strawberry Lip Balm 4.5 g",
+      "count": 2,
+      "product_ids": [
+        "SKU-978OZALP",
+        "SKU-NPJSC5ES"
+      ],
+      "differing_attributes": [
+        "pack_of"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr"
+      ]
+    },
+    {
+      "title": "Tulsiya PixelDash Strawberry Lip Balm 4.5 g",
+      "count": 2,
+      "product_ids": [
+        "SKU-KI6T4FRF",
+        "SKU-LGOX1811"
+      ],
+      "differing_attributes": [
+        "pack_of"
+      ],
+      "differing_top_fields": [
+        "price_inr",
+        "mrp_inr"
+      ]
+    }
+  ]
+}

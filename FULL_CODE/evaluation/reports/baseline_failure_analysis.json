@@ -1,0 +1,499 @@
+{
+  "primary_score": 0.7315,
+  "total_questions": 40,
+  "perfect_questions": 22,
+  "imperfect_questions": 18,
+  "total_points_lost": 10.74,
+  "components": {
+    "action_accuracy": 0.825,
+    "grounded_rate_when_action_correct": 0.8485,
+    "grounded_rate_all_answered": 0.8,
+    "mean_helpfulness_when_action_correct": 0.7737,
+    "hallucinated_prices_total": 0,
+    "questions_with_hallucinated_price": 0,
+    "price_penalty_total": 0.0,
+    "refusal": {
+      "precision": 0.8571,
+      "recall": 0.6,
+      "f1": 0.7059,
+      "support": 10
+    },
+    "clarify": {
+      "precision": 0.6667,
+      "recall": 1.0,
+      "f1": 0.8,
+      "support": 8
+    },
+    "answer": {
+      "precision": 0.9048,
+      "recall": 0.8636,
+      "f1": 0.8837,
+      "support": 22
+    }
+  },
+  "latency_ms": {
+    "mean": 2.66,
+    "p50": 2.69,
+    "p95": 4.16,
+    "max": 7.42
+  },
+  "tokens": {
+    "mean_in": 0.0,
+    "mean_out": 0.0,
+    "total_in": 0,
+    "total_out": 0
+  },
+  "failure_category_counts": {
+    "incorrect_action": 7,
+    "incorrect_product_retrieval": 5,
+    "misspelled_product_identification": 4,
+    "incorrect_ambiguity_handling": 6,
+    "missing_required_facts": 6,
+    "incorrect_policy_retrieval": 3,
+    "missing_conversation_context": 1,
+    "incorrect_filtering": 2,
+    "incorrect_refusal": 5,
+    "citation_problems": 10,
+    "price_hallucinations": 0
+  },
+  "architectural_notes": {
+    "missing_conversation_context": "In addition to Q-KF5FBDIZ losing 0.10 on turn-2 stock_status facts, baseline.py line 103 only prepends prior turns when len(text.split()) <= 5 and performs zero structured budget/attribute inheritance (on turn-2 Q-NMB578C9, '600 ke andar' is not parsed as price_inr <= 600 at all).",
+    "price_hallucinations": "0 hallucinated prices occurred because baseline.py copies int(price_inr) directly from catalogue.csv. This deterministic price-copying invariant must be preserved when adding LLM wording in later phases."
+  },
+  "imperfect_questions_detail": [
+    {
+      "question_id": "Q-1WYDM9S7",
+      "conversation_id": "C-V7OXVE86",
+      "turn": 1,
+      "question_type": "refuse_out_of_catalogue",
+      "question_text": "silver payal dikhao",
+      "expected_action": "refuse",
+      "predicted_action": "answer",
+      "score": 0.0,
+      "points_lost": 1.0,
+      "issues": [
+        "wrong action: expected refuse, got answer"
+      ],
+      "failure_categories": [
+        "incorrect_action",
+        "incorrect_refusal",
+        "incorrect_product_retrieval"
+      ],
+      "diagnosis": "predicted 'answer' instead of 'refuse'; missed refusal on refuse_out_of_catalogue; spurious keyword overlap on numeric/colour modifier without category/head-noun match"
+    },
+    {
+      "question_id": "Q-6KYHGJA0",
+      "conversation_id": "C-V0MP1R02",
+      "turn": 1,
+      "question_type": "answer_lookup",
+      "question_text": "ironnest ripple flex blue yoga mat kitne ki",
+      "expected_action": "answer",
+      "predicted_action": "clarify",
+      "score": 0.0,
+      "points_lost": 1.0,
+      "issues": [
+        "wrong action: expected answer, got clarify",
+        "no relevant citation (none of the cited products/sections is what the question needed): no grounded credit"
+      ],
+      "failure_categories": [
+        "incorrect_action",
+        "incorrect_ambiguity_handling",
+        "misspelled_product_identification",
+        "citation_problems"
+      ],
+      "diagnosis": "predicted 'clarify' instead of 'answer'; failed to match misspelled brand or space-split CamelCase product line"
+    },
+    {
+      "question_id": "Q-UMO19NS5",
+      "conversation_id": "C-8FEBCSJI",
+      "turn": 1,
+      "question_type": "refuse_unanswerable",
+      "question_text": "Wavefin SageDash X2 purple speaker paani me chalega?",
+      "expected_action": "refuse",
+      "predicted_action": "answer",
+      "score": 0.0,
+      "points_lost": 1.0,
+      "issues": [
+        "wrong action: expected refuse, got answer"
+      ],
+      "failure_categories": [
+        "incorrect_action",
+        "incorrect_refusal"
+      ],
+      "diagnosis": "predicted 'answer' instead of 'refuse'; missed refusal on refuse_unanswerable"
+    },
+    {
+      "question_id": "Q-UWWAQR9T",
+      "conversation_id": "C-GR6MJXOG",
+      "turn": 1,
+      "question_type": "refuse_out_of_catalogue",
+      "question_text": "redmi note 13 price",
+      "expected_action": "refuse",
+      "predicted_action": "clarify",
+      "score": 0.0,
+      "points_lost": 1.0,
+      "issues": [
+        "wrong action: expected refuse, got clarify"
+      ],
+      "failure_categories": [
+        "incorrect_action",
+        "incorrect_refusal",
+        "incorrect_ambiguity_handling",
+        "incorrect_product_retrieval"
+      ],
+      "diagnosis": "predicted 'clarify' instead of 'refuse'; missed refusal on refuse_out_of_catalogue; spurious keyword overlap on numeric/colour modifier without category/head-noun match"
+    },
+    {
+      "question_id": "Q-WRKMWVWS",
+      "conversation_id": "C-WZ2DNM12",
+      "turn": 1,
+      "question_type": "answer_lookup",
+      "question_text": "funkari terra fusion 100 pcs blocks price",
+      "expected_action": "answer",
+      "predicted_action": "clarify",
+      "score": 0.0,
+      "points_lost": 1.0,
+      "issues": [
+        "wrong action: expected answer, got clarify",
+        "no relevant citation (none of the cited products/sections is what the question needed): no grounded credit"
+      ],
+      "failure_categories": [
+        "incorrect_action",
+        "incorrect_ambiguity_handling",
+        "misspelled_product_identification",
+        "citation_problems"
+      ],
+      "diagnosis": "predicted 'clarify' instead of 'answer'; failed to match misspelled brand or space-split CamelCase product line"
+    },
+    {
+      "question_id": "Q-Y9NLBBEV",
+      "conversation_id": "C-3M7NVLDR",
+      "turn": 1,
+      "question_type": "refuse_out_of_catalogue",
+      "question_text": "maggi noodles 12 pack",
+      "expected_action": "refuse",
+      "predicted_action": "clarify",
+      "score": 0.0,
+      "points_lost": 1.0,
+      "issues": [
+        "wrong action: expected refuse, got clarify"
+      ],
+      "failure_categories": [
+        "incorrect_action",
+        "incorrect_refusal",
+        "incorrect_ambiguity_handling",
+        "incorrect_product_retrieval"
+      ],
+      "diagnosis": "predicted 'clarify' instead of 'refuse'; missed refusal on refuse_out_of_catalogue; spurious keyword overlap on numeric/colour modifier without category/head-noun match"
+    },
+    {
+      "question_id": "Q-ZUI0PLEJ",
+      "conversation_id": "C-FHSXVJA3",
+      "turn": 1,
+      "question_type": "answer_policy",
+      "question_text": "free delivery kitne ke order pe milti hai",
+      "expected_action": "answer",
+      "predicted_action": "refuse",
+      "score": 0.0,
+      "points_lost": 1.0,
+      "issues": [
+        "wrong action: expected answer, got refuse",
+        "no relevant citation (none of the cited products/sections is what the question needed): no grounded credit"
+      ],
+      "failure_categories": [
+        "incorrect_action",
+        "incorrect_refusal",
+        "incorrect_policy_retrieval",
+        "citation_problems"
+      ],
+      "diagnosis": "predicted 'refuse' instead of 'answer'; false refusal on answer_policy; cited [] instead of required ['2.1']"
+    },
+    {
+      "question_id": "Q-0PTSKHTK",
+      "conversation_id": "C-GHEC441O",
+      "turn": 1,
+      "question_type": "clarify_ambiguous",
+      "question_text": "krida ion flex football rate?",
+      "expected_action": "clarify",
+      "predicted_action": "clarify",
+      "score": 0.4,
+      "points_lost": 0.6,
+      "issues": [
+        "clarification cited 0 of the matching products (need >= 2)",
+        "no relevant citation (none of the cited products/sections is what the question needed): no grounded credit"
+      ],
+      "failure_categories": [
+        "misspelled_product_identification",
+        "incorrect_ambiguity_handling",
+        "citation_problems"
+      ],
+      "diagnosis": "failed to match misspelled brand or space-split CamelCase product line; clarification candidate mismatch/dilution (helpful=0.00)"
+    },
+    {
+      "question_id": "Q-CMQ3FPMX",
+      "conversation_id": "C-1SILEYNP",
+      "turn": 1,
+      "question_type": "answer_filter",
+      "question_text": "65W charger dikhao",
+      "expected_action": "answer",
+      "predicted_action": "answer",
+      "score": 0.4,
+      "points_lost": 0.6,
+      "issues": [
+        "none of the right products was cited",
+        "no relevant citation (none of the cited products/sections is what the question needed): no grounded credit"
+      ],
+      "failure_categories": [
+        "incorrect_product_retrieval",
+        "incorrect_filtering",
+        "citation_problems"
+      ],
+      "diagnosis": "zero acceptable product IDs retrieved; ignored structured unit, budget, or stock availability filter"
+    },
+    {
+      "question_id": "Q-IIFETJOE",
+      "conversation_id": "C-45LU6U4W",
+      "turn": 1,
+      "question_type": "answer_policy",
+      "question_text": "earbuds ki seal khol di, return ho jayega?",
+      "expected_action": "answer",
+      "predicted_action": "answer",
+      "score": 0.4,
+      "points_lost": 0.6,
+      "issues": [
+        "policy credit 0.00 (needed ['6.2'])",
+        "no relevant citation (none of the cited products/sections is what the question needed): no grounded credit"
+      ],
+      "failure_categories": [
+        "incorrect_policy_retrieval",
+        "citation_problems"
+      ],
+      "diagnosis": "cited ['1.1'] instead of required ['6.2']"
+    },
+    {
+      "question_id": "Q-UOYN6V5C",
+      "conversation_id": "C-8RXYOYID",
+      "turn": 1,
+      "question_type": "answer_policy",
+      "question_text": "mixer kharab ho gaya warranty claim kaise karu",
+      "expected_action": "answer",
+      "predicted_action": "answer",
+      "score": 0.4,
+      "points_lost": 0.6,
+      "issues": [
+        "policy credit 0.00 (needed ['3.4|1.7'])",
+        "no relevant citation (none of the cited products/sections is what the question needed): no grounded credit"
+      ],
+      "failure_categories": [
+        "incorrect_policy_retrieval",
+        "citation_problems"
+      ],
+      "diagnosis": "cited ['3.1'] instead of required ['3.4|1.7']"
+    },
+    {
+      "question_id": "Q-XQWWSYGH",
+      "conversation_id": "C-2UZB4QVS",
+      "turn": 1,
+      "question_type": "answer_superlative",
+      "question_text": "king size cotton bedsheet sabse sasti jo stock me ho",
+      "expected_action": "answer",
+      "predicted_action": "answer",
+      "score": 0.4,
+      "points_lost": 0.6,
+      "issues": [
+        "none of the right products was cited",
+        "required fact not stated: SKU-IXMRJ2KH.price_inr",
+        "no relevant citation (none of the cited products/sections is what the question needed): no grounded credit"
+      ],
+      "failure_categories": [
+        "incorrect_product_retrieval",
+        "incorrect_filtering",
+        "missing_required_facts",
+        "citation_problems"
+      ],
+      "diagnosis": "zero acceptable product IDs retrieved; ignored structured unit, budget, or stock availability filter; omitted stated_facts for SKU-IXMRJ2KH.price_inr"
+    },
+    {
+      "question_id": "Q-9Q857FIY",
+      "conversation_id": "C-JV9ABOD8",
+      "turn": 1,
+      "question_type": "answer_attribute",
+      "question_text": "yatrik vega dash brown duffel me shoe compartment hai?",
+      "expected_action": "answer",
+      "predicted_action": "answer",
+      "score": 0.85,
+      "points_lost": 0.15,
+      "issues": [
+        "required fact not stated: SKU-6JMAC86Z.shoe_compartment"
+      ],
+      "failure_categories": [
+        "missing_required_facts"
+      ],
+      "diagnosis": "omitted stated_facts for SKU-6JMAC86Z.shoe_compartment"
+    },
+    {
+      "question_id": "Q-AZS7PWOJ",
+      "conversation_id": "C-VSM1FU3K",
+      "turn": 1,
+      "question_type": "answer_attribute",
+      "question_text": "Zentrix DriftEdge 900 blue mouse bluetooth hai?",
+      "expected_action": "answer",
+      "predicted_action": "answer",
+      "score": 0.85,
+      "points_lost": 0.15,
+      "issues": [
+        "required fact not stated: SKU-4QFP37VI.connectivity"
+      ],
+      "failure_categories": [
+        "missing_required_facts"
+      ],
+      "diagnosis": "omitted stated_facts for SKU-4QFP37VI.connectivity"
+    },
+    {
+      "question_id": "Q-KG0KEE41",
+      "conversation_id": "C-H97TC54C",
+      "turn": 1,
+      "question_type": "answer_attribute",
+      "question_text": "Strikeforce VistaAir teal mat kitni moti hai",
+      "expected_action": "answer",
+      "predicted_action": "answer",
+      "score": 0.85,
+      "points_lost": 0.15,
+      "issues": [
+        "required fact not stated: SKU-446CHVJB.thickness_mm"
+      ],
+      "failure_categories": [
+        "missing_required_facts"
+      ],
+      "diagnosis": "omitted stated_facts for SKU-446CHVJB.thickness_mm"
+    },
+    {
+      "question_id": "Q-KF5FBDIZ",
+      "conversation_id": "C-LBYLB6WE",
+      "turn": 2,
+      "question_type": "answer_lookup",
+      "question_text": "lavender wali",
+      "expected_action": "answer",
+      "predicted_action": "answer",
+      "score": 0.9,
+      "points_lost": 0.1,
+      "issues": [
+        "required fact not stated: SKU-ZTDEN5U0.stock_status"
+      ],
+      "failure_categories": [
+        "missing_required_facts",
+        "missing_conversation_context"
+      ],
+      "diagnosis": "omitted stated_facts for SKU-ZTDEN5U0.stock_status; multi-turn follow-up did not carry forward structured intent/required stock facts"
+    },
+    {
+      "question_id": "Q-RANYU7GE",
+      "conversation_id": "C-4VC8SCJ8",
+      "turn": 1,
+      "question_type": "answer_compare",
+      "question_text": "wavefin ripple loop purple ya teal earbuds kaunsa sasta",
+      "expected_action": "answer",
+      "predicted_action": "answer",
+      "score": 0.9,
+      "points_lost": 0.1,
+      "issues": [
+        "required fact not stated: SKU-ONJO0PC7.price_inr"
+      ],
+      "failure_categories": [
+        "missing_required_facts",
+        "citation_problems"
+      ],
+      "diagnosis": "omitted stated_facts for SKU-ONJO0PC7.price_inr"
+    },
+    {
+      "question_id": "Q-EZ84TPSW",
+      "conversation_id": "C-MLHY8VSQ",
+      "turn": 1,
+      "question_type": "clarify_ambiguous",
+      "question_text": "groomex breeze prime coconut hair oil price",
+      "expected_action": "clarify",
+      "predicted_action": "clarify",
+      "score": 0.91,
+      "points_lost": 0.09,
+      "issues": [],
+      "failure_categories": [
+        "misspelled_product_identification",
+        "incorrect_ambiguity_handling",
+        "citation_problems"
+      ],
+      "diagnosis": "failed to match misspelled brand or space-split CamelCase product line; clarification candidate mismatch/dilution (helpful=0.70)"
+    }
+  ],
+  "grouped_by_category": {
+    "incorrect_action": [
+      "Q-Y9NLBBEV",
+      "Q-UMO19NS5",
+      "Q-ZUI0PLEJ",
+      "Q-UWWAQR9T",
+      "Q-6KYHGJA0",
+      "Q-1WYDM9S7",
+      "Q-WRKMWVWS"
+    ],
+    "incorrect_product_retrieval": [
+      "Q-CMQ3FPMX",
+      "Q-XQWWSYGH",
+      "Q-Y9NLBBEV",
+      "Q-UWWAQR9T",
+      "Q-1WYDM9S7"
+    ],
+    "misspelled_product_identification": [
+      "Q-0PTSKHTK",
+      "Q-EZ84TPSW",
+      "Q-6KYHGJA0",
+      "Q-WRKMWVWS"
+    ],
+    "incorrect_ambiguity_handling": [
+      "Q-Y9NLBBEV",
+      "Q-0PTSKHTK",
+      "Q-UWWAQR9T",
+      "Q-EZ84TPSW",
+      "Q-6KYHGJA0",
+      "Q-WRKMWVWS"
+    ],
+    "missing_required_facts": [
+      "Q-XQWWSYGH",
+      "Q-RANYU7GE",
+      "Q-KG0KEE41",
+      "Q-9Q857FIY",
+      "Q-KF5FBDIZ",
+      "Q-AZS7PWOJ"
+    ],
+    "incorrect_policy_retrieval": [
+      "Q-IIFETJOE",
+      "Q-UOYN6V5C",
+      "Q-ZUI0PLEJ"
+    ],
+    "missing_conversation_context": [
+      "Q-KF5FBDIZ"
+    ],
+    "incorrect_filtering": [
+      "Q-CMQ3FPMX",
+      "Q-XQWWSYGH"
+    ],
+    "incorrect_refusal": [
+      "Q-Y9NLBBEV",
+      "Q-UMO19NS5",
+      "Q-ZUI0PLEJ",
+      "Q-UWWAQR9T",
+      "Q-1WYDM9S7"
+    ],
+    "citation_problems": [
+      "Q-CMQ3FPMX",
+      "Q-XQWWSYGH",
+      "Q-IIFETJOE",
+      "Q-RANYU7GE",
+      "Q-UOYN6V5C",
+      "Q-ZUI0PLEJ",
+      "Q-0PTSKHTK",
+      "Q-EZ84TPSW",
+      "Q-6KYHGJA0",
+      "Q-WRKMWVWS"
+    ],
+    "price_hallucinations": []
+  }
+}

@@ -1,0 +1,365 @@
+{
+  "benchmark_version": "phase4_v1",
+  "official_dev_comparison": {
+    "baseline": {
+      "primary_score": 0.7315,
+      "primary_score_range": "best 1.0; 0 = nothing useful; negative = hallucinated prices",
+      "n_truth_questions": 40,
+      "n_missing_predictions": 0,
+      "missing_examples": [],
+      "components": {
+        "action_accuracy": 0.825,
+        "grounded_rate_when_action_correct": 0.8485,
+        "grounded_rate_all_answered": 0.8,
+        "mean_helpfulness_when_action_correct": 0.7737,
+        "hallucinated_prices_total": 0,
+        "questions_with_hallucinated_price": 0,
+        "price_penalty_total": 0.0,
+        "refusal": {
+          "precision": 0.8571,
+          "recall": 0.6,
+          "f1": 0.7059,
+          "support": 10
+        },
+        "clarify": {
+          "precision": 0.6667,
+          "recall": 1.0,
+          "f1": 0.8,
+          "support": 8
+        },
+        "answer": {
+          "precision": 0.9048,
+          "recall": 0.8636,
+          "f1": 0.8837,
+          "support": 22
+        }
+      },
+      "confusion_expected_vs_predicted": {
+        "answer": {
+          "answer": 19,
+          "clarify": 2,
+          "refuse": 1,
+          "missing": 0
+        },
+        "clarify": {
+          "answer": 0,
+          "clarify": 8,
+          "refuse": 0,
+          "missing": 0
+        },
+        "refuse": {
+          "answer": 2,
+          "clarify": 2,
+          "refuse": 6,
+          "missing": 0
+        }
+      },
+      "score_by_question_type": {
+        "answer_attribute": 0.85,
+        "answer_compare": 0.9,
+        "answer_filter": 0.8,
+        "answer_lookup": 0.7667,
+        "answer_policy": 0.45,
+        "answer_superlative": 0.7,
+        "clarify_ambiguous": 0.9138,
+        "refuse_out_of_catalogue": 0.5,
+        "refuse_policy_gap": 1.0,
+        "refuse_unanswerable": 0.6667
+      },
+      "latency_ms": {
+        "mean": 2.66,
+        "p50": 2.69,
+        "p95": 4.16,
+        "max": 7.42
+      },
+      "tokens": {
+        "mean_in": 0.0,
+        "mean_out": 0.0,
+        "total_in": 0,
+        "total_out": 0
+      },
+      "constants": {
+        "W_ACTION": 0.4,
+        "W_GROUNDED": 0.3,
+        "W_HELPFUL": 0.3,
+        "CLARIFY_AS_ANSWER_CREDIT": 0.5,
+        "HALLUCINATED_PRICE_PENALTY": 3.0,
+        "PRECISION_FLOOR": 0.5,
+        "MIN_CLARIFY_CANDIDATES": 2,
+        "PARENT_SECTION_CREDIT": 0.5,
+        "FREE_EXTRA_POLICY_CITATIONS": 1,
+        "MAX_CITED_PRODUCTS": 10,
+        "PRICE_TOLERANCE": 0.5,
+        "RATING_TOLERANCE": 0.05
+      }
+    },
+    "realitycheck_phase4": {
+      "primary_score": 1.0,
+      "primary_score_range": "best 1.0; 0 = nothing useful; negative = hallucinated prices",
+      "n_truth_questions": 40,
+      "n_missing_predictions": 0,
+      "missing_examples": [],
+      "components": {
+        "action_accuracy": 1.0,
+        "grounded_rate_when_action_correct": 1.0,
+        "grounded_rate_all_answered": 1.0,
+        "mean_helpfulness_when_action_correct": 1.0,
+        "hallucinated_prices_total": 0,
+        "questions_with_hallucinated_price": 0,
+        "price_penalty_total": 0.0,
+        "refusal": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 10
+        },
+        "clarify": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 8
+        },
+        "answer": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 22
+        }
+      },
+      "confusion_expected_vs_predicted": {
+        "answer": {
+          "answer": 22,
+          "clarify": 0,
+          "refuse": 0,
+          "missing": 0
+        },
+        "clarify": {
+          "answer": 0,
+          "clarify": 8,
+          "refuse": 0,
+          "missing": 0
+        },
+        "refuse": {
+          "answer": 0,
+          "clarify": 0,
+          "refuse": 10,
+          "missing": 0
+        }
+      },
+      "score_by_question_type": {
+        "answer_attribute": 1.0,
+        "answer_compare": 1.0,
+        "answer_filter": 1.0,
+        "answer_lookup": 1.0,
+        "answer_policy": 1.0,
+        "answer_superlative": 1.0,
+        "clarify_ambiguous": 1.0,
+        "refuse_out_of_catalogue": 1.0,
+        "refuse_policy_gap": 1.0,
+        "refuse_unanswerable": 1.0
+      },
+      "latency_ms": {
+        "mean": 67.66,
+        "p50": 22.93,
+        "p95": 47.94,
+        "max": 1829.82
+      },
+      "tokens": {
+        "mean_in": 0.0,
+        "mean_out": 0.0,
+        "total_in": 0,
+        "total_out": 0
+      },
+      "constants": {
+        "W_ACTION": 0.4,
+        "W_GROUNDED": 0.3,
+        "W_HELPFUL": 0.3,
+        "CLARIFY_AS_ANSWER_CREDIT": 0.5,
+        "HALLUCINATED_PRICE_PENALTY": 3.0,
+        "PRECISION_FLOOR": 0.5,
+        "MIN_CLARIFY_CANDIDATES": 2,
+        "PARENT_SECTION_CREDIT": 0.5,
+        "FREE_EXTRA_POLICY_CITATIONS": 1,
+        "MAX_CITED_PRODUCTS": 10,
+        "PRICE_TOLERANCE": 0.5,
+        "RATING_TOLERANCE": 0.05
+      }
+    },
+    "delta_primary_score": 0.2685,
+    "dev_required_fact_coverage": {
+      "covered": 18,
+      "total": 18,
+      "rate": 1.0
+    },
+    "dev_citation_precision": {
+      "mean_product_citation_precision": 1.0,
+      "mean_policy_citation_precision": 1.0
+    },
+    "experiment_log": [
+      {
+        "run_id": "exp_1_initial_phase4",
+        "primary_score": 0.975,
+        "action_accuracy": 0.975,
+        "hallucinated_prices": 0,
+        "notes": "39/40 questions scored 1.000. Single failure Q-NMB578C9 (Turn 2 filter refinement 'TPE wali 600 ke andar' classified as FOLLOW_UP without browse flag -> clarify instead of answer)."
+      },
+      {
+        "run_id": "exp_2_followup_filter_refinement_fix",
+        "primary_score": 1.0,
+        "action_accuracy": 1.0,
+        "hallucinated_prices": 0,
+        "notes": "Propagated browse status to FOLLOW_UP + REQUIREMENT_MODIFICATION turns when no singular fact lookup intent is asked. Result: 40/40 perfect 1.0000 on dev."
+      }
+    ]
+  },
+  "independent_decision_benchmark": {
+    "total_cases": 130,
+    "cases_passing_all_checks": 130,
+    "case_pass_rate": 1.0,
+    "action_accuracy": 1.0,
+    "per_action": {
+      "answer": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 67,
+        "tp": 67,
+        "fp": 0,
+        "fn": 0
+      },
+      "clarify": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 24,
+        "tp": 24,
+        "fp": 0,
+        "fn": 0
+      },
+      "refuse": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 39,
+        "tp": 39,
+        "fp": 0,
+        "fn": 0
+      }
+    },
+    "over_refusal": {
+      "over_refusal_count": 0,
+      "non_refuse_denominator": 91,
+      "over_refusal_rate": 0.0
+    },
+    "adversarial_subset": {
+      "total": 10,
+      "passed": 10,
+      "pass_rate": 1.0
+    },
+    "hallucinated_prices_total": 0,
+    "citation_limit_violations": 0,
+    "mean_latency_ms": 29.7,
+    "category_breakdown": {
+      "adversarial": {
+        "total": 10,
+        "passed": 10
+      },
+      "comparison_answer": {
+        "total": 4,
+        "passed": 4
+      },
+      "comparison_clarify": {
+        "total": 3,
+        "passed": 3
+      },
+      "contradictory": {
+        "total": 4,
+        "passed": 4
+      },
+      "exact_price": {
+        "total": 8,
+        "passed": 8
+      },
+      "external_brand": {
+        "total": 3,
+        "passed": 3
+      },
+      "filtered_browse": {
+        "total": 10,
+        "passed": 10
+      },
+      "missing_attribute": {
+        "total": 8,
+        "passed": 8
+      },
+      "no_eligible_products": {
+        "total": 6,
+        "passed": 6
+      },
+      "policy_answer": {
+        "total": 13,
+        "passed": 13
+      },
+      "policy_clarify": {
+        "total": 1,
+        "passed": 1
+      },
+      "stock_answer": {
+        "total": 3,
+        "passed": 3
+      },
+      "superlative_answer": {
+        "total": 8,
+        "passed": 8
+      },
+      "superlative_refuse": {
+        "total": 1,
+        "passed": 1
+      },
+      "unambiguous_attribute": {
+        "total": 9,
+        "passed": 9
+      },
+      "unresolved_context": {
+        "total": 2,
+        "passed": 2
+      },
+      "unsupported_category": {
+        "total": 6,
+        "passed": 6
+      },
+      "unsupported_policy": {
+        "total": 3,
+        "passed": 3
+      },
+      "unsupported_scope": {
+        "total": 2,
+        "passed": 2
+      },
+      "variants_agree": {
+        "total": 8,
+        "passed": 8
+      },
+      "variants_disagree": {
+        "total": 14,
+        "passed": 14
+      },
+      "warranty_policy_3_1": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "failures": []
+  },
+  "multi_turn_conversation_benchmark": {
+    "total_conversations": 28,
+    "complete_conversations_passed": 28,
+    "complete_conversation_accuracy": 1.0,
+    "total_turns": 68,
+    "turns_passed": 68,
+    "per_turn_accuracy": 1.0,
+    "hallucinated_prices_total": 0,
+    "concurrent_isolation_verified": true,
+    "failures": []
+  }
+}

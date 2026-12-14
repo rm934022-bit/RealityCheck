@@ -1,0 +1,20 @@
+# RealityCheck 2.0 — Phase 1 & Phase 2 Pinned Dependencies (Tested on Python 3.13.14 arm64)
+
+pandas==3.1.2
+numpy==2.5.5
+pydantic==2.14.4
+pydantic-settings==2.16.4
+fastapi==0.168.0
+uvicorn==0.56.0
+pytest==9.2.0
+RapidFuzz==3.14.7
+httpx==0.29.0
+httpx2==2.18.1
+faiss-cpu==1.16.1
+torch==2.15.0
+sentence-transformers==6.3.0
+transformers==5.27.1
+huggingface_hub==2.7.0
+safetensors==0.8.0
+scikit-learn==1.10.0
+scipy==1.18.1

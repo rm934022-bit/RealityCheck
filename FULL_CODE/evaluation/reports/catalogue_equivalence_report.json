@@ -1,0 +1,10 @@
+{
+  "csv_count": 5000,
+  "jsonl_count": 5000,
+  "is_equivalent": true,
+  "order_matches": true,
+  "only_in_csv": [],
+  "only_in_jsonl": [],
+  "difference_count": 0,
+  "differences": []
+}

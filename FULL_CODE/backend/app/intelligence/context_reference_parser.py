@@ -1,0 +1,283 @@
+"""ContextReferenceParser detecting anaphoric pronouns, ordinals, and constraint updates."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from app.intelligence.contracts import (
+    ConstraintUpdateSummary,
+    ContextReference,
+    PreviousConversationState,
+)
+from app.retrieval.contracts import CategoryGateSignal, ProductConstraints, ResolvedEntity
+
+_ORDINAL_MAP: tuple[tuple[re.Pattern[str], int], ...] = (
+    (re.compile(r"\b(?:the\s+first\s+one|first\s+one|1st\s+one|pehl[aei]\s+wal[aei])\b", re.IGNORECASE), 0),
+    (re.compile(r"\b(?:the\s+second\s+one|second\s+one|2nd\s+one|doosr[aei]\s+wal[aei]|dusr[aei]\s+wal[aei])\b", re.IGNORECASE), 1),
+    (re.compile(r"\b(?:the\s+third\s+one|third\s+one|3rd\s+one|teesr[aei]\s+wal[aei])\b", re.IGNORECASE), 2),
+    (re.compile(r"\b(?:the\s+last\s+one|last\s+one|aakhri\s+wal[aei])\b", re.IGNORECASE), -1),
+)
+
+_SINGULAR_PRONOUN_RE = re.compile(
+    r"\b(?:this\s+one|that\s+one|iska|iske|iski|uska|uske|uski|isme|usme|wahi|wohi|ye\s+wal[aei]|wo\s+wal[aei]|its\s+(?:price|mrp|discount|warranty|material|colour|color|size|sizes|stock|weight|capacity|rating|wattage|power))\b",
+    re.IGNORECASE,
+)
+_DUAL_PLURAL_PRONOUN_RE = re.compile(
+    r"\b(?:both\s+of\s+them|these\s+two|both\s+options|in\s+dono|ye\s+dono|dono\s+ka|dono\s+me)\b",
+    re.IGNORECASE,
+)
+_RELATIVE_PRICE_RE = re.compile(
+    r"\b(?:the\s+cheaper\s+one|the\s+costlier\s+one|sast[aei]\s+wal[aei]|meh(?:e)?ng[aei]\s+wal[aei]|aur\s+sast[aei]|even\s+cheaper)\b",
+    re.IGNORECASE,
+)
+_SAME_BRAND_TYPE_RE = re.compile(
+    r"\b(?:same\s+brand|same\s+model|same\s+company|usi\s+brand\s+ka)\b",
+    re.IGNORECASE,
+)
+_BUDGET_ADJUST_RE = re.compile(
+    r"\b(?:budget\s+badha|increase\s+(?:the\s+)?budget|raise\s+(?:the\s+)?budget|budget\s+kam\s+kar|lower\s+(?:the\s+)?budget)\b",
+    re.IGNORECASE,
+)
+_REPLACEMENT_CUE_RE = re.compile(
+    r"\b(?:only\s+[a-z]+\s+now|ab\s+sirf\s+[a-z]+|instead\s+of\s+[a-z]+)\b",
+    re.IGNORECASE,
+)
+
+
+@dataclass
+class ContextParseOutcome:
+    """Resolved/unresolved context references plus merged constraints and update audit trail."""
+
+    references: list[ContextReference] = field(default_factory=list)
+    merged_constraints: ProductConstraints = field(default_factory=ProductConstraints)
+    updates: ConstraintUpdateSummary = field(default_factory=ConstraintUpdateSummary)
+    inherited_requested_facts: list[str] = field(default_factory=list)
+
+
+class ContextReferenceParser:
+    """Detects turn-dependent references and computes constraint inheritance/replacement diffs."""
+
+    def parse_and_merge(
+        self,
+        *,
+        normalized_query: str,
+        current_constraints: ProductConstraints,
+        resolved_entities: list[ResolvedEntity],
+        category_gate: CategoryGateSignal,
+        previous_state: PreviousConversationState | None,
+        has_policy_topic: bool = False,
+    ) -> ContextParseOutcome:
+        refs: list[ContextReference] = []
+        merged = current_constraints.model_copy(deep=True)
+        updates = ConstraintUpdateSummary()
+        inherited_facts: list[str] = []
+
+        if not normalized_query:
+            return ContextParseOutcome(merged_constraints=merged)
+
+        candidates = (
+            (previous_state.candidate_product_ids or previous_state.active_product_ids)
+            if previous_state is not None
+            else []
+        )
+        active_ids = previous_state.active_product_ids if previous_state is not None else []
+
+        # 1. Ordinal selection ("the first one", "2nd one")
+        for rx, idx in _ORDINAL_MAP:
+            m = rx.search(normalized_query)
+            if m:
+                chosen_ids: list[str] = []
+                unresolved = True
+                if candidates:
+                    if idx == -1:
+                        chosen_ids = [candidates[-1]]
+                        unresolved = False
+                    elif 0 <= idx < len(candidates):
+                        chosen_ids = [candidates[idx]]
+                        unresolved = False
+                refs.append(
+                    ContextReference(
+                        reference_type="ordinal_selection",
+                        matched_span=m.group(0),
+                        ordinal_index=idx,
+                        resolved_product_ids=chosen_ids,
+                        is_unresolved=unresolved,
+                    )
+                )
+                if len(chosen_ids) == 1 and merged.exact_product_id is None:
+                    merged.exact_product_id = chosen_ids[0]
+
+        # 2. Dual/plural pronouns ("both of them", "in dono")
+        dm = _DUAL_PLURAL_PRONOUN_RE.search(normalized_query)
+        if dm:
+            pool = candidates[:2] if len(candidates) >= 2 else []
+            refs.append(
+                ContextReference(
+                    reference_type="pronoun_dual_or_plural",
+                    matched_span=dm.group(0),
+                    resolved_product_ids=pool,
+                    is_unresolved=(len(pool) < 2),
+                )
+            )
+
+        # 3. Singular pronouns ("this one", "iska", "wahi") when no explicit SKU/brand+line in current query
+        has_explicit_entity = any(
+            e.entity_type in ("product_id", "brand", "product_line") for e in resolved_entities
+        )
+        sm = _SINGULAR_PRONOUN_RE.search(normalized_query)
+        if sm and not has_explicit_entity:
+            target = active_ids[:1] if len(active_ids) == 1 else (candidates[:1] if len(candidates) == 1 else [])
+            refs.append(
+                ContextReference(
+                    reference_type="pronoun_singular",
+                    matched_span=sm.group(0),
+                    resolved_product_ids=target,
+                    is_unresolved=(len(target) == 0),
+                )
+            )
+            if len(target) == 1 and merged.exact_product_id is None:
+                merged.exact_product_id = target[0]
+
+        # 4. Relative price shift ("the cheaper one", "aur sasta")
+        pm = _RELATIVE_PRICE_RE.search(normalized_query)
+        if pm:
+            refs.append(
+                ContextReference(
+                    reference_type="relative_price_shift",
+                    matched_span=pm.group(0),
+                    resolved_product_ids=candidates,
+                    is_unresolved=(previous_state is None),
+                )
+            )
+
+        # 5. Same brand / model reference
+        bm = _SAME_BRAND_TYPE_RE.search(normalized_query)
+        if bm:
+            has_prior_brand = bool(
+                previous_state and (previous_state.prior_brand or (previous_state.prior_constraints and previous_state.prior_constraints.brand))
+            )
+            refs.append(
+                ContextReference(
+                    reference_type="same_brand_or_type",
+                    matched_span=bm.group(0),
+                    resolved_product_ids=[],
+                    is_unresolved=not has_prior_brand,
+                )
+            )
+
+        # 6. Budget adjustment ("budget badha do", "increase budget")
+        bam = _BUDGET_ADJUST_RE.search(normalized_query)
+        if bam:
+            has_new_budget = merged.max_price_inr is not None or merged.min_price_inr is not None
+            refs.append(
+                ContextReference(
+                    reference_type="budget_adjustment",
+                    matched_span=bam.group(0),
+                    resolved_product_ids=[],
+                    is_unresolved=(previous_state is None or not has_new_budget),
+                )
+            )
+
+        # 7. Constraint replacement cues ("only black now", "instead of blue")
+        rcm = _REPLACEMENT_CUE_RE.search(normalized_query)
+        if rcm:
+            refs.append(
+                ContextReference(
+                    reference_type="constraint_replacement",
+                    matched_span=rcm.group(0),
+                    resolved_product_ids=[],
+                    is_unresolved=(previous_state is None),
+                )
+            )
+
+        # 8. Merge with PreviousConversationState when supplied (e.g. Turn 2 'lavender wali' or 'TPE wali 600 ke andar')
+        if previous_state is not None:
+            prior_c = previous_state.prior_constraints or ProductConstraints(
+                brand=previous_state.prior_brand,
+                product_line=previous_state.prior_product_line,
+                category=previous_state.prior_category,
+                sub_category=previous_state.prior_sub_category,
+            )
+
+            # Elliptical variant refinement ("lavender wali", "TPE wali 600 ke andar")
+            has_curr_head_noun = bool(category_gate.matched_sub_categories or category_gate.matched_categories)
+            if not has_curr_head_noun and not has_explicit_entity and not refs and not has_policy_topic:
+                refs.append(
+                    ContextReference(
+                        reference_type="variant_refinement",
+                        matched_span=normalized_query,
+                        resolved_product_ids=candidates,
+                        is_unresolved=False,
+                    )
+                )
+
+            # Inherit taxonomy & brand/line if current turn didn't specify a new category/entity
+            if not has_curr_head_noun:
+                if merged.sub_category is None and prior_c.sub_category:
+                    merged.sub_category = prior_c.sub_category
+                    updates.inherited_fields.append("sub_category")
+                if merged.category is None and prior_c.category:
+                    merged.category = prior_c.category
+                    updates.inherited_fields.append("category")
+                if not has_explicit_entity:
+                    if merged.brand is None and prior_c.brand:
+                        merged.brand = prior_c.brand
+                        updates.inherited_fields.append("brand")
+                    if merged.product_line is None and prior_c.product_line:
+                        merged.product_line = prior_c.product_line
+                        updates.inherited_fields.append("product_line")
+            else:
+                if prior_c.sub_category and merged.sub_category and merged.sub_category != prior_c.sub_category:
+                    updates.replaced_fields.append("sub_category")
+
+            # Budget inheritance vs replacement
+            if merged.max_price_inr is not None:
+                if prior_c.max_price_inr is not None and prior_c.max_price_inr != merged.max_price_inr:
+                    updates.replaced_fields.append("max_price_inr")
+                elif prior_c.max_price_inr is None:
+                    updates.added_fields.append("max_price_inr")
+            elif prior_c.max_price_inr is not None and not bam:
+                merged.max_price_inr = prior_c.max_price_inr
+                merged.max_price_inclusive = prior_c.max_price_inclusive
+                updates.inherited_fields.append("max_price_inr")
+
+            if merged.min_price_inr is not None:
+                if prior_c.min_price_inr is not None and prior_c.min_price_inr != merged.min_price_inr:
+                    updates.replaced_fields.append("min_price_inr")
+                elif prior_c.min_price_inr is None:
+                    updates.added_fields.append("min_price_inr")
+            elif prior_c.min_price_inr is not None:
+                merged.min_price_inr = prior_c.min_price_inr
+                merged.min_price_inclusive = prior_c.min_price_inclusive
+                updates.inherited_fields.append("min_price_inr")
+
+            # Structured attribute inheritance vs replacement
+            curr_attr_by_key = {ac.key: ac for ac in merged.attribute_constraints}
+            prior_attr_by_key = {ac.key: ac for ac in prior_c.attribute_constraints}
+
+            for ak, curr_ac in curr_attr_by_key.items():
+                if ak in prior_attr_by_key:
+                    if prior_attr_by_key[ak].value != curr_ac.value:
+                        updates.replaced_fields.append(f"attr:{ak}")
+                else:
+                    updates.added_fields.append(f"attr:{ak}")
+
+            for ak, prior_ac in prior_attr_by_key.items():
+                if ak not in curr_attr_by_key:
+                    # Check if user explicitly said "instead of <prior_val>" or "remove <ak>"
+                    if f"instead of {str(prior_ac.value).lower()}" in normalized_query or f"no {ak}" in normalized_query:
+                        updates.removed_fields.append(f"attr:{ak}")
+                    else:
+                        merged.attribute_constraints.append(prior_ac.model_copy(deep=True))
+                        updates.inherited_fields.append(f"attr:{ak}")
+
+            if previous_state.awaiting_clarification and previous_state.prior_requested_facts:
+                inherited_facts = list(previous_state.prior_requested_facts)
+
+        return ContextParseOutcome(
+            references=refs,
+            merged_constraints=merged,
+            updates=updates,
+            inherited_requested_facts=inherited_facts,
+        )

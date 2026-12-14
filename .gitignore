@@ -1,0 +1,83 @@
+# =============================================================================
+# RealityCheck 2.0 — Official ZENITH'26 (RT-03 / R3) .gitignore
+# Team Infinity Matrix
+# =============================================================================
+
+# Official competition pack data & cached offline models (excluded per guidelines)
+data/
+models/
+
+# Environment variables & secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+!FULL_CODE/.env.example
+
+# Python virtual environments & caches
+.venv/
+venv/
+ENV/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+
+# Packaging / build artifacts
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Node / frontend dependencies & builds (for later phases)
+node_modules/
+FULL_CODE/frontend/dist/
+FULL_CODE/frontend/build/
+.npm
+.eslintcache
+
+# Generated local SQLite databases, journals, and derived search indexes
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+FULL_CODE/storage/*.db*
+FULL_CODE/storage/indexes/
+
+# Temporary, OS, and editor files
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*.part
+*~
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Explicit safeguard: NEVER ignore the required official submission file
+!submission/
+!submission/R3_predictions.jsonl

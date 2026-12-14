@@ -1,0 +1,1732 @@
+{
+  "note": "Phase 2 retrieval diagnostics on questions_dev_truth.jsonl (NOT official evaluate.py primary score).",
+  "n_dev_questions": 40,
+  "cold_vs_warm_ms": {
+    "cold_first_query_total_ms": 2303.4,
+    "warm_repeat_query_ms": 24.85
+  },
+  "retrieval_status": {
+    "ready": true,
+    "active_retrieval_mode": "hybrid_constrained",
+    "product_count": 5000,
+    "policy_subsection_count": 30,
+    "lexicon_ready": true,
+    "lexicon_stats": {
+      "total_products": 5000,
+      "products_with_extracted_line": 5000,
+      "brands": 51,
+      "brand_aliases": 51,
+      "product_lines": 1213,
+      "product_line_aliases": 2601,
+      "distinct_titles": 4975,
+      "categories": 10,
+      "sub_categories": 91,
+      "attribute_keys": 158,
+      "colours": 25,
+      "materials": 67,
+      "units": 22,
+      "variant_groups": 2778
+    },
+    "fts5_available": true,
+    "product_fts5_indexed": 5000,
+    "policy_fts5_indexed": 38,
+    "semantic_available": true,
+    "embedding_model": {
+      "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+      "local_dir": "/Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/FULL_CODE/models/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "dimension": 384,
+      "licence": "Apache-2.0",
+      "device": "cpu",
+      "load_time_ms": 142.73,
+      "available": true,
+      "unavailable_reason": null
+    },
+    "product_faiss_manifest": {
+      "index_name": "products",
+      "source_checksum_sha256": "3e1b5532f7cdeeb3bc8fdceb29a8e4eea23e01b3b85e07aa867bda5adfa2943a",
+      "corpus_content_sha256": "5b2a205e9f1a27d017cca03badfb01badb5a864ea18bf8685e35584e259afe7b",
+      "document_builder_version": "2.0.0",
+      "embedding_model_id": "sentence-transformers/all-MiniLM-L6-v2",
+      "model_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "vector_dimension": 384,
+      "index_type": "IndexIDMap2(IndexFlatIP)",
+      "vector_count": 5000,
+      "mapping_sha256": "8ae54ed453da71d487a2dffe1d5740436d9b18111702b6906ea3dacc8a55d6fd",
+      "index_sha256": "22c4b0025f964fe1b4a5b999a0f4d467fe415eda726bcd5d3d278d1ff823c0c6",
+      "vectors_sha256": "c50289819224c03ef2e8d6a14acaaf19a1aea051bb9dbeaf7dbea4f648e4c6ad",
+      "build_duration_ms": 20482.3,
+      "index_size_bytes": 15400218,
+      "built_at_utc": "2026-12-12T06:27:43.175322+00:00"
+    },
+    "policy_faiss_manifest": {
+      "index_name": "policies",
+      "source_checksum_sha256": "300e0997b4fbdd03a3d19b46f1324266399b4f513be07fa995648a9f446b53c6",
+      "corpus_content_sha256": "3b907016ebfaee17f44ee93908829a5748e5c86e7a1c8132f7ce6dfa4207ff92",
+      "document_builder_version": "2.0.0",
+      "embedding_model_id": "sentence-transformers/all-MiniLM-L6-v2",
+      "model_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "vector_dimension": 384,
+      "index_type": "IndexIDMap2(IndexFlatIP)",
+      "vector_count": 30,
+      "mapping_sha256": "dd53640a42502132307c3ff74fb66492c1cd565d0ffd85e8240952ea824e9e87",
+      "index_sha256": "8939cb703975d30919dea9cbde31b4a47d6d62c0811146e4779ffb01db2cc347",
+      "vectors_sha256": "a40210f3622812e1be02117fcb4eb7ff7aee482dab1da9547fb49209405548ef",
+      "build_duration_ms": 156.89,
+      "index_size_bytes": 92618,
+      "built_at_utc": "2026-12-12T06:27:43.335346+00:00"
+    }
+  },
+  "ablation_results": [
+    {
+      "system": "1_official_baseline_retrieval",
+      "answerable_products": {
+        "count": 18,
+        "hit_at_1": 0.7778,
+        "hit_at_3": 0.8333,
+        "hit_at_5": 0.8889,
+        "hit_at_10": 1.0,
+        "mrr": 0.8315,
+        "recall_at_5_capped": 0.8889,
+        "recall_at_10_capped": 0.9653,
+        "precision_at_1": 0.7778,
+        "precision_at_5": 0.2778
+      },
+      "all_entity_linked_products": {
+        "count": 21,
+        "hit_at_1": 0.8095,
+        "hit_at_3": 0.8571,
+        "hit_at_5": 0.9048,
+        "hit_at_10": 1.0,
+        "mrr": 0.8556,
+        "recall_at_5_capped": 0.9048,
+        "recall_at_10_capped": 0.9702,
+        "precision_at_1": 0.8095,
+        "precision_at_5": 0.2667
+      },
+      "by_question_subtype": {
+        "answer_attribute": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        },
+        "answer_compare": {
+          "count": 1,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.4
+        },
+        "answer_filter": {
+          "count": 3,
+          "hit_at_1": 0.6667,
+          "hit_at_3": 0.6667,
+          "hit_at_5": 0.6667,
+          "hit_at_10": 1.0,
+          "mrr": 0.7222,
+          "recall_at_5_capped": 0.6667,
+          "recall_at_10_capped": 0.7917,
+          "precision_at_1": 0.6667,
+          "precision_at_5": 0.6667
+        },
+        "answer_lookup": {
+          "count": 9,
+          "hit_at_1": 0.7778,
+          "hit_at_3": 0.8889,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 0.8556,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 0.7778,
+          "precision_at_5": 0.2
+        },
+        "answer_superlative": {
+          "count": 2,
+          "hit_at_1": 0.5,
+          "hit_at_3": 0.5,
+          "hit_at_5": 0.5,
+          "hit_at_10": 1.0,
+          "mrr": 0.55,
+          "recall_at_5_capped": 0.5,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 0.5,
+          "precision_at_5": 0.1
+        },
+        "refuse_unanswerable": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        }
+      },
+      "clarification_coverage": {
+        "count": 8,
+        "min2_hit_rate_at_5": 0.875,
+        "recall_at_5_capped": 0.875,
+        "recall_at_10_full": 0.875,
+        "eligible_set_full_recall": 0.875,
+        "precision_at_5": 0.625
+      },
+      "policy_subsection_retrieval": {
+        "count": 4,
+        "hit_at_1": 0.25,
+        "hit_at_3": 0.25,
+        "mrr": 0.25
+      },
+      "unsupported_category_detection": {
+        "out_of_catalogue_count": 6,
+        "in_catalogue_product_count": 29,
+        "true_positives": 1,
+        "false_positives": 0,
+        "recall": 0.1667,
+        "precision": 1.0,
+        "zero_false_product_match_rate": 0.5
+      },
+      "mandatory_constraint_violations": 0,
+      "latency_ms": {
+        "mean": 1.13,
+        "median_p50": 1.07,
+        "p95": 1.5,
+        "max": 3.17
+      },
+      "remaining_misses": [
+        {
+          "question_id": "Q-CMQ3FPMX",
+          "question_type": "answer_filter",
+          "query": "65W charger dikhao",
+          "top_3_predicted": [
+            "SKU-0CJL1MO1",
+            "SKU-0I6P4TJ5",
+            "SKU-1D49PUH2"
+          ],
+          "acceptable_sample": [
+            "SKU-4U7XKIY9",
+            "SKU-5HUYKXKY",
+            "SKU-80VKY2A8"
+          ]
+        },
+        {
+          "question_id": "Q-XQWWSYGH",
+          "question_type": "answer_superlative",
+          "query": "king size cotton bedsheet sabse sasti jo stock me ho",
+          "top_3_predicted": [
+            "SKU-FB69JX78",
+            "SKU-1QG62Z7S",
+            "SKU-3MOY2TKS"
+          ],
+          "acceptable_sample": [
+            "SKU-IXMRJ2KH"
+          ]
+        },
+        {
+          "question_id": "Q-6KYHGJA0",
+          "question_type": "answer_lookup",
+          "query": "ironnest ripple flex blue yoga mat kitne ki",
+          "top_3_predicted": [
+            "SKU-0W53UA1X",
+            "SKU-IM2C5BRN",
+            "SKU-NTUU2GL8"
+          ],
+          "acceptable_sample": [
+            "SKU-X2I0CGS9"
+          ]
+        },
+        {
+          "question_id": "Q-WRKMWVWS",
+          "question_type": "answer_lookup",
+          "query": "funkari terra fusion 100 pcs blocks price",
+          "top_3_predicted": [
+            "SKU-5BSNGIW4",
+            "SKU-A0BMSL75",
+            "SKU-AYG5SO9K"
+          ],
+          "acceptable_sample": [
+            "SKU-A0BMSL75"
+          ]
+        },
+        {
+          "question_id": "Q-0PTSKHTK",
+          "question_type": "clarify_ambiguous",
+          "query": "krida ion flex football rate?",
+          "top_5_predicted": [
+            "SKU-0KMKZ1K7",
+            "SKU-33W7BB97",
+            "SKU-3GFNSU2J",
+            "SKU-3QO34K2F",
+            "SKU-4EO79H30"
+          ],
+          "clarify_candidates": [
+            "SKU-82SDAU5J",
+            "SKU-E8U68RNR"
+          ]
+        },
+        {
+          "question_id": "Q-IIFETJOE",
+          "question_type": "answer_policy",
+          "query": "earbuds ki seal khol di, return ho jayega?",
+          "top_3_predicted": [
+            "1.1"
+          ],
+          "expected_policy": [
+            "6.2"
+          ]
+        },
+        {
+          "question_id": "Q-UOYN6V5C",
+          "question_type": "answer_policy",
+          "query": "mixer kharab ho gaya warranty claim kaise karu",
+          "top_3_predicted": [
+            "3.1"
+          ],
+          "expected_policy": [
+            "3.4|1.7"
+          ]
+        },
+        {
+          "question_id": "Q-ZUI0PLEJ",
+          "question_type": "answer_policy",
+          "query": "free delivery kitne ke order pe milti hai",
+          "top_3_predicted": [],
+          "expected_policy": [
+            "2.1"
+          ]
+        }
+      ]
+    },
+    {
+      "system": "2_exact_matching_only",
+      "answerable_products": {
+        "count": 18,
+        "hit_at_1": 0.2222,
+        "hit_at_3": 0.4444,
+        "hit_at_5": 0.5,
+        "hit_at_10": 0.7222,
+        "mrr": 0.3799,
+        "recall_at_5_capped": 0.5,
+        "recall_at_10_capped": 0.7222,
+        "precision_at_1": 0.2222,
+        "precision_at_5": 0.1852
+      },
+      "all_entity_linked_products": {
+        "count": 21,
+        "hit_at_1": 0.2381,
+        "hit_at_3": 0.4762,
+        "hit_at_5": 0.5714,
+        "hit_at_10": 0.7619,
+        "mrr": 0.401,
+        "recall_at_5_capped": 0.5714,
+        "recall_at_10_capped": 0.7619,
+        "precision_at_1": 0.2381,
+        "precision_at_5": 0.1937
+      },
+      "by_question_subtype": {
+        "answer_attribute": {
+          "count": 3,
+          "hit_at_1": 0.6667,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 0.8333,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 0.6667,
+          "precision_at_5": 0.3
+        },
+        "answer_compare": {
+          "count": 1,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 1.0
+        },
+        "answer_filter": {
+          "count": 3,
+          "hit_at_1": 0.0,
+          "hit_at_3": 0.0,
+          "hit_at_5": 0.0,
+          "hit_at_10": 0.0,
+          "mrr": 0.0,
+          "recall_at_5_capped": 0.0,
+          "recall_at_10_capped": 0.0,
+          "precision_at_1": 0.0,
+          "precision_at_5": 0.0
+        },
+        "answer_lookup": {
+          "count": 9,
+          "hit_at_1": 0.1111,
+          "hit_at_3": 0.4444,
+          "hit_at_5": 0.5556,
+          "hit_at_10": 1.0,
+          "mrr": 0.3708,
+          "recall_at_5_capped": 0.5556,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 0.1111,
+          "precision_at_5": 0.1593
+        },
+        "answer_superlative": {
+          "count": 2,
+          "hit_at_1": 0.0,
+          "hit_at_3": 0.0,
+          "hit_at_5": 0.0,
+          "hit_at_10": 0.0,
+          "mrr": 0.0,
+          "recall_at_5_capped": 0.0,
+          "recall_at_10_capped": 0.0,
+          "precision_at_1": 0.0,
+          "precision_at_5": 0.0
+        },
+        "refuse_unanswerable": {
+          "count": 3,
+          "hit_at_1": 0.3333,
+          "hit_at_3": 0.6667,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 0.5278,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 0.3333,
+          "precision_at_5": 0.2444
+        }
+      },
+      "clarification_coverage": {
+        "count": 8,
+        "min2_hit_rate_at_5": 0.625,
+        "recall_at_5_capped": 0.5938,
+        "recall_at_10_full": 0.75,
+        "eligible_set_full_recall": 0.75,
+        "precision_at_5": 0.35
+      },
+      "policy_subsection_retrieval": {
+        "count": 4,
+        "hit_at_1": 0.0,
+        "hit_at_3": 0.0,
+        "mrr": 0.0
+      },
+      "unsupported_category_detection": {
+        "out_of_catalogue_count": 6,
+        "in_catalogue_product_count": 29,
+        "true_positives": 6,
+        "false_positives": 0,
+        "recall": 1.0,
+        "precision": 1.0,
+        "zero_false_product_match_rate": 1.0
+      },
+      "mandatory_constraint_violations": 0,
+      "latency_ms": {
+        "mean": 1.24,
+        "median_p50": 0.84,
+        "p95": 3.24,
+        "max": 5.29
+      },
+      "remaining_misses": [
+        {
+          "question_id": "Q-CMQ3FPMX",
+          "question_type": "answer_filter",
+          "query": "65W charger dikhao",
+          "top_3_predicted": [],
+          "acceptable_sample": [
+            "SKU-4U7XKIY9",
+            "SKU-5HUYKXKY",
+            "SKU-80VKY2A8"
+          ]
+        },
+        {
+          "question_id": "Q-XQWWSYGH",
+          "question_type": "answer_superlative",
+          "query": "king size cotton bedsheet sabse sasti jo stock me ho",
+          "top_3_predicted": [],
+          "acceptable_sample": [
+            "SKU-IXMRJ2KH"
+          ]
+        },
+        {
+          "question_id": "Q-D05POKH6",
+          "question_type": "answer_lookup",
+          "query": "Pagecraft BlazePro 10 pack fountain pen stock me hai?",
+          "top_3_predicted": [
+            "SKU-4D45IZ58",
+            "SKU-6FI4G75N",
+            "SKU-7726CDAW"
+          ],
+          "acceptable_sample": [
+            "SKU-J12ZJHXV"
+          ]
+        },
+        {
+          "question_id": "Q-2C3Q37ML",
+          "question_type": "answer_superlative",
+          "query": "5.5 litre air fryer sabse sasta kaunsa",
+          "top_3_predicted": [],
+          "acceptable_sample": [
+            "SKU-T2V46KIF"
+          ]
+        },
+        {
+          "question_id": "Q-B2YN4N72",
+          "question_type": "answer_lookup",
+          "query": "Funkari TerraFusion 500 piece wala kitne ka hai aur stock me hai?",
+          "top_3_predicted": [
+            "SKU-8T3874MJ",
+            "SKU-A0BMSL75",
+            "SKU-D9AY5816"
+          ],
+          "acceptable_sample": [
+            "SKU-KG14E3CN"
+          ]
+        },
+        {
+          "question_id": "Q-YZLP9KRR",
+          "question_type": "answer_lookup",
+          "query": "Chargit QuillBolt red earphones kitne ke",
+          "top_3_predicted": [
+            "SKU-7Q1O44QU",
+            "SKU-LIF2LAV2",
+            "SKU-N9P91FWY"
+          ],
+          "acceptable_sample": [
+            "SKU-LIF2LAV2"
+          ]
+        },
+        {
+          "question_id": "Q-7H7GW2B2",
+          "question_type": "answer_filter",
+          "query": "6 mm yoga mat chahiye",
+          "top_3_predicted": [],
+          "acceptable_sample": [
+            "SKU-5W0FD1HO",
+            "SKU-627ONMPW",
+            "SKU-6PW6M3FE"
+          ]
+        },
+        {
+          "question_id": "Q-NMB578C9",
+          "question_type": "answer_filter",
+          "query": "6 mm yoga mat chahiye TPE wali 600 ke andar",
+          "top_3_predicted": [],
+          "acceptable_sample": [
+            "SKU-627ONMPW",
+            "SKU-IM2C5BRN",
+            "SKU-M02FE2U3"
+          ]
+        },
+        {
+          "question_id": "Q-KG0KEE41",
+          "question_type": "answer_attribute",
+          "query": "Strikeforce VistaAir teal mat kitni moti hai",
+          "top_3_predicted": [
+            "SKU-0DGV5V9K",
+            "SKU-446CHVJB",
+            "SKU-661497L3"
+          ],
+          "acceptable_sample": [
+            "SKU-446CHVJB"
+          ]
+        },
+        {
+          "question_id": "Q-X48IIMR8",
+          "question_type": "answer_lookup",
+          "query": "Sanchayo DriftZip lunch box kitne ka",
+          "top_3_predicted": [
+            "SKU-7G2DCFUC",
+            "SKU-B0TVXL23",
+            "SKU-B7OWT8KX"
+          ],
+          "acceptable_sample": [
+            "SKU-IRFYBEGP"
+          ]
+        },
+        {
+          "question_id": "Q-KF5FBDIZ",
+          "question_type": "answer_lookup",
+          "query": "strikeforce vistaair yoga mat kitne ki hai lavender wali",
+          "top_3_predicted": [
+            "SKU-0DGV5V9K",
+            "SKU-446CHVJB",
+            "SKU-661497L3"
+          ],
+          "acceptable_sample": [
+            "SKU-ZTDEN5U0"
+          ]
+        },
+        {
+          "question_id": "Q-EGWKMMK3",
+          "question_type": "answer_lookup",
+          "query": "Zentrix DriftEdge 900 white mouse price",
+          "top_3_predicted": [
+            "SKU-4QFP37VI",
+            "SKU-5TNRREE0"
+          ],
+          "acceptable_sample": [
+            "SKU-5TNRREE0"
+          ]
+        },
+        {
+          "question_id": "Q-6KYHGJA0",
+          "question_type": "answer_lookup",
+          "query": "ironnest ripple flex blue yoga mat kitne ki",
+          "top_3_predicted": [
+            "SKU-3QZH9SNF",
+            "SKU-8ERG6JNW",
+            "SKU-FH0SRJG0"
+          ],
+          "acceptable_sample": [
+            "SKU-X2I0CGS9"
+          ]
+        },
+        {
+          "question_id": "Q-WRKMWVWS",
+          "question_type": "answer_lookup",
+          "query": "funkari terra fusion 100 pcs blocks price",
+          "top_3_predicted": [
+            "SKU-8T3874MJ",
+            "SKU-A0BMSL75",
+            "SKU-D9AY5816"
+          ],
+          "acceptable_sample": [
+            "SKU-A0BMSL75"
+          ]
+        },
+        {
+          "question_id": "Q-0PTSKHTK",
+          "question_type": "clarify_ambiguous",
+          "query": "krida ion flex football rate?",
+          "top_5_predicted": [
+            "SKU-2QP2LSMG",
+            "SKU-4YXJPU6N",
+            "SKU-6CWW6ERN",
+            "SKU-797L8PUB",
+            "SKU-7L68VNW4"
+          ],
+          "clarify_candidates": [
+            "SKU-82SDAU5J",
+            "SKU-E8U68RNR"
+          ]
+        },
+        {
+          "question_id": "Q-CKQ8UO0K",
+          "question_type": "clarify_ambiguous",
+          "query": "black yoga mat ka price",
+          "top_5_predicted": [],
+          "clarify_candidates": [
+            "SKU-1EDGV97I",
+            "SKU-70RX4X46",
+            "SKU-CIJWBEXH",
+            "SKU-DQMRWBE1",
+            "SKU-GRBX7NI6"
+          ]
+        },
+        {
+          "question_id": "Q-7HVRA0UR",
+          "question_type": "clarify_ambiguous",
+          "query": "green running shoes kitne ke hai",
+          "top_5_predicted": [],
+          "clarify_candidates": [
+            "SKU-393TFHLY",
+            "SKU-3QBO12PK",
+            "SKU-BMOO6VAH",
+            "SKU-QX637SLY",
+            "SKU-S8SPWX8T"
+          ]
+        },
+        {
+          "question_id": "Q-IIFETJOE",
+          "question_type": "answer_policy",
+          "query": "earbuds ki seal khol di, return ho jayega?",
+          "top_3_predicted": [],
+          "expected_policy": [
+            "6.2"
+          ]
+        },
+        {
+          "question_id": "Q-UOYN6V5C",
+          "question_type": "answer_policy",
+          "query": "mixer kharab ho gaya warranty claim kaise karu",
+          "top_3_predicted": [],
+          "expected_policy": [
+            "3.4|1.7"
+          ]
+        },
+        {
+          "question_id": "Q-IP1IGOII",
+          "question_type": "answer_policy",
+          "query": "GST alag se lagega kya",
+          "top_3_predicted": [],
+          "expected_policy": [
+            "7.1"
+          ]
+        },
+        {
+          "question_id": "Q-ZUI0PLEJ",
+          "question_type": "answer_policy",
+          "query": "free delivery kitne ke order pe milti hai",
+          "top_3_predicted": [],
+          "expected_policy": [
+            "2.1"
+          ]
+        }
+      ]
+    },
+    {
+      "system": "3_fts5_lexical_only",
+      "answerable_products": {
+        "count": 18,
+        "hit_at_1": 0.8889,
+        "hit_at_3": 0.8889,
+        "hit_at_5": 0.9444,
+        "hit_at_10": 0.9444,
+        "mrr": 0.9028,
+        "recall_at_5_capped": 0.9444,
+        "recall_at_10_capped": 0.9444,
+        "precision_at_1": 0.8889,
+        "precision_at_5": 0.3333
+      },
+      "all_entity_linked_products": {
+        "count": 21,
+        "hit_at_1": 0.9048,
+        "hit_at_3": 0.9048,
+        "hit_at_5": 0.9524,
+        "hit_at_10": 0.9524,
+        "mrr": 0.9167,
+        "recall_at_5_capped": 0.9524,
+        "recall_at_10_capped": 0.9524,
+        "precision_at_1": 0.9048,
+        "precision_at_5": 0.3143
+      },
+      "by_question_subtype": {
+        "answer_attribute": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        },
+        "answer_compare": {
+          "count": 1,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.4
+        },
+        "answer_filter": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 1.0
+        },
+        "answer_lookup": {
+          "count": 9,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        },
+        "answer_superlative": {
+          "count": 2,
+          "hit_at_1": 0.0,
+          "hit_at_3": 0.0,
+          "hit_at_5": 0.5,
+          "hit_at_10": 0.5,
+          "mrr": 0.125,
+          "recall_at_5_capped": 0.5,
+          "recall_at_10_capped": 0.5,
+          "precision_at_1": 0.0,
+          "precision_at_5": 0.1
+        },
+        "refuse_unanswerable": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        }
+      },
+      "clarification_coverage": {
+        "count": 8,
+        "min2_hit_rate_at_5": 1.0,
+        "recall_at_5_capped": 1.0,
+        "recall_at_10_full": 1.0,
+        "eligible_set_full_recall": 1.0,
+        "precision_at_5": 0.675
+      },
+      "policy_subsection_retrieval": {
+        "count": 4,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "mrr": 1.0
+      },
+      "unsupported_category_detection": {
+        "out_of_catalogue_count": 6,
+        "in_catalogue_product_count": 29,
+        "true_positives": 6,
+        "false_positives": 0,
+        "recall": 1.0,
+        "precision": 1.0,
+        "zero_false_product_match_rate": 0.5
+      },
+      "mandatory_constraint_violations": 0,
+      "latency_ms": {
+        "mean": 3.2,
+        "median_p50": 2.99,
+        "p95": 5.53,
+        "max": 5.77
+      },
+      "remaining_misses": [
+        {
+          "question_id": "Q-XQWWSYGH",
+          "question_type": "answer_superlative",
+          "query": "king size cotton bedsheet sabse sasti jo stock me ho",
+          "top_3_predicted": [
+            "SKU-5381X8OW",
+            "SKU-8IQFDQX2",
+            "SKU-FB69JX78"
+          ],
+          "acceptable_sample": [
+            "SKU-IXMRJ2KH"
+          ]
+        },
+        {
+          "question_id": "Q-2C3Q37ML",
+          "question_type": "answer_superlative",
+          "query": "5.5 litre air fryer sabse sasta kaunsa",
+          "top_3_predicted": [
+            "SKU-946T8JWN",
+            "SKU-T560HVRX",
+            "SKU-0NFJ9RQ1"
+          ],
+          "acceptable_sample": [
+            "SKU-T2V46KIF"
+          ]
+        }
+      ]
+    },
+    {
+      "system": "4a_rapidfuzz_only",
+      "answerable_products": {
+        "count": 18,
+        "hit_at_1": 0.8333,
+        "hit_at_3": 0.8889,
+        "hit_at_5": 0.8889,
+        "hit_at_10": 0.9444,
+        "mrr": 0.8667,
+        "recall_at_5_capped": 0.8889,
+        "recall_at_10_capped": 0.9444,
+        "precision_at_1": 0.8333,
+        "precision_at_5": 0.3222
+      },
+      "all_entity_linked_products": {
+        "count": 21,
+        "hit_at_1": 0.8571,
+        "hit_at_3": 0.9048,
+        "hit_at_5": 0.9048,
+        "hit_at_10": 0.9524,
+        "mrr": 0.8857,
+        "recall_at_5_capped": 0.9048,
+        "recall_at_10_capped": 0.9524,
+        "precision_at_1": 0.8571,
+        "precision_at_5": 0.3048
+      },
+      "by_question_subtype": {
+        "answer_attribute": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        },
+        "answer_compare": {
+          "count": 1,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.4
+        },
+        "answer_filter": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 1.0
+        },
+        "answer_lookup": {
+          "count": 9,
+          "hit_at_1": 0.8889,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 0.9444,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 0.8889,
+          "precision_at_5": 0.2
+        },
+        "answer_superlative": {
+          "count": 2,
+          "hit_at_1": 0.0,
+          "hit_at_3": 0.0,
+          "hit_at_5": 0.0,
+          "hit_at_10": 0.5,
+          "mrr": 0.05,
+          "recall_at_5_capped": 0.0,
+          "recall_at_10_capped": 0.5,
+          "precision_at_1": 0.0,
+          "precision_at_5": 0.0
+        },
+        "refuse_unanswerable": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        }
+      },
+      "clarification_coverage": {
+        "count": 8,
+        "min2_hit_rate_at_5": 1.0,
+        "recall_at_5_capped": 1.0,
+        "recall_at_10_full": 1.0,
+        "eligible_set_full_recall": 1.0,
+        "precision_at_5": 0.675
+      },
+      "policy_subsection_retrieval": {
+        "count": 4,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "mrr": 1.0
+      },
+      "unsupported_category_detection": {
+        "out_of_catalogue_count": 6,
+        "in_catalogue_product_count": 29,
+        "true_positives": 6,
+        "false_positives": 0,
+        "recall": 1.0,
+        "precision": 1.0,
+        "zero_false_product_match_rate": 0.8333
+      },
+      "mandatory_constraint_violations": 0,
+      "latency_ms": {
+        "mean": 9.79,
+        "median_p50": 10.01,
+        "p95": 12.87,
+        "max": 14.91
+      },
+      "remaining_misses": [
+        {
+          "question_id": "Q-XQWWSYGH",
+          "question_type": "answer_superlative",
+          "query": "king size cotton bedsheet sabse sasti jo stock me ho",
+          "top_3_predicted": [
+            "SKU-1QG62Z7S",
+            "SKU-3MOY2TKS",
+            "SKU-5381X8OW"
+          ],
+          "acceptable_sample": [
+            "SKU-IXMRJ2KH"
+          ]
+        },
+        {
+          "question_id": "Q-2C3Q37ML",
+          "question_type": "answer_superlative",
+          "query": "5.5 litre air fryer sabse sasta kaunsa",
+          "top_3_predicted": [
+            "SKU-0NFJ9RQ1",
+            "SKU-1W3S0YSE",
+            "SKU-2PQ1R9I9"
+          ],
+          "acceptable_sample": [
+            "SKU-T2V46KIF"
+          ]
+        },
+        {
+          "question_id": "Q-6KYHGJA0",
+          "question_type": "answer_lookup",
+          "query": "ironnest ripple flex blue yoga mat kitne ki",
+          "top_3_predicted": [
+            "SKU-QGM5U0U9",
+            "SKU-X2I0CGS9",
+            "SKU-627ONMPW"
+          ],
+          "acceptable_sample": [
+            "SKU-X2I0CGS9"
+          ]
+        }
+      ]
+    },
+    {
+      "system": "4b_char_3gram_only",
+      "answerable_products": {
+        "count": 18,
+        "hit_at_1": 0.8333,
+        "hit_at_3": 0.8889,
+        "hit_at_5": 0.8889,
+        "hit_at_10": 0.9444,
+        "mrr": 0.869,
+        "recall_at_5_capped": 0.8444,
+        "recall_at_10_capped": 0.9042,
+        "precision_at_1": 0.8333,
+        "precision_at_5": 0.2778
+      },
+      "all_entity_linked_products": {
+        "count": 21,
+        "hit_at_1": 0.8571,
+        "hit_at_3": 0.9048,
+        "hit_at_5": 0.9048,
+        "hit_at_10": 0.9524,
+        "mrr": 0.8878,
+        "recall_at_5_capped": 0.8667,
+        "recall_at_10_capped": 0.9179,
+        "precision_at_1": 0.8571,
+        "precision_at_5": 0.2667
+      },
+      "by_question_subtype": {
+        "answer_attribute": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        },
+        "answer_compare": {
+          "count": 1,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.4
+        },
+        "answer_filter": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 0.7333,
+          "recall_at_10_capped": 0.7583,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.7333
+        },
+        "answer_lookup": {
+          "count": 9,
+          "hit_at_1": 0.8889,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 0.9444,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 0.8889,
+          "precision_at_5": 0.2
+        },
+        "answer_superlative": {
+          "count": 2,
+          "hit_at_1": 0.0,
+          "hit_at_3": 0.0,
+          "hit_at_5": 0.0,
+          "hit_at_10": 0.5,
+          "mrr": 0.0714,
+          "recall_at_5_capped": 0.0,
+          "recall_at_10_capped": 0.5,
+          "precision_at_1": 0.0,
+          "precision_at_5": 0.0
+        },
+        "refuse_unanswerable": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        }
+      },
+      "clarification_coverage": {
+        "count": 8,
+        "min2_hit_rate_at_5": 0.875,
+        "recall_at_5_capped": 0.85,
+        "recall_at_10_full": 0.8906,
+        "eligible_set_full_recall": 0.9844,
+        "precision_at_5": 0.525
+      },
+      "policy_subsection_retrieval": {
+        "count": 4,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "mrr": 1.0
+      },
+      "unsupported_category_detection": {
+        "out_of_catalogue_count": 6,
+        "in_catalogue_product_count": 29,
+        "true_positives": 6,
+        "false_positives": 0,
+        "recall": 1.0,
+        "precision": 1.0,
+        "zero_false_product_match_rate": 0.3333
+      },
+      "mandatory_constraint_violations": 0,
+      "latency_ms": {
+        "mean": 2.5,
+        "median_p50": 2.32,
+        "p95": 3.58,
+        "max": 5.97
+      },
+      "remaining_misses": [
+        {
+          "question_id": "Q-XQWWSYGH",
+          "question_type": "answer_superlative",
+          "query": "king size cotton bedsheet sabse sasti jo stock me ho",
+          "top_3_predicted": [
+            "SKU-O0WO6XJQ",
+            "SKU-FDWYWJK4",
+            "SKU-1QG62Z7S"
+          ],
+          "acceptable_sample": [
+            "SKU-IXMRJ2KH"
+          ]
+        },
+        {
+          "question_id": "Q-D05POKH6",
+          "question_type": "answer_lookup",
+          "query": "Pagecraft BlazePro 10 pack fountain pen stock me hai?",
+          "top_3_predicted": [
+            "SKU-7726CDAW",
+            "SKU-J12ZJHXV",
+            "SKU-B1ML395G"
+          ],
+          "acceptable_sample": [
+            "SKU-J12ZJHXV"
+          ]
+        },
+        {
+          "question_id": "Q-2C3Q37ML",
+          "question_type": "answer_superlative",
+          "query": "5.5 litre air fryer sabse sasta kaunsa",
+          "top_3_predicted": [
+            "SKU-BBC3DARB",
+            "SKU-T560HVRX",
+            "SKU-0NFJ9RQ1"
+          ],
+          "acceptable_sample": [
+            "SKU-T2V46KIF"
+          ]
+        },
+        {
+          "question_id": "Q-CKQ8UO0K",
+          "question_type": "clarify_ambiguous",
+          "query": "black yoga mat ka price",
+          "top_5_predicted": [
+            "SKU-4FDWENBS",
+            "SKU-V3AEMNPJ",
+            "SKU-M12PPING",
+            "SKU-QHAJBLYG",
+            "SKU-0EYXK02C"
+          ],
+          "clarify_candidates": [
+            "SKU-1EDGV97I",
+            "SKU-70RX4X46",
+            "SKU-CIJWBEXH",
+            "SKU-DQMRWBE1",
+            "SKU-GRBX7NI6"
+          ]
+        }
+      ]
+    },
+    {
+      "system": "5_faiss_semantic_only",
+      "answerable_products": {
+        "count": 18,
+        "hit_at_1": 0.7778,
+        "hit_at_3": 0.9444,
+        "hit_at_5": 0.9444,
+        "hit_at_10": 0.9444,
+        "mrr": 0.8611,
+        "recall_at_5_capped": 0.8778,
+        "recall_at_10_capped": 0.8519,
+        "precision_at_1": 0.7778,
+        "precision_at_5": 0.2667
+      },
+      "all_entity_linked_products": {
+        "count": 21,
+        "hit_at_1": 0.8095,
+        "hit_at_3": 0.9524,
+        "hit_at_5": 0.9524,
+        "hit_at_10": 0.9524,
+        "mrr": 0.881,
+        "recall_at_5_capped": 0.8952,
+        "recall_at_10_capped": 0.873,
+        "precision_at_1": 0.8095,
+        "precision_at_5": 0.2571
+      },
+      "by_question_subtype": {
+        "answer_attribute": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        },
+        "answer_compare": {
+          "count": 1,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.4
+        },
+        "answer_filter": {
+          "count": 3,
+          "hit_at_1": 0.6667,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 0.8333,
+          "recall_at_5_capped": 0.6,
+          "recall_at_10_capped": 0.4444,
+          "precision_at_1": 0.6667,
+          "precision_at_5": 0.6
+        },
+        "answer_lookup": {
+          "count": 9,
+          "hit_at_1": 0.8889,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 0.9444,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 0.8889,
+          "precision_at_5": 0.2
+        },
+        "answer_superlative": {
+          "count": 2,
+          "hit_at_1": 0.0,
+          "hit_at_3": 0.5,
+          "hit_at_5": 0.5,
+          "hit_at_10": 0.5,
+          "mrr": 0.25,
+          "recall_at_5_capped": 0.5,
+          "recall_at_10_capped": 0.5,
+          "precision_at_1": 0.0,
+          "precision_at_5": 0.1
+        },
+        "refuse_unanswerable": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        }
+      },
+      "clarification_coverage": {
+        "count": 8,
+        "min2_hit_rate_at_5": 0.75,
+        "recall_at_5_capped": 0.8,
+        "recall_at_10_full": 0.8281,
+        "eligible_set_full_recall": 0.9688,
+        "precision_at_5": 0.475
+      },
+      "policy_subsection_retrieval": {
+        "count": 4,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "mrr": 1.0
+      },
+      "unsupported_category_detection": {
+        "out_of_catalogue_count": 6,
+        "in_catalogue_product_count": 29,
+        "true_positives": 6,
+        "false_positives": 0,
+        "recall": 1.0,
+        "precision": 1.0,
+        "zero_false_product_match_rate": 0.0
+      },
+      "mandatory_constraint_violations": 0,
+      "latency_ms": {
+        "mean": 16.24,
+        "median_p50": 15.46,
+        "p95": 23.92,
+        "max": 29.51
+      },
+      "remaining_misses": [
+        {
+          "question_id": "Q-CMQ3FPMX",
+          "question_type": "answer_filter",
+          "query": "65W charger dikhao",
+          "top_3_predicted": [
+            "SKU-8G3WWP4S",
+            "SKU-5HUYKXKY",
+            "SKU-ABP1DQNZ"
+          ],
+          "acceptable_sample": [
+            "SKU-4U7XKIY9",
+            "SKU-5HUYKXKY",
+            "SKU-80VKY2A8"
+          ]
+        },
+        {
+          "question_id": "Q-XQWWSYGH",
+          "question_type": "answer_superlative",
+          "query": "king size cotton bedsheet sabse sasti jo stock me ho",
+          "top_3_predicted": [
+            "SKU-5381X8OW",
+            "SKU-3MOY2TKS",
+            "SKU-1QG62Z7S"
+          ],
+          "acceptable_sample": [
+            "SKU-IXMRJ2KH"
+          ]
+        },
+        {
+          "question_id": "Q-2C3Q37ML",
+          "question_type": "answer_superlative",
+          "query": "5.5 litre air fryer sabse sasta kaunsa",
+          "top_3_predicted": [
+            "SKU-DKFDMJHD",
+            "SKU-T2V46KIF",
+            "SKU-BBC3DARB"
+          ],
+          "acceptable_sample": [
+            "SKU-T2V46KIF"
+          ]
+        },
+        {
+          "question_id": "Q-WRKMWVWS",
+          "question_type": "answer_lookup",
+          "query": "funkari terra fusion 100 pcs blocks price",
+          "top_3_predicted": [
+            "SKU-KG14E3CN",
+            "SKU-A0BMSL75",
+            "SKU-IAP4SJT0"
+          ],
+          "acceptable_sample": [
+            "SKU-A0BMSL75"
+          ]
+        },
+        {
+          "question_id": "Q-CKQ8UO0K",
+          "question_type": "clarify_ambiguous",
+          "query": "black yoga mat ka price",
+          "top_5_predicted": [
+            "SKU-M12PPING",
+            "SKU-9XGJ1D70",
+            "SKU-QHAJBLYG",
+            "SKU-GRBX7NI6",
+            "SKU-IB9QX3AO"
+          ],
+          "clarify_candidates": [
+            "SKU-1EDGV97I",
+            "SKU-70RX4X46",
+            "SKU-CIJWBEXH",
+            "SKU-DQMRWBE1",
+            "SKU-GRBX7NI6"
+          ]
+        },
+        {
+          "question_id": "Q-7HVRA0UR",
+          "question_type": "clarify_ambiguous",
+          "query": "green running shoes kitne ke hai",
+          "top_5_predicted": [
+            "SKU-3QBO12PK",
+            "SKU-20JA277I",
+            "SKU-A3DFJHOA",
+            "SKU-L9P7OPGH",
+            "SKU-L92UWKXW"
+          ],
+          "clarify_candidates": [
+            "SKU-393TFHLY",
+            "SKU-3QBO12PK",
+            "SKU-BMOO6VAH",
+            "SKU-QX637SLY",
+            "SKU-S8SPWX8T"
+          ]
+        }
+      ]
+    },
+    {
+      "system": "6_hybrid_unconstrained",
+      "answerable_products": {
+        "count": 18,
+        "hit_at_1": 0.8889,
+        "hit_at_3": 0.8889,
+        "hit_at_5": 0.8889,
+        "hit_at_10": 0.9444,
+        "mrr": 0.8958,
+        "recall_at_5_capped": 0.8889,
+        "recall_at_10_capped": 0.9444,
+        "precision_at_1": 0.8889,
+        "precision_at_5": 0.3222
+      },
+      "all_entity_linked_products": {
+        "count": 21,
+        "hit_at_1": 0.9048,
+        "hit_at_3": 0.9048,
+        "hit_at_5": 0.9048,
+        "hit_at_10": 0.9524,
+        "mrr": 0.9107,
+        "recall_at_5_capped": 0.9048,
+        "recall_at_10_capped": 0.9524,
+        "precision_at_1": 0.9048,
+        "precision_at_5": 0.3048
+      },
+      "by_question_subtype": {
+        "answer_attribute": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        },
+        "answer_compare": {
+          "count": 1,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.4
+        },
+        "answer_filter": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 1.0
+        },
+        "answer_lookup": {
+          "count": 9,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        },
+        "answer_superlative": {
+          "count": 2,
+          "hit_at_1": 0.0,
+          "hit_at_3": 0.0,
+          "hit_at_5": 0.0,
+          "hit_at_10": 0.5,
+          "mrr": 0.0625,
+          "recall_at_5_capped": 0.0,
+          "recall_at_10_capped": 0.5,
+          "precision_at_1": 0.0,
+          "precision_at_5": 0.0
+        },
+        "refuse_unanswerable": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        }
+      },
+      "clarification_coverage": {
+        "count": 8,
+        "min2_hit_rate_at_5": 1.0,
+        "recall_at_5_capped": 1.0,
+        "recall_at_10_full": 1.0,
+        "eligible_set_full_recall": 1.0,
+        "precision_at_5": 0.675
+      },
+      "policy_subsection_retrieval": {
+        "count": 4,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "mrr": 1.0
+      },
+      "unsupported_category_detection": {
+        "out_of_catalogue_count": 6,
+        "in_catalogue_product_count": 29,
+        "true_positives": 6,
+        "false_positives": 0,
+        "recall": 1.0,
+        "precision": 1.0,
+        "zero_false_product_match_rate": 0.0
+      },
+      "mandatory_constraint_violations": 0,
+      "latency_ms": {
+        "mean": 24.9,
+        "median_p50": 26.32,
+        "p95": 29.42,
+        "max": 31.67
+      },
+      "remaining_misses": [
+        {
+          "question_id": "Q-XQWWSYGH",
+          "question_type": "answer_superlative",
+          "query": "king size cotton bedsheet sabse sasti jo stock me ho",
+          "top_3_predicted": [
+            "SKU-5381X8OW",
+            "SKU-1QG62Z7S",
+            "SKU-3MOY2TKS"
+          ],
+          "acceptable_sample": [
+            "SKU-IXMRJ2KH"
+          ]
+        },
+        {
+          "question_id": "Q-2C3Q37ML",
+          "question_type": "answer_superlative",
+          "query": "5.5 litre air fryer sabse sasta kaunsa",
+          "top_3_predicted": [
+            "SKU-0NFJ9RQ1",
+            "SKU-BBC3DARB",
+            "SKU-946T8JWN"
+          ],
+          "acceptable_sample": [
+            "SKU-T2V46KIF"
+          ]
+        }
+      ]
+    },
+    {
+      "system": "7_hybrid_constrained",
+      "answerable_products": {
+        "count": 18,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_5": 1.0,
+        "hit_at_10": 1.0,
+        "mrr": 1.0,
+        "recall_at_5_capped": 1.0,
+        "recall_at_10_capped": 1.0,
+        "precision_at_1": 1.0,
+        "precision_at_5": 0.9111
+      },
+      "all_entity_linked_products": {
+        "count": 21,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_5": 1.0,
+        "hit_at_10": 1.0,
+        "mrr": 1.0,
+        "recall_at_5_capped": 1.0,
+        "recall_at_10_capped": 1.0,
+        "precision_at_1": 1.0,
+        "precision_at_5": 0.9238
+      },
+      "by_question_subtype": {
+        "answer_attribute": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 1.0
+        },
+        "answer_compare": {
+          "count": 1,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 1.0
+        },
+        "answer_filter": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 1.0
+        },
+        "answer_lookup": {
+          "count": 9,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 1.0
+        },
+        "answer_superlative": {
+          "count": 2,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 0.2
+        },
+        "refuse_unanswerable": {
+          "count": 3,
+          "hit_at_1": 1.0,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "hit_at_10": 1.0,
+          "mrr": 1.0,
+          "recall_at_5_capped": 1.0,
+          "recall_at_10_capped": 1.0,
+          "precision_at_1": 1.0,
+          "precision_at_5": 1.0
+        }
+      },
+      "clarification_coverage": {
+        "count": 8,
+        "min2_hit_rate_at_5": 1.0,
+        "recall_at_5_capped": 1.0,
+        "recall_at_10_full": 1.0,
+        "eligible_set_full_recall": 1.0,
+        "precision_at_5": 1.0
+      },
+      "policy_subsection_retrieval": {
+        "count": 4,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "mrr": 1.0
+      },
+      "unsupported_category_detection": {
+        "out_of_catalogue_count": 6,
+        "in_catalogue_product_count": 29,
+        "true_positives": 6,
+        "false_positives": 0,
+        "recall": 1.0,
+        "precision": 1.0,
+        "zero_false_product_match_rate": 1.0
+      },
+      "mandatory_constraint_violations": 0,
+      "latency_ms": {
+        "mean": 16.03,
+        "median_p50": 16.51,
+        "p95": 22.1,
+        "max": 39.02
+      },
+      "remaining_misses": []
+    }
+  ]
+}

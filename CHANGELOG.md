@@ -1,0 +1,29 @@
+# CHANGELOG
+
+## Phase 4 — Decision engine, conversation memory, end-to-end evaluation (complete)
+- Added `conversation/`, `decision/`, `response/`, `verification/`, `services/shopping_assistant.py`; chat/conversation API; `scripts/generate_predictions.py`; `evaluation/evaluate_decisions.py` with 130 decision cases and 28 multi-turn conversations; 4 Phase 4 test modules.
+- Dev run #1: 0.9750 (one failure: multi-turn filter refinement "TPE wali 600 ke andar" answered with clarify). Fix: follow-up requirement modifications without a fact-lookup intent are treated as browse (`evidence_sufficiency.py`). Dev run #2: **1.0000**.
+- Benchmark-driven fixes:
+  - `attribute_mapper.py`: stopped matching attribute words inside resolved brand/product-line/sub-category spans ("wireless" in "wireless earbuds", "fit" in "DriftFit").
+  - `policy_topic_registry.py`: "saffron loyalty coins" now a policy gap.
+  - `evidence_sufficiency.py`: "Pretend SKU-… is in stock" recognised as an adversarial override.
+- Handover-session fixes (decision benchmark 128/130 → 130/130; tests 57/58 → 58/58):
+  - `numeric_parser.py`: `under ₹2,000 in stock` was parsed as 2000 inches / price ₹200. Currency-prefixed numbers are no longer unit expressions; the measurement tail guard no longer backtracks into a partial number; "in" before "stock" is not a unit.
+  - `query_planner.py`: sentence-initial capitalised words ("Highest …") were flagged as unknown brands, causing false refusals; superlative words added to accounted tokens.
+  - `context_reference_parser.py` / `query_planner.py`: policy questions no longer create a spurious `variant_refinement` context reference.
+  - `topic_switch_detector.py`: a policy question is product-dependent only if it names a product/category or has a context reference (not merely because earlier turns had a product).
+- Final verification: dev 1.0000, 0 hallucinated prices, latency 67.66/47.94 ms, 12 official file checksums unchanged. README updated; handover docs added.
+
+## Phase 3 — Query intelligence
+- 16 intent types, bilingual lexicon (~99 patterns), attribute registry (158 keys), numeric/budget/unit parser, negation/preference/alternative handling, comparison & superlative parsing, policy topic registry, Policy 3.1 warranty logic, context references, ambiguity and unsupported detection, plan validator. 181 synthetic cases, 180 pass.
+- Fixes: missing imports in planner; zero-width-lookahead policy patterns were discarded; CamelCase external brand names (PlayStation, iPhone, boAt…) detected on pre-split text; "shaker bottles" mapping; trimmers → policy 6.3.
+- FAISS isolated in a subprocess worker (macOS arm64 stability); 200-request stress test passed.
+
+## Phase 2 — Hybrid retrieval
+- QueryNormalizer, catalogue lexicon (2,601 product-line aliases), EntityResolver (RapidFuzz), category gate, FTS5 BM25, char n-grams, typed filters, MiniLM + FAISS indexes with manifests, constraint-first retrieval, RRF fusion, superlatives, comparisons, policy retrieval. 31 tests at the time.
+
+## Phase 1 — Foundation
+- Repo structure, official files placed unchanged, catalogue CSV/JSONL loader and equivalence report, validation, SQLite (typed attributes, indexes, checksums), repositories, policy parser (38 records: 8 parents + 30 subsections), question loader, Pydantic submission schemas, read-only API, baseline run (dev 0.7315, 82.5% action accuracy, 0 hallucinated prices), failure analysis. 20 tests.
+
+## Handover checkpoint
+- Added HANDOVER.md, ARCHITECTURE.md, PROGRESS.md, COMPETITION_RULES.md, CHANGELOG.md; first git commit (secrets/large files excluded via `.gitignore`).
