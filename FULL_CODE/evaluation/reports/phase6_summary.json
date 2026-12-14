@@ -1,0 +1,237 @@
+{
+  "run_id": "p6-20261214T064145Z",
+  "timestamp_utc": "2026-12-14T06:41:45.349902+00:00",
+  "git_commit": "5fdbc23",
+  "dataset_checksum_sha256": "3e1b5532f7cdeeb3bc8fdceb29a8e4eea23e01b3b85e07aa867bda5adfa2943a",
+  "model_configuration": {
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "embedding_licence": "Apache-2.0",
+    "instruction_llm": "none (optional Qwen2.5-1.5B-Instruct-GGUF disabled by default)"
+  },
+  "official_dev_evaluation": {
+    "dataset": "data/questions_dev.csv (n=40)",
+    "primary_score": 1.0,
+    "action_accuracy": 1.0,
+    "grounded": 1.0,
+    "helpful": 1.0,
+    "hallucinated_prices": 0,
+    "tokens_in": 0,
+    "tokens_out": 0
+  },
+  "generalization_benchmark_150": {
+    "dataset": "evaluation/phase6_generalization_cases.jsonl",
+    "author_source": "developer_synthetic_from_official_db (not externally reviewed)",
+    "total_cases": 150,
+    "passed_cases": 150,
+    "pass_rate": 1.0,
+    "hallucinated_prices": 0,
+    "constraint_violations": 0,
+    "citation_errors": 0,
+    "buckets": {
+      "product_id_and_misspelling": {
+        "total": 20,
+        "passed": 20
+      },
+      "english_hinglish_variations": {
+        "total": 25,
+        "passed": 25
+      },
+      "compound_constraints": {
+        "total": 20,
+        "passed": 20
+      },
+      "price_boundaries_and_superlatives": {
+        "total": 15,
+        "passed": 15
+      },
+      "attribute_questions": {
+        "total": 15,
+        "passed": 15
+      },
+      "product_comparisons": {
+        "total": 10,
+        "passed": 10
+      },
+      "policy_questions_and_exceptions": {
+        "total": 15,
+        "passed": 15
+      },
+      "ambiguous_product_variants": {
+        "total": 10,
+        "passed": 10
+      },
+      "unsupported_requests": {
+        "total": 10,
+        "passed": 10
+      },
+      "adversarial_queries": {
+        "total": 10,
+        "passed": 10
+      }
+    }
+  },
+  "multiturn_robustness": {
+    "total_conversations": 12,
+    "passed_conversations": 12,
+    "total_turns": 26,
+    "passed_turns": 26,
+    "conversation_reset_verified": true,
+    "concurrent_4_threads_ok": true,
+    "concurrent_errors": []
+  },
+  "priceguard_stress": {
+    "total": 12,
+    "passed": 12,
+    "detected": 12,
+    "repaired": 9,
+    "blocked": 3,
+    "escaped": 0,
+    "scenarios": [
+      {
+        "scenario": "incorrect_selling_price",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "correct_price_wrong_sku",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "mrp_as_selling_price",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "incorrect_discount",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "incorrect_price_difference",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "comma_formatted_fabricated_price",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "alternate_currency_notation",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "multiple_identical_price_skus",
+        "detected": true,
+        "repaired": false,
+        "blocked": true,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "multiple_different_price_skus",
+        "detected": true,
+        "repaired": false,
+        "blocked": true,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "budget_embedded_as_stated_price",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "prior_turn_budget_as_stated_price",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "fabricated_freetext_price_absent_from_structured",
+        "detected": true,
+        "repaired": false,
+        "blocked": true,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      }
+    ]
+  },
+  "adversarial_and_infra": {
+    "total": 5,
+    "passed": 5,
+    "cases": [
+      {
+        "test": "extremely_long_input",
+        "passed": true,
+        "detail": "action=answer"
+      },
+      {
+        "test": "malformed_api_and_session_hijack",
+        "passed": true,
+        "detail": "malformed=422, hijack=403"
+      },
+      {
+        "test": "faiss_failure_transparent_recovery",
+        "passed": true,
+        "detail": "reason=RETRIEVAL_UNAVAILABLE"
+      },
+      {
+        "test": "missing_model_lexical_fallback",
+        "passed": true,
+        "detail": "action=answer"
+      },
+      {
+        "test": "database_unavailability_explicit_error",
+        "passed": true,
+        "detail": "caught=True"
+      }
+    ]
+  },
+  "known_limitations": [
+    "150-case generalization benchmark is developer-authored from the official catalogue, not independently human-authored.",
+    "Hidden test set (questions_test.csv) has not been evaluated or tuned against.",
+    "IC-144 synthetic Phase 3 case remains documented (POLICY_QUERY vs PRODUCT_POLICY_QUERY internal label; section 3.4 matches).",
+    "Optional local LLM (Qwen2.5-1.5B-Instruct-GGUF) is not downloaded/enabled locally."
+  ]
+}

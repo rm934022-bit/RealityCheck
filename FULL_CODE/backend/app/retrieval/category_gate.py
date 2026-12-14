@@ -112,7 +112,7 @@ _SUBCATEGORY_HEAD_NOUN_RULES: tuple[tuple[re.Pattern[str], tuple[str, ...], str]
     (re.compile(r"\b(?:calculators?)\b"), ("Calculators",), "calculator"),
     (re.compile(r"\b(?:geometry\s+box(?:es)?)\b"), ("Geometry Boxes",), "geometry box"),
     (re.compile(r"\b(?:desk\s+organisers?)\b"), ("Desk Organisers",), "desk organiser"),
-    (re.compile(r"\b(?:files?|folders?)\b"), ("Files & Folders",), "files & folders"),
+    (re.compile(r"\b(?:files?(?!\s+(?:a|an|the|my|your)\s+(?:[\w]+\s+)?(?:claim|complaint|return|refund|warranty))|folders?)\b"), ("Files & Folders",), "files & folders"),
     (re.compile(r"\b(?:sticky\s+notes?)\b"), ("Sticky Notes",), "sticky notes"),
 )
 

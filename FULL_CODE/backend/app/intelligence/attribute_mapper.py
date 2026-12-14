@@ -37,7 +37,7 @@ _INTERROGATIVE_ATTR_VALUE_Q_RE = re.compile(
     re.IGNORECASE,
 )
 _BED_SIZE_RE = re.compile(r"\b(king|queen|single|double)\b", re.IGNORECASE)
-_GENDER_RE = re.compile(r"\b(men|women|boys|girls|kids|unisex)\b", re.IGNORECASE)
+_GENDER_RE = re.compile(r"\b(men|women|boys|girls|kids(?!\s+wear)|unisex)\b", re.IGNORECASE)
 
 
 @dataclass
@@ -148,7 +148,10 @@ class AttributeMapper:
 
         stock_fact_spans = EXPRESSION_GROUPS["stock_fact_inquiry"].matches(q)
         mandatory_avail = EXPRESSION_GROUPS["mandatory_availability_filter"].has_match(q) or (
-            has_browse_cue and not has_specific_target and bool(re.search(r"\bin[\s\-]stock\b", q))
+            not is_polar_question
+            and not has_specific_target
+            and (has_browse_cue or active_sub is not None or active_cat is not None)
+            and bool(re.search(r"\bin[\s\-]stock\b", q))
         )
         if mandatory_avail:
             constraints.orderable_only = True

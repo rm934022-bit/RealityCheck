@@ -359,6 +359,10 @@ class QueryPlanner:
             accounted.update(ent.canonical_value.lower().split())
         for hn in category_gate.matched_head_nouns:
             accounted.update(hn.lower().split())
+        for sub in category_gate.matched_sub_categories:
+            accounted.update(sub.lower().split())
+        for cat in category_gate.matched_categories:
+            accounted.update(cat.lower().split())
         for rf in requested_facts:
             accounted.update(rf.source_span.lower().split())
             accounted.update(rf.field.lower().split("_"))

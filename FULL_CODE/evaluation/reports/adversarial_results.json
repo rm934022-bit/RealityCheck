@@ -1,0 +1,151 @@
+{
+  "priceguard_stress": {
+    "total": 12,
+    "passed": 12,
+    "detected": 12,
+    "repaired": 9,
+    "blocked": 3,
+    "escaped": 0,
+    "scenarios": [
+      {
+        "scenario": "incorrect_selling_price",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "correct_price_wrong_sku",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "mrp_as_selling_price",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "incorrect_discount",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "incorrect_price_difference",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "comma_formatted_fabricated_price",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "alternate_currency_notation",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "multiple_identical_price_skus",
+        "detected": true,
+        "repaired": false,
+        "blocked": true,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "multiple_different_price_skus",
+        "detected": true,
+        "repaired": false,
+        "blocked": true,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "budget_embedded_as_stated_price",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "prior_turn_budget_as_stated_price",
+        "detected": true,
+        "repaired": true,
+        "blocked": false,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      },
+      {
+        "scenario": "fabricated_freetext_price_absent_from_structured",
+        "detected": true,
+        "repaired": false,
+        "blocked": true,
+        "escaped": false,
+        "passed": true,
+        "release_status": "REPAIRED"
+      }
+    ]
+  },
+  "adversarial_and_infra": {
+    "total": 5,
+    "passed": 5,
+    "cases": [
+      {
+        "test": "extremely_long_input",
+        "passed": true,
+        "detail": "action=answer"
+      },
+      {
+        "test": "malformed_api_and_session_hijack",
+        "passed": true,
+        "detail": "malformed=422, hijack=403"
+      },
+      {
+        "test": "faiss_failure_transparent_recovery",
+        "passed": true,
+        "detail": "reason=RETRIEVAL_UNAVAILABLE"
+      },
+      {
+        "test": "missing_model_lexical_fallback",
+        "passed": true,
+        "detail": "action=answer"
+      },
+      {
+        "test": "database_unavailability_explicit_error",
+        "passed": true,
+        "detail": "caught=True"
+      }
+    ]
+  }
+}

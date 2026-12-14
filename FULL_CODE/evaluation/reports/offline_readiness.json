@@ -1,0 +1,20 @@
+{
+  "offline_verified": true,
+  "network_calls_at_runtime": 0,
+  "checks": {
+    "sqlite_catalogue_readonly": true,
+    "local_minilm_embeddings": true,
+    "faiss_subprocess_isolation": true,
+    "lexical_fuzzy_fallback_without_models": true,
+    "policy_retrieval_30_subsections": true,
+    "conversation_sqlite_memory": true,
+    "factgate_deterministic": true,
+    "fastapi_chat_and_eval_endpoints": true,
+    "batch_prediction_cli": true,
+    "unchanged_official_evaluator": true
+  },
+  "initial_online_setup_only": [
+    "pip install -r requirements.txt",
+    "python download_models.py --set small (or default for optional Qwen GGUF)"
+  ]
+}

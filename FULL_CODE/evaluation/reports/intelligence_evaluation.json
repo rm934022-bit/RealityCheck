@@ -13,9 +13,9 @@
       "total_indexed_aliases": 536
     },
     "policy_topics": {
-      "total_topics": 33,
+      "total_topics": 34,
       "covered_subsections": 30,
-      "product_dependent_topics": 7,
+      "product_dependent_topics": 8,
       "policy_gap_detectors": 5
     },
     "lexicon": {
@@ -278,11 +278,11 @@
         "reason_code_denominator": 12
       },
       "14_parsing_latency_ms": {
-        "mean_ms": 2.194,
-        "median_p50_ms": 2.128,
-        "p95_ms": 4.735,
-        "min_ms": 0.138,
-        "max_ms": 7.881
+        "mean_ms": 2.105,
+        "median_p50_ms": 2.09,
+        "p95_ms": 4.599,
+        "min_ms": 0.136,
+        "max_ms": 7.69
       },
       "supplementary": {
         "language_detection_accuracy": 1.0,
@@ -382,11 +382,11 @@
   },
   "end_to_end_analyze_latency": {
     "sample_size": 31,
-    "mean_parsing_ms": 2.415,
-    "p95_parsing_ms": 4.638,
-    "mean_retrieval_ms": 28.444,
-    "p95_retrieval_ms": 55.049,
-    "mean_total_ms": 30.866,
-    "p95_total_ms": 57.306
+    "mean_parsing_ms": 2.389,
+    "p95_parsing_ms": 4.514,
+    "mean_retrieval_ms": 27.713,
+    "p95_retrieval_ms": 51.792,
+    "mean_total_ms": 30.108,
+    "p95_total_ms": 54.171
   }
 }

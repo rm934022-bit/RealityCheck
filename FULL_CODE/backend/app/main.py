@@ -57,6 +57,7 @@ from app.response.response_builder import ComposedDraftResponse
 from app.retrieval.contracts import ProductConstraints
 from app.verification.contracts import VerificationDiagnostics, VerificationStatus
 from pydantic import BaseModel, ConfigDict, Field
+from app.services.evaluation_reports import EvaluationReportService
 from app.services.shopping_assistant import (
     AssistantTurnResult,
     ChatTurnRequest,
@@ -625,6 +626,52 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         assistant_svc: Annotated[ShoppingAssistantService, Depends(get_shopping_assistant_service)],
     ) -> dict[str, float]:
         return assistant_svc.warmup()
+
+    @app.get(
+        f"{prefix}/evaluation/summary",
+        tags=["EvalLab"],
+    )
+    def get_evaluation_summary(
+        cfg: Annotated[Settings, Depends(get_app_settings)],
+    ) -> dict[str, Any]:
+        return EvaluationReportService(cfg.reports_dir).get_summary()
+
+    @app.get(
+        f"{prefix}/evaluation/runs",
+        tags=["EvalLab"],
+    )
+    def list_evaluation_runs(
+        cfg: Annotated[Settings, Depends(get_app_settings)],
+    ) -> dict[str, Any]:
+        return EvaluationReportService(cfg.reports_dir).list_runs()
+
+    @app.get(
+        f"{prefix}/evaluation/runs/{{run_id}}",
+        tags=["EvalLab"],
+    )
+    def get_evaluation_run(
+        run_id: Annotated[str, ApiPath(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9\-_]+$")],
+        cfg: Annotated[Settings, Depends(get_app_settings)],
+    ) -> dict[str, Any]:
+        return EvaluationReportService(cfg.reports_dir).get_run(run_id)
+
+    @app.get(
+        f"{prefix}/evaluation/comparison",
+        tags=["EvalLab"],
+    )
+    def get_evaluation_comparison(
+        cfg: Annotated[Settings, Depends(get_app_settings)],
+    ) -> dict[str, Any]:
+        return EvaluationReportService(cfg.reports_dir).get_comparison()
+
+    @app.get(
+        f"{prefix}/evaluation/failures",
+        tags=["EvalLab"],
+    )
+    def get_evaluation_failures(
+        cfg: Annotated[Settings, Depends(get_app_settings)],
+    ) -> dict[str, Any]:
+        return EvaluationReportService(cfg.reports_dir).get_failures()
 
     return app
 

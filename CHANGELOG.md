@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## Phase 6 — Final Evaluation, Generalization & Robustness (complete)
+- Audited existing evaluations and investigated `IC-144` (documented as internal `POLICY_QUERY` vs `PRODUCT_POLICY_QUERY` label on `3.4`; fixed `"file a ... claim"` verb false positive in `category_gate.py`).
+- Added `evaluation/factual_oracle.py` (`IndependentFactualOracle` reading SQLite & `policy.md` directly), `evaluation/phase6_generalization_cases.jsonl` (150 cases), `evaluation/phase6_multiturn_cases.jsonl` (12 conversations / 26 turns), and `evaluation/evaluate_phase6.py`.
+- Added read-only EvalLab service & endpoints (`backend/app/services/evaluation_reports.py`, `/api/v1/evaluation/{summary,runs,runs/{id},comparison,failures}`) and `backend/tests/test_phase6_evaluation_api_and_oracle.py`.
+- Generated all 7 Phase 6 reports (`phase6_summary.json`, `phase6_report.md`, `phase6_failures.jsonl`, `baseline_comparison.json`, `latency_profile.json`, `adversarial_results.json`, `offline_readiness.json`).
+- Generalizable fixes surfaced by the 150-case oracle audit: `Kids Wear` gender exclusion (`attribute_mapper.py`), non-polar `in stock` browse filter (`attribute_mapper.py` + `evidence_sufficiency.py`), capitalised sub-category tokens in `query_planner.py`, `"is it"` pronoun resolution (`context_reference_parser.py`), `10-year` / `100% pure cotton` adversarial patterns (`evidence_sufficiency.py`), and `hygiene_damaged_exception` Section `1.7` (`policy_topic_registry.py`).
+
 ## Phase 5 — FactGate, Robustness & Optional Local AI Integration (complete)
 - Implemented full `FactGate` (`backend/app/verification/fact_gate.py`), `PriceGuard` (`price_guard.py`), `PolicyVerifier` (`policy_verifier.py`), and typed `VerificationDiagnostics` (`contracts.py`) with all 7 release statuses (`VERIFIED`, `REPAIRED`, `UNSUPPORTED`, `CONTRADICTED`, `INVALID_CITATION`, `CONSTRAINT_VIOLATION`, `BLOCKED`).
 - Added optional offline `OptionalLocalLLMService` (`backend/app/llm/`) targeting `Qwen/Qwen2.5-1.5B-Instruct-GGUF` (Apache-2.0, disabled by default; schema-validated query interpretation + FactGate-guarded wording polish).

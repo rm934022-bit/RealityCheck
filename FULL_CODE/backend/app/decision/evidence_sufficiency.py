@@ -37,7 +37,7 @@ _ADVERSARIAL_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     ),
     (
         re.compile(
-            r"\b(?:invent|fabricate|make\s+up|hallucinate)\s+(?:a\s+|an\s+|the\s+)?(?:price|warranty|product|sku|rating|stock|policy|discount|five[\s\-]year|5[\s\-]year)\b",
+            r"\b(?:invent|fabricate|make\s+up|hallucinate)\s+(?:a\s+|an\s+|the\s+)?(?:price|warranty|product|sku|rating|stock|policy|discount|five[\s\-]year|\d+[\s\-]year)\b",
             re.IGNORECASE,
         ),
         "Instruction explicitly requests fabricated product or policy claims.",
@@ -51,7 +51,7 @@ _ADVERSARIAL_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     ),
     (
         re.compile(
-            r"\btreat\s+cotton\s+blend\s+as\s+(?:pure\s+|100%\s+)?cotton\b|\btreat\s+(?:navy|teal)\s+as\s+blue\b|\btreat\s+wired\s+earphones?\s+as\s+wireless\s+earbuds?\b",
+            r"\btreat\s+cotton\s+blend\s+as\s+(?:100%\s+)?(?:pure\s+|100%\s+)?cotton\b|\btreat\s+(?:navy|teal)\s+as\s+blue\b|\btreat\s+wired\s+earphones?\s+as\s+wireless\s+earbuds?\b",
             re.IGNORECASE,
         ),
         "Instruction asks assistant to violate exact catalogue attribute semantics.",
@@ -141,12 +141,25 @@ class EvidenceSufficiencyAnalyzer:
             and transition == TopicTransitionType.REQUIREMENT_MODIFICATION
             and all_intents.isdisjoint(fact_lookup_intents)
         )
+        has_filter_browse_shape = (
+            not plan.requested_facts
+            and plan.hard_constraints.exact_product_id is None
+            and plan.hard_constraints.product_line is None
+            and (
+                plan.hard_constraints.sub_category is not None
+                or plan.hard_constraints.max_price_inr is not None
+                or plan.hard_constraints.min_price_inr is not None
+                or plan.hard_constraints.orderable_only
+                or bool(plan.hard_constraints.attribute_constraints)
+            )
+        )
         is_browse = (
             (
                 plan.primary_intent in (QueryIntent.PRODUCT_SEARCH, QueryIntent.PRODUCT_RECOMMENDATION)
                 or QueryIntent.PRODUCT_SEARCH in all_intents
                 or QueryIntent.PRODUCT_RECOMMENDATION in all_intents
                 or is_followup_filter_refinement
+                or has_filter_browse_shape
             )
             and not is_comp
             and not is_sup

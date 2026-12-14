@@ -236,3 +236,11 @@ pytest backend/tests -v
 - Benchmarks: `python evaluation/evaluate_decisions.py` (130 decision cases, 28 multi-turn conversations).
 - Dev results: primary score 1.0000 (baseline 0.7315), 0 hallucinated prices, 58 pytest tests passing, decision benchmark 130/130, multi-turn 68/68.
 - Not yet done (Phase 5+): frontend, LLM phrasing, final test submission, FactGate hardening.
+
+## Phase 6 status — Final evaluation, generalization, robustness & EvalLab API
+
+- Independent Factual Oracle (`evaluation/factual_oracle.py`) + 150-case generalization benchmark (`evaluation/phase6_generalization_cases.jsonl`): **150/150 (100.00%)**, **0** hallucinated prices, **0** constraint violations.
+- Multi-turn robustness: **12/12** conversations (**26/26** turns), conversation reset & 4-thread concurrency verified.
+- PriceGuard stress (`12/12`, `0` escaped), adversarial & infra recovery (`5/5`), offline readiness verified (`offline_readiness.json`).
+- EvalLab read-only API: `GET /api/v1/evaluation/{summary,runs,runs/{run_id},comparison,failures}`.
+- Official dev score: **1.0000** (`63/63` pytest tests passing, `0` tokens, `12/12` official file checksums match).

@@ -88,7 +88,7 @@ _AGE_RE = re.compile(r"\b(\d{1,2})\s*\+\s*(?:years?|yrs?|saal)\b", re.IGNORECASE
 _SERIES_ID_RE = re.compile(r"\b(X\d+|[1-9]00)\b")
 
 _UNIT_EXPR_RE = re.compile(
-    r"(?<![A-Za-z0-9\-₹])(?<!\brs )(?<!\brs\. )(?<!\binr )([0-9][0-9,]*(?:\.[0-9]+)?)\s*"
+    r"(?<![A-Za-z0-9\-₹,])(?<!\brs )(?<!\brs\. )(?<!\binr )([0-9][0-9,]*(?:\.[0-9]+)?)\s*"
     r"(mah|watts?|w|millilit(?:re|er)s?|ml|lit(?:re|er)s?|ltrs?|l|"
     r"millimet(?:re|er)s?|mm|centimet(?:re|er)s?|cm|inches|inch|in|"
     r"feet|foot|ft|met(?:re|er)s?|m|kilograms?|kgs?|kg|grams?|gms?|gm|g|"

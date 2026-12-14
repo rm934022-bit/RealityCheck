@@ -5,7 +5,7 @@
 - **Independent Synthetic Cases Evaluated:** `181`
 - **Cases Passing All Checks:** `180 / 181` (`99.45%`)
 - **Attribute Registry Keys:** `158`
-- **Policy Topic Entries:** `33` (covering `30 / 30` official subsections)
+- **Policy Topic Entries:** `34` (covering `30 / 30` official subsections)
 
 ## 2. Core Phase 3 Metrics
 
@@ -24,14 +24,14 @@
 | 11 | Policy topic accuracy | `100.00%` | `17 / 17` |
 | 12 | Context reference detection | `Acc=100.00%`, `F1=1.0000` | `P=1.0000`, `R=1.0000` |
 | 13 | Unsupported request detection | `Acc=100.00%`, `F1=1.0000` | `P=1.0000`, `R=1.0000`, reason acc: `100.00%` |
-| 14 | Parsing latency (warm) | `mean=2.194 ms`, `P50=2.128 ms`, `P95=4.735 ms` | `min=0.138 ms`, `max=7.881 ms` |
+| 14 | Parsing latency (warm) | `mean=2.105 ms`, `P50=2.090 ms`, `P95=4.599 ms` | `min=0.136 ms`, `max=7.690 ms` |
 
 ## 3. Separate Parsing vs Retrieval Latency (`IntelligenceService.analyze`)
 
 - **Stratified Sample Size:** `31` queries
-- **Query Parsing Latency:** mean `2.415 ms` | P95 `4.638 ms`
-- **Hybrid Retrieval Latency:** mean `28.444 ms` | P95 `55.049 ms`
-- **End-to-End Analyze Latency:** mean `30.866 ms` | P95 `57.306 ms`
+- **Query Parsing Latency:** mean `2.389 ms` | P95 `4.514 ms`
+- **Hybrid Retrieval Latency:** mean `27.713 ms` | P95 `51.792 ms`
+- **End-to-End Analyze Latency:** mean `30.108 ms` | P95 `54.171 ms`
 
 ## 4. Per-Intent Precision / Recall / F1
 

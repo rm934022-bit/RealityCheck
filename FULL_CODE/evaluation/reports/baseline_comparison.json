@@ -1,0 +1,35 @@
+{
+  "evaluation_set": "data/questions_dev.csv (n=40, unchanged evaluate.py)",
+  "systems": [
+    {
+      "name": "A. Official Baseline (baseline/baseline.py)",
+      "primary_score": 0.7315,
+      "action_accuracy": 0.825,
+      "grounded": 0.8485,
+      "helpful": 0.7737,
+      "hallucinated_prices": 0,
+      "mean_latency_ms": 2.66,
+      "tokens": "0 / 0"
+    },
+    {
+      "name": "B. RealityCheck Phase 4 (PreliminaryGate)",
+      "primary_score": 1.0,
+      "action_accuracy": 1.0,
+      "grounded": 1.0,
+      "helpful": 1.0,
+      "hallucinated_prices": 0,
+      "mean_latency_ms": 67.66,
+      "tokens": "0 / 0"
+    },
+    {
+      "name": "C. RealityCheck Phase 5/6 (FactGate + PriceGuard)",
+      "primary_score": 1.0,
+      "action_accuracy": 1.0,
+      "grounded": 1.0,
+      "helpful": 1.0,
+      "hallucinated_prices": 0,
+      "mean_latency_ms": 70.06,
+      "tokens": "0 / 0"
+    }
+  ]
+}

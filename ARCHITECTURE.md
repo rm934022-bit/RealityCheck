@@ -14,7 +14,7 @@ RealityCheck/                     (repo root = R3_Grounded_Shopping_Assistant)
     │   ├── database/        SQLite connection/schema/import
     │   ├── schemas/         Pydantic: catalogue, policy, official SubmissionRecord
     │   ├── repositories/    ProductRepository, PolicyRepository, QuestionLoader
-    │   ├── services/        data_preparation.py, shopping_assistant.py (ShoppingAssistantService)
+    │   ├── services/        data_preparation.py, shopping_assistant.py, evaluation_reports.py (EvalLab)
     │   ├── retrieval/       normalizer, lexicon, entity resolver, category gate, constraints, FTS5, n-gram, FAISS (+faiss_worker subprocess), hybrid RRF fusion, policy retrieval
     │   ├── intelligence/    Phase 3 query planner: intents, bilingual lexicon, attribute registry/mapper, numeric & budget parser, negation, preferences, comparison/superlative, policy intent, context refs, ambiguity, unsupported detection, QueryPlan validator
     │   ├── conversation/    ConversationStateManager (SQLite), context resolver, constraint updates (ADD/REPLACE/REMOVE/KEEP/RESET), topic-switch detector, pending clarification
@@ -23,7 +23,7 @@ RealityCheck/                     (repo root = R3_Grounded_Shopping_Assistant)
     │   ├── verification/    Phase 5 FactGate, PriceGuard, PolicyVerifier, VerificationDiagnostics, PreliminaryFactSafetyGate
     │   ├── llm/             OptionalLocalLLMService (Qwen2.5-1.5B-Instruct GGUF, disabled by default)
     │   └── main.py          FastAPI app
-    ├── backend/tests/       61 tests
+    ├── backend/tests/       63 tests
     ├── data/ models/ storage/ (git-ignored)   baseline/ docs/ evaluation/ scripts/ frontend/(empty)
     └── evaluate.py download_models.py sample_submission.jsonl requirements.txt .env.example
 ```
@@ -51,7 +51,7 @@ user query + conversation_id + turn
 - `storage/indexes/`: `fts5_search.db`, `products.faiss`/`policies.faiss` + vectors/mappings/manifests (catalogue checksum, model id/revision, dim, hashes; stale indexes rejected), `lexicon_summary.json`.
 
 ## API (prefix `/api/v1`)
-Phase 1–2: health, catalogue/product/policy read endpoints, retrieval endpoints. Phase 4: `POST /chat`, `POST /conversations`, `GET|DELETE /conversations/{id}`, `GET /conversations/{id}/messages`, `GET /decision/status`. Phase 5: `GET /verification/status`, `POST /verification/verify`, `GET /llm/status`, `POST /warmup`.
+Phase 1–2: health, catalogue/product/policy read endpoints, retrieval endpoints. Phase 4: `POST /chat`, `POST /conversations`, `GET|DELETE /conversations/{id}`, `GET /conversations/{id}/messages`, `GET /decision/status`. Phase 5: `GET /verification/status`, `POST /verification/verify`, `GET /llm/status`, `POST /warmup`. Phase 6 (EvalLab): `GET /evaluation/summary`, `GET /evaluation/runs`, `GET /evaluation/runs/{run_id}`, `GET /evaluation/comparison`, `GET /evaluation/failures`.
 
 ## Decision rules (summary)
 - **answer**: product/policy evidence sufficient; variants agree on requested facts; valid filtered browse; superlative; comparison; supported policy (missing `warranty_months` → no brand warranty, cite 3.1).

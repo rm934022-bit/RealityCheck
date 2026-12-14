@@ -20,7 +20,7 @@ _ORDINAL_MAP: tuple[tuple[re.Pattern[str], int], ...] = (
 )
 
 _SINGULAR_PRONOUN_RE = re.compile(
-    r"\b(?:this\s+one|that\s+one|iska|iske|iski|uska|uske|uski|isme|usme|wahi|wohi|ye\s+wal[aei]|wo\s+wal[aei]|its\s+(?:price|mrp|discount|warranty|material|colour|color|size|sizes|stock|weight|capacity|rating|wattage|power))\b",
+    r"\b(?:this\s+one|that\s+one|iska|iske|iski|uska|uske|uski|isme|usme|wahi|wohi|ye\s+wal[aei]|wo\s+wal[aei]|is\s+it|its\s+(?:price|mrp|discount|warranty|material|colour|color|size|sizes|stock|weight|capacity|rating|wattage|power))\b",
     re.IGNORECASE,
 )
 _DUAL_PLURAL_PRONOUN_RE = re.compile(
@@ -219,7 +219,7 @@ class ContextReferenceParser:
                 sub_category=previous_state.prior_sub_category,
             )
 
-            # Elliptical variant refinement ("lavender wali", "TPE wali 600 ke andar")
+            # Elliptical variant refinement ("lavender wali", "TPE wali 600 ke andar", or "Is it in stock?" on 1 active SKU)
             has_curr_head_noun = bool(category_gate.matched_sub_categories or category_gate.matched_categories)
             if not has_curr_head_noun and not has_explicit_entity and not refs and not has_policy_topic:
                 refs.append(
@@ -230,6 +230,8 @@ class ContextReferenceParser:
                         is_unresolved=False,
                     )
                 )
+                if len(active_ids) == 1 and merged.exact_product_id is None:
+                    merged.exact_product_id = active_ids[0]
 
             # Inherit taxonomy & brand/line if current turn didn't specify a new category/entity
             if not has_curr_head_noun:

@@ -52,10 +52,23 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         ),
         condition_notes="Cannot be returned once seal is opened; unopened sealed items returnable within 30 days; damaged/wrong covered by 1.7.",
         patterns=_p(
-            r"(?=.*\b(?:face\s+wash|shampoo|hair\s+oil|body\s+lotion|sunscreen|lip\s+balm|deodorants?|perfumes?|beauty|cosmetics?)\b)"
-            r"(?=.*\b(?:return|wapas|seal|khol|opened|used)\b)",
+            r"(?=.*\b(?:face\s+wash|shampoo|hair\s+oil|body\s+lotion|sunscreen|lip\s+balm|lipsticks?|deodorants?|perfumes?|beauty|cosmetics?)\b)"
+            r"(?=.*\b(?:return|returnable|wapas|seal|khol|opened|used)\b)",
         ),
         priority=30,
+    ),
+    PolicyTopicEntry(
+        topic_id="hygiene_damaged_exception",
+        section_ids=("1.7",),
+        title="Opened hygiene item arrived damaged or defective",
+        product_dependent=True,
+        applicable_categories=(),
+        applicable_sub_categories=(),
+        condition_notes="Even hygiene-restricted items are returnable/replaceable if they arrived damaged, defective, or wrong (Section 1.7).",
+        patterns=_p(
+            r"(?=.*\b(?:hygiene|opened|seal)\b)(?=.*\b(?:damaged|defective|wrong\s+item|broken)\b)",
+        ),
+        priority=29,
     ),
     PolicyTopicEntry(
         topic_id="hygiene_grooming_trimmer_return",
