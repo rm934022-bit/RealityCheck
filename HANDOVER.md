@@ -5,17 +5,17 @@ Read this first, then `ARCHITECTURE.md`, `PROGRESS.md`, `COMPETITION_RULES.md`, 
 ## 1. What this project is
 A grounded conversational shopping assistant for the fictional **Saffron Retail Group**. It answers over a fixed 5,000-product catalogue and a store policy, in English and Hinglish. Every claim cites a product ID or policy section, and it never invents a price. Final actions are only `answer`, `clarify`, `refuse`. It must run **offline** during judging.
 
-## 2. Status: Phase 4 COMPLETE (Phases 1–4 done; Phase 5 NOT started)
+## 2. Status: Phase 5 COMPLETE (Phases 1–5 done; Frontend & final submission pending)
 | Item | Result |
 |---|---|
 | Official dev score (unchanged `evaluate.py`, 40 questions) | **1.0000** (supplied baseline: 0.7315) |
 | Action accuracy / hallucinated prices | 1.000 / **0** |
-| Dev latency mean / p95 | 67.66 / 47.94 ms; tokens in/out 0 / 0 (no LLM) |
-| Automated tests | **58 passed** (`pytest backend/tests`) |
-| Decision benchmark (`evaluation/decision_cases.jsonl`, 130 cases incl. 10 adversarial) | 130/130, 0 over-refusals |
-| Multi-turn benchmark (`evaluation/conversation_cases.jsonl`, 28 conversations / 68 turns) | 100%, concurrent isolation OK |
-| Phase 2 retrieval benchmark | Product Hit@1/@5 1.0, Policy Hit@1 1.0, out-of-catalogue zero-false-match 1.0, 0 constraint violations |
-| Phase 3 intelligence benchmark (181 synthetic cases) | 180/181 (99.45%) |
+| Dev latency mean / p95 (cold+warm) | 67.11 / 47.75 ms; warm mean 23.91 ms; FactGate overhead 0.156 ms; tokens 0 / 0 |
+| Automated tests | **61 passed** (`pytest backend/tests`) |
+| Adversarial suite (`evaluation/evaluate_phase5.py`) | **12/12** injected errors + **9/9** natural adversarial |
+| Generalization benchmark (`evaluation/generalization_cases.jsonl`) | **24/24** cases (**29/29** turns) |
+| Decision & multi-turn benchmarks | 130/130 decision cases; 28/28 conversations (68/68 turns) |
+| Phase 2 & 3 regression benchmarks | Retrieval Hit@1 1.0, 0 violations; Intelligence 180/181 (99.45%) |
 | 12 official files | SHA-256 verified unchanged (list in `COMPETITION_RULES.md`) |
 
 Caveat: dev has only 40 questions and the rules were developed against them plus self-written benchmarks. 1.0000 is not a prediction of the hidden test score. `questions_test.csv` has never been run through the assistant or used for tuning.

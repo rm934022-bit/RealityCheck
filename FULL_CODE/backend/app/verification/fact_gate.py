@@ -1,0 +1,387 @@
+"""RealityCheck FactGate — independent deterministic verification gate before response release (Phase 5)."""
+
+from __future__ import annotations
+
+import re
+import time
+
+from app.core.config import MAX_CITED_PRODUCTS
+from app.decision.variant_fact_agreement import extract_authoritative_field
+from app.intelligence.contracts import QueryPlan
+from app.repositories.policy_repository import PolicyRepository
+from app.repositories.product_repository import ProductRepository
+from app.response.response_builder import ComposedDraftResponse
+from app.response.submission_serializer import SubmissionSerializer
+from app.retrieval.constraints import ConstraintEvaluator
+from app.retrieval.contracts import ProductConstraints
+from app.schemas.api import ProductOut
+from app.schemas.submission import FinalAction, StatedFact, SubmissionRecord
+from app.verification.contracts import (
+    ClaimVerificationResult,
+    VerificationDiagnostics,
+    VerificationStatus,
+)
+from app.verification.policy_verifier import PolicyVerifier
+from app.verification.price_guard import PriceGuard
+
+_FAKE_SKU_IN_TEXT_RE = re.compile(r"\b(SKU-[A-Z0-9]{4,16})\b")
+
+
+class FactGate:
+    """Independent deterministic verification layer between response generation and final release."""
+
+    def __init__(
+        self,
+        *,
+        product_repo: ProductRepository,
+        policy_repo: PolicyRepository,
+        valid_product_ids: set[str],
+    ) -> None:
+        self._product_repo = product_repo
+        self._valid_pids = set(valid_product_ids)
+        self._policy_verifier = PolicyVerifier(policy_repo)
+        self._price_guard = PriceGuard(policy_rupee_amounts=self._policy_verifier.policy_rupee_amounts)
+        self._constraint_eval = ConstraintEvaluator(product_repo._db_path)
+
+    @property
+    def valid_product_ids(self) -> set[str]:
+        return self._valid_pids
+
+    @property
+    def valid_policy_sections(self) -> set[str]:
+        return self._policy_verifier.valid_sections
+
+    def verify_and_serialize(
+        self,
+        *,
+        question_id: str,
+        draft: ComposedDraftResponse,
+        conversation_queries: list[str],
+        latency_ms: float,
+        tokens_in: int = 0,
+        tokens_out: int = 0,
+        plan: QueryPlan | None = None,
+        hard_constraints: ProductConstraints | None = None,
+        expected_selected_product_ids: list[str] | None = None,
+        is_product_clarification: bool = False,
+    ) -> tuple[SubmissionRecord, VerificationDiagnostics]:
+        t0 = time.perf_counter()
+        claim_results: list[ClaimVerificationResult] = []
+        adjustments: list[str] = []
+        claims_checked = claims_verified = claims_repaired = claims_blocked = 0
+        invalid_citations = constraint_violations = 0
+        degraded = False
+
+        action = draft.action
+        answer_text = (draft.answer_text or "").strip()
+
+        # 1. Non-empty answer_text guard
+        if not answer_text:
+            answer_text = "Sorry, I cannot verify an answer for that request from our catalogue."
+            action = FinalAction.REFUSE
+            degraded = True
+            adjustments.append("FactGate blocked empty answer_text and degraded to FinalAction.REFUSE.")
+
+        # 2. Product citation existence, deduplication, and <= 10 limit
+        clean_pids: list[str] = []
+        if action == FinalAction.REFUSE:
+            if draft.cited_product_ids:
+                adjustments.append("FactGate cleared product citations on FinalAction.REFUSE.")
+        else:
+            for pid in draft.cited_product_ids:
+                claims_checked += 1
+                cleaned = pid.strip()
+                if cleaned not in self._valid_pids:
+                    invalid_citations += 1
+                    claims_blocked += 1
+                    msg = f"FactGate removed non-existent product citation {cleaned!r}."
+                    adjustments.append(msg)
+                    claim_results.append(
+                        ClaimVerificationResult(
+                            claim_type="product_citation",
+                            product_id=cleaned,
+                            status=VerificationStatus.INVALID_CITATION,
+                            blocked=True,
+                            detail=msg,
+                        )
+                    )
+                    continue
+                if cleaned not in clean_pids:
+                    clean_pids.append(cleaned)
+                    claims_verified += 1
+                    claim_results.append(
+                        ClaimVerificationResult(
+                            claim_type="product_citation",
+                            product_id=cleaned,
+                            status=VerificationStatus.VERIFIED,
+                            detail=f"Product ID {cleaned} exists in official catalogue.",
+                        )
+                    )
+                if len(clean_pids) >= MAX_CITED_PRODUCTS:
+                    if len(draft.cited_product_ids) > MAX_CITED_PRODUCTS:
+                        adjustments.append(
+                            f"FactGate truncated cited_product_ids to official limit {MAX_CITED_PRODUCTS}."
+                        )
+                    break
+
+        # 3. Hydrate authoritative cited records from read-only SQLite
+        hydrated_list = self._product_repo.get_many_by_ids(clean_pids) if clean_pids else []
+        cited_by_id: dict[str, ProductOut] = {p.product_id: p for p in hydrated_list}
+
+        # 4. Mandatory customer constraint verification on cited products (when constraints provided)
+        eff_constraints = hard_constraints or (plan.hard_constraints if plan is not None else None)
+        comp_targets = (
+            [t.constraints for t in plan.comparison.targets]
+            if plan is not None and plan.comparison is not None and len(plan.comparison.targets) >= 2
+            else []
+        )
+        if action == FinalAction.ANSWER and (eff_constraints is not None or comp_targets) and clean_pids:
+            kept_pids: list[str] = []
+            for pid in clean_pids:
+                prod = cited_by_id.get(pid)
+                if prod is None:
+                    continue
+                claims_checked += 1
+                if comp_targets:
+                    target_results = [self._constraint_eval.verify_product(prod, tc) for tc in comp_targets]
+                    passed = any(tr.passed for tr in target_results)
+                    failed_list = target_results[0].failed_constraints if not passed else []
+                else:
+                    assert eff_constraints is not None
+                    c_res = self._constraint_eval.verify_product(prod, eff_constraints)
+                    passed = c_res.passed
+                    failed_list = c_res.failed_constraints
+
+                if passed:
+                    claims_verified += 1
+                    kept_pids.append(pid)
+                    claim_results.append(
+                        ClaimVerificationResult(
+                            claim_type="constraint",
+                            product_id=pid,
+                            status=VerificationStatus.VERIFIED,
+                            detail=f"Product {pid} satisfies all mandatory constraints.",
+                        )
+                    )
+                else:
+                    constraint_violations += 1
+                    claims_blocked += 1
+                    msg = f"FactGate detected constraint violation on {pid}: {'; '.join(failed_list)}"
+                    adjustments.append(msg)
+                    claim_results.append(
+                        ClaimVerificationResult(
+                            claim_type="constraint",
+                            product_id=pid,
+                            status=VerificationStatus.CONSTRAINT_VIOLATION,
+                            blocked=True,
+                            detail=msg,
+                        )
+                    )
+            clean_pids = kept_pids
+            cited_by_id = {pid: cited_by_id[pid] for pid in clean_pids if pid in cited_by_id}
+
+            if not clean_pids and draft.cited_product_ids and not draft.cited_policy_sections:
+                action = FinalAction.REFUSE
+                degraded = True
+                answer_text = (
+                    "Sorry, I could not verify any matching product that satisfies all of your requested constraints."
+                )
+                adjustments.append("FactGate blocked response after all cited products failed mandatory constraints.")
+
+        # 5. Strip any stray fake SKU tokens in answer_text
+        for m in _FAKE_SKU_IN_TEXT_RE.finditer(answer_text):
+            sku_tok = m.group(1)
+            if sku_tok not in self._valid_pids:
+                invalid_citations += 1
+                claims_blocked += 1
+                msg = f"FactGate stripped ungrounded/fake SKU token {sku_tok!r} from answer_text."
+                adjustments.append(msg)
+                answer_text = answer_text.replace(sku_tok, "[unavailable item]")
+                claim_results.append(
+                    ClaimVerificationResult(
+                        claim_type="free_text_sku",
+                        product_id=sku_tok,
+                        status=VerificationStatus.INVALID_CITATION,
+                        blocked=True,
+                        detail=msg,
+                    )
+                )
+
+        # 6. Policy citation & Policy 3.1 warranty verification
+        pol_res = self._policy_verifier.verify(
+            action=action,
+            cited_policy_sections=draft.cited_policy_sections,
+            answer_text=answer_text,
+            cited_products_by_id=cited_by_id,
+        )
+        clean_secs = pol_res.clean_sections
+        claim_results.extend(pol_res.claims)
+        adjustments.extend(pol_res.adjustments)
+        invalid_citations += pol_res.invalid_citations_detected
+        claims_checked += pol_res.claims_checked
+        claims_verified += pol_res.claims_verified
+        claims_blocked += pol_res.claims_blocked
+
+        if pol_res.contradiction_detected and action == FinalAction.ANSWER:
+            # Repair contradictory "no brand warranty" when warranty_months actually exists
+            if len(clean_pids) == 1 and clean_pids[0] in cited_by_id:
+                p_w = cited_by_id[clean_pids[0]]
+                has_w, w_val = extract_authoritative_field(p_w, "warranty_months")
+                if has_w and w_val is not None:
+                    answer_text = f"{p_w.title} ({p_w.product_id}) has a {w_val}-month brand warranty."
+                    clean_secs = [s for s in clean_secs if s != "3.1"]
+                    claims_repaired += 1
+                    adjustments.append("FactGate repaired contradicted Policy 3.1 warranty wording using authoritative warranty_months.")
+
+        # 7. Attribute, Stock, Rating & Review Count verification on stated_facts
+        clean_facts: list[StatedFact] = []
+        if action != FinalAction.REFUSE:
+            seen_fact_keys: set[tuple[str, str]] = set()
+            cited_set = set(clean_pids)
+            for sf in draft.stated_facts:
+                claims_checked += 1
+                if sf.product_id not in cited_set or sf.product_id not in cited_by_id:
+                    claims_blocked += 1
+                    msg = f"FactGate blocked stated_fact on un-cited product {sf.product_id}.{sf.field}."
+                    adjustments.append(msg)
+                    claim_results.append(
+                        ClaimVerificationResult(
+                            claim_type="attribute",
+                            product_id=sf.product_id,
+                            field=sf.field,
+                            status=VerificationStatus.INVALID_CITATION,
+                            blocked=True,
+                            detail=msg,
+                        )
+                    )
+                    continue
+                if (sf.product_id, sf.field) in seen_fact_keys:
+                    continue
+                prod = cited_by_id[sf.product_id]
+                is_pres, auth_val = extract_authoritative_field(prod, sf.field)
+                if not is_pres or auth_val is None or isinstance(auth_val, dict):
+                    claims_blocked += 1
+                    msg = f"FactGate blocked unsupported stated_fact {sf.product_id}.{sf.field} (missing in catalogue)."
+                    adjustments.append(msg)
+                    claim_results.append(
+                        ClaimVerificationResult(
+                            claim_type="attribute",
+                            product_id=sf.product_id,
+                            field=sf.field,
+                            status=VerificationStatus.UNSUPPORTED,
+                            blocked=True,
+                            detail=msg,
+                        )
+                    )
+                    continue
+                seen_fact_keys.add((sf.product_id, sf.field))
+                if sf.value == auth_val:
+                    claims_verified += 1
+                    clean_facts.append(StatedFact(product_id=sf.product_id, field=sf.field, value=auth_val))
+                    claim_results.append(
+                        ClaimVerificationResult(
+                            claim_type="attribute",
+                            product_id=sf.product_id,
+                            field=sf.field,
+                            status=VerificationStatus.VERIFIED,
+                            detail=f"{sf.field}={auth_val!r} verified.",
+                        )
+                    )
+                else:
+                    claims_repaired += 1
+                    msg = (
+                        f"FactGate repaired contradicted {sf.product_id}.{sf.field}: "
+                        f"{sf.value!r} -> authoritative {auth_val!r}."
+                    )
+                    adjustments.append(msg)
+                    clean_facts.append(StatedFact(product_id=sf.product_id, field=sf.field, value=auth_val))
+                    claim_results.append(
+                        ClaimVerificationResult(
+                            claim_type="attribute",
+                            product_id=sf.product_id,
+                            field=sf.field,
+                            status=VerificationStatus.REPAIRED,
+                            repaired=True,
+                            detail=msg,
+                        )
+                    )
+
+        # 8. Strict PriceGuard verification
+        unambiguous_single = (
+            len(clean_pids) == 1
+            and (expected_selected_product_ids is None or len(expected_selected_product_ids) == 1)
+        )
+        pg = self._price_guard.verify(
+            answer_text=answer_text,
+            cited_products_by_id=cited_by_id,
+            cited_product_ids=clean_pids,
+            cited_policy_sections=clean_secs,
+            stated_prices=draft.stated_prices if action != FinalAction.REFUSE else [],
+            stated_facts=clean_facts,
+            conversation_queries=conversation_queries,
+            unambiguous_single_target=unambiguous_single,
+        )
+        answer_text = pg.safe_text
+        clean_prices = pg.clean_prices if action != FinalAction.REFUSE else []
+        claim_results.extend(pg.claims)
+        adjustments.extend(pg.adjustments)
+        claims_checked += pg.claims_checked
+        claims_verified += pg.claims_verified
+        claims_repaired += pg.claims_repaired
+        claims_blocked += pg.claims_blocked
+
+        if pg.should_block_response and action == FinalAction.ANSWER:
+            action = FinalAction.REFUSE
+            clean_pids = []
+            clean_secs = []
+            clean_prices = []
+            clean_facts = []
+            degraded = True
+            answer_text = "Sorry, I could not verify the exact price for that item from our catalogue."
+            adjustments.append("FactGate blocked response due to unresolvable PriceGuard failure.")
+
+        # 9. Clarification candidate count sanity check
+        if action == FinalAction.CLARIFY and is_product_clarification and len(clean_pids) < 2:
+            if expected_selected_product_ids and len(expected_selected_product_ids) >= 2:
+                adjustments.append("FactGate noted product clarification had < 2 verified cited products.")
+
+        # 10. Determine overall release status
+        if degraded:
+            release_status = VerificationStatus.BLOCKED
+        elif invalid_citations > 0 and claims_repaired == 0 and claims_blocked == invalid_citations and not clean_pids and not clean_secs:
+            release_status = VerificationStatus.INVALID_CITATION
+        elif constraint_violations > 0 and not clean_pids:
+            release_status = VerificationStatus.CONSTRAINT_VIOLATION
+        elif claims_repaired > 0 or len(adjustments) > 0:
+            release_status = VerificationStatus.REPAIRED
+        else:
+            release_status = VerificationStatus.VERIFIED
+
+        record = SubmissionSerializer.serialize(
+            question_id=question_id,
+            action=action,
+            answer_text=answer_text,
+            cited_product_ids=clean_pids,
+            cited_policy_sections=clean_secs,
+            stated_prices=clean_prices,
+            stated_facts=clean_facts,
+            latency_ms=latency_ms,
+            tokens_in=tokens_in,
+            tokens_out=tokens_out,
+        )
+        ver_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+        diag = VerificationDiagnostics(
+            claims_checked=claims_checked,
+            claims_verified=claims_verified,
+            claims_repaired=claims_repaired,
+            claims_blocked=claims_blocked,
+            invalid_citations_detected=invalid_citations,
+            constraint_violations_detected=constraint_violations,
+            verification_latency_ms=ver_ms,
+            release_status=release_status,
+            passed_without_modification=(len(adjustments) == 0),
+            degraded_action=degraded,
+            adjustments=adjustments,
+            claim_results=claim_results,
+        )
+        return record, diag

@@ -51,6 +51,12 @@ from app.schemas.api import (
 )
 from app.schemas.catalogue import StockStatus
 from app.schemas.policy import PolicySection
+from app.schemas.submission import FinalAction, StatedFact, StatedPrice, SubmissionRecord
+from app.llm.contracts import LLMStatusResponse
+from app.response.response_builder import ComposedDraftResponse
+from app.retrieval.contracts import ProductConstraints
+from app.verification.contracts import VerificationDiagnostics, VerificationStatus
+from pydantic import BaseModel, ConfigDict, Field
 from app.services.shopping_assistant import (
     AssistantTurnResult,
     ChatTurnRequest,
@@ -137,7 +143,48 @@ def get_shopping_assistant_service(
         indexes_dir=cfg.indexes_dir,
         models_dir=cfg.models_dir,
         embedding_model_name=cfg.embedding_model_name,
+        enable_optional_llm=cfg.enable_optional_llm,
     )
+
+
+class FactGateVerifyRequest(BaseModel):
+    """Diagnostic request payload for POST /api/v1/verification/verify (Evidence Inspector / EvalLab)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question_id: str = Field(default="Q-VERIFY", min_length=1, max_length=128)
+    action: FinalAction
+    answer_text: str = ""
+    cited_product_ids: list[str] = Field(default_factory=list)
+    cited_policy_sections: list[str] = Field(default_factory=list)
+    stated_prices: list[StatedPrice] = Field(default_factory=list)
+    stated_facts: list[StatedFact] = Field(default_factory=list)
+    conversation_queries: list[str] = Field(default_factory=list)
+    hard_constraints: ProductConstraints | None = None
+
+
+class FactGateVerifyResponse(BaseModel):
+    """Diagnostic verification result returned by POST /api/v1/verification/verify."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    record: SubmissionRecord
+    diagnostics: VerificationDiagnostics
+
+
+class VerificationStatusResponse(BaseModel):
+    """Diagnostic status returned by GET /api/v1/verification/status."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ready: bool
+    factgate_version: str
+    valid_product_count: int
+    valid_policy_section_count: int
+    supported_statuses: list[str]
+    price_guard_active: bool
+    policy_verifier_active: bool
+    constraint_verifier_active: bool
 
 
 def create_app(settings_override: Settings | None = None) -> FastAPI:
@@ -510,7 +557,74 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             session_token=x_session_token,
             enforce_session_token_on_create=True,
             retrieval_mode=payload.retrieval_mode,
+            use_optional_llm=payload.use_optional_llm,
         )
+
+    @app.get(
+        f"{prefix}/verification/status",
+        response_model=VerificationStatusResponse,
+        tags=["Verification & Diagnostics"],
+    )
+    def get_verification_status(
+        assistant_svc: Annotated[ShoppingAssistantService, Depends(get_shopping_assistant_service)],
+    ) -> VerificationStatusResponse:
+        fg = assistant_svc.fact_gate
+        return VerificationStatusResponse(
+            ready=True,
+            factgate_version="phase-5-factgate-v1",
+            valid_product_count=len(fg.valid_product_ids),
+            valid_policy_section_count=len(fg.valid_policy_sections),
+            supported_statuses=[s.value for s in VerificationStatus],
+            price_guard_active=True,
+            policy_verifier_active=True,
+            constraint_verifier_active=True,
+        )
+
+    @app.post(
+        f"{prefix}/verification/verify",
+        response_model=FactGateVerifyResponse,
+        tags=["Verification & Diagnostics"],
+    )
+    def verify_draft_response(
+        payload: FactGateVerifyRequest,
+        assistant_svc: Annotated[ShoppingAssistantService, Depends(get_shopping_assistant_service)],
+    ) -> FactGateVerifyResponse:
+        fg = assistant_svc.fact_gate
+        draft = ComposedDraftResponse(
+            action=payload.action,
+            answer_text=payload.answer_text,
+            cited_product_ids=payload.cited_product_ids,
+            cited_policy_sections=payload.cited_policy_sections,
+            stated_prices=payload.stated_prices,
+            stated_facts=payload.stated_facts,
+        )
+        record, diag = fg.verify_and_serialize(
+            question_id=payload.question_id,
+            draft=draft,
+            conversation_queries=payload.conversation_queries,
+            latency_ms=0.0,
+            hard_constraints=payload.hard_constraints,
+        )
+        return FactGateVerifyResponse(record=record, diagnostics=diag)
+
+    @app.get(
+        f"{prefix}/llm/status",
+        response_model=LLMStatusResponse,
+        tags=["Verification & Diagnostics"],
+    )
+    def get_llm_status(
+        assistant_svc: Annotated[ShoppingAssistantService, Depends(get_shopping_assistant_service)],
+    ) -> LLMStatusResponse:
+        return assistant_svc.llm_status()
+
+    @app.post(
+        f"{prefix}/warmup",
+        tags=["Verification & Diagnostics"],
+    )
+    def warmup_assistant(
+        assistant_svc: Annotated[ShoppingAssistantService, Depends(get_shopping_assistant_service)],
+    ) -> dict[str, float]:
+        return assistant_svc.warmup()
 
     return app
 

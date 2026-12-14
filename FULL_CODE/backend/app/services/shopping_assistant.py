@@ -52,7 +52,11 @@ from app.retrieval.contracts import (
 )
 from app.retrieval.diagnostics import compute_ambiguity_summary
 from app.schemas.submission import FinalAction, SubmissionRecord
-from app.verification.preliminary_gate import PreliminaryFactSafetyGate, SafetyGateReport
+from app.llm.contracts import LLMStatusResponse
+from app.llm.local_llm import OptionalLocalLLMService
+from app.verification.contracts import VerificationDiagnostics, VerificationStatus
+from app.verification.fact_gate import FactGate
+from app.verification.preliminary_gate import SafetyGateReport
 
 
 class ChatTurnRequest(BaseModel):
@@ -65,6 +69,7 @@ class ChatTurnRequest(BaseModel):
     turn: int | None = Field(default=None, ge=1, le=1000)
     question_id: str | None = Field(default=None, min_length=1, max_length=128)
     retrieval_mode: RetrievalModeLiteral = "hybrid_constrained"
+    use_optional_llm: bool = False
 
 
 class TurnDiagnostics(BaseModel):
@@ -83,9 +88,14 @@ class TurnDiagnostics(BaseModel):
     reason_code: DecisionReasonCode
     rule_trace: list[str] = Field(default_factory=list)
     safety_gate: SafetyGateReport
+    verification: VerificationDiagnostics
+    llm_used: bool = False
+    llm_tokens_in: int = 0
+    llm_tokens_out: int = 0
     parsing_latency_ms: float
     retrieval_latency_ms: float
     decision_and_composition_latency_ms: float
+    verification_latency_ms: float = 0.0
     total_latency_ms: float
 
 
@@ -149,7 +159,10 @@ class DecisionStatusResponse(BaseModel):
     supported_actions: list[str]
     supported_reason_codes: list[str]
     preliminary_safety_gate_active: bool
+    factgate_active: bool = True
     llm_inference_active: bool
+    warmed_up: bool = False
+    cold_start_ms: float = 0.0
     stored_conversations_count: int
     intelligence_ready: bool
     retrieval_ready: bool
@@ -166,15 +179,20 @@ class ShoppingAssistantService:
         indexes_dir: Path,
         models_dir: Path,
         embedding_model_name: str = "all-MiniLM-L6-v2",
+        enable_optional_llm: bool = False,
+        llm_service: OptionalLocalLLMService | None = None,
     ) -> None:
         self._db_path = db_path.resolve()
         self._conv_db_path = conversations_db_path.resolve()
         self._indexes_dir = indexes_dir.resolve()
         self._models_dir = models_dir.resolve()
         self._model_name = embedding_model_name
+        self._enable_optional_llm = enable_optional_llm
         self._init_lock = threading.RLock()
 
         self._initialized = False
+        self._warmed_up = False
+        self._cold_start_ms = 0.0
         self._product_repo: ProductRepository | None = None
         self._policy_repo: PolicyRepository | None = None
         self._intel_svc: IntelligenceService | None = None
@@ -184,7 +202,11 @@ class ShoppingAssistantService:
         self._sufficiency_analyzer: EvidenceSufficiencyAnalyzer | None = None
         self._decision_engine: DecisionEngine | None = None
         self._response_builder: GroundedResponseBuilder | None = None
-        self._safety_gate: PreliminaryFactSafetyGate | None = None
+        self._fact_gate: FactGate | None = None
+        self._llm_service: OptionalLocalLLMService = llm_service or OptionalLocalLLMService(
+            models_dir=self._models_dir,
+            enabled_by_default=self._enable_optional_llm,
+        )
 
     def _ensure_initialized(self) -> None:
         if self._initialized:
@@ -229,12 +251,35 @@ class ShoppingAssistantService:
                 valid_product_ids=lexicon.product_ids,
                 valid_policy_sections=all_policy_sections,
             )
-            self._safety_gate = PreliminaryFactSafetyGate(
+            self._fact_gate = FactGate(
                 product_repo=self._product_repo,
                 policy_repo=self._policy_repo,
                 valid_product_ids=lexicon.product_ids,
             )
             self._initialized = True
+
+    def warmup(self) -> dict[str, float]:
+        """Pre-load SQLite, embedding model, FAISS worker, and FactGate to eliminate first-query cold start."""
+        t0 = time.perf_counter()
+        self._ensure_initialized()
+        assert self._intel_svc is not None
+        # Execute one lightweight retrieval so MiniLM + FAISS worker subprocess are warm
+        self._intel_svc.retrieval_service.retrieve_products(
+            RetrievalQuery(query="running shoes", limit=2, mode="hybrid_constrained")
+        )
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+        self._warmed_up = True
+        self._cold_start_ms = elapsed_ms
+        return {"warmup_latency_ms": elapsed_ms}
+
+    @property
+    def fact_gate(self) -> FactGate:
+        self._ensure_initialized()
+        assert self._fact_gate is not None
+        return self._fact_gate
+
+    def llm_status(self) -> LLMStatusResponse:
+        return self._llm_service.status()
 
     @property
     def state_manager(self) -> ConversationStateManager:
@@ -299,11 +344,14 @@ class ShoppingAssistantService:
         intel_st = self._intel_svc.status()
         return DecisionStatusResponse(
             ready=True,
-            phase="phase-4-decision-engine",
+            phase="phase-5-factgate",
             supported_actions=[a.value for a in FinalAction],
             supported_reason_codes=[rc.value for rc in DecisionReasonCode],
             preliminary_safety_gate_active=True,
-            llm_inference_active=False,
+            factgate_active=True,
+            llm_inference_active=self._llm_service.status().active,
+            warmed_up=self._warmed_up,
+            cold_start_ms=self._cold_start_ms,
             stored_conversations_count=self._state_mgr.repository.count_conversations(),
             intelligence_ready=intel_st.ready,
             retrieval_ready=intel_st.retrieval_ready,
@@ -319,6 +367,7 @@ class ShoppingAssistantService:
         session_token: str | None = None,
         enforce_session_token_on_create: bool = False,
         retrieval_mode: RetrievalModeLiteral = "hybrid_constrained",
+        use_optional_llm: bool | None = None,
     ) -> AssistantTurnResult:
         t_start = time.perf_counter()
         self._ensure_initialized()
@@ -329,8 +378,13 @@ class ShoppingAssistantService:
             and self._sufficiency_analyzer is not None
             and self._decision_engine is not None
             and self._response_builder is not None
-            and self._safety_gate is not None
+            and self._fact_gate is not None
         )
+
+        llm_enabled = self._enable_optional_llm if use_optional_llm is None else use_optional_llm
+        llm_used = False
+        tokens_in = 0
+        tokens_out = 0
 
         cid = (conversation_id or f"C-{uuid.uuid4().hex[:10].upper()}").strip()
         qid = (question_id or f"Q-{uuid.uuid4().hex[:10].upper()}").strip()
@@ -354,6 +408,28 @@ class ShoppingAssistantService:
         planner = self._intel_svc.planner
         prev_p3 = prior_state.to_previous_conversation_state()
         raw_plan = planner.plan(user_query, previous_state=prev_p3)
+        if (
+            llm_enabled
+            and self._llm_service.info.available
+            and (
+                raw_plan.primary_intent == QueryIntent.UNKNOWN
+                or (
+                    bool(raw_plan.unresolved_spans)
+                    and not raw_plan.resolved_entities
+                    and not raw_plan.category_gate.matched_sub_categories
+                    and not raw_plan.policy_topics
+                )
+            )
+        ):
+            suggestion, tin, tout, _ = self._llm_service.interpret_uncertain_query(user_query)
+            tokens_in += tin
+            tokens_out += tout
+            if tin > 0 or tout > 0:
+                llm_used = True
+            if suggestion is not None and suggestion.clarified_query:
+                alt_plan = planner.plan(suggestion.clarified_query, previous_state=prev_p3)
+                if alt_plan.validation.is_valid and alt_plan.primary_intent != QueryIntent.UNKNOWN:
+                    raw_plan = alt_plan
         isolated_plan = raw_plan if prev_p3 is None else planner.plan(user_query, previous_state=None)
 
         # 2. Context Reference Resolution, Topic Transition & Structured Constraint Inheritance
@@ -413,18 +489,75 @@ class ShoppingAssistantService:
             variant_report=variant_report,
         )
 
-        # 6. Grounded Response Composition & Preliminary Fact Safety Gate
+        # 6. Grounded Response Composition (+ optional LLM wording polish) & Phase 5 FactGate Verification
         draft = self._response_builder.build(plan=plan, decision=decision)
+        det_draft = draft
+        if llm_enabled and self._llm_service.info.available and draft.action == FinalAction.ANSWER:
+            wording = self._llm_service.polish_non_factual_wording(
+                draft_text=draft.answer_text,
+                action=draft.action,
+                cited_product_ids=draft.cited_product_ids,
+                cited_policy_sections=draft.cited_policy_sections,
+                stated_prices=draft.stated_prices,
+            )
+            tokens_in += wording.tokens_in
+            tokens_out += wording.tokens_out
+            if wording.used_llm:
+                llm_used = True
+            if wording.rejected_reason is None and wording.rewritten_text:
+                draft = type(draft)(
+                    action=draft.action,
+                    answer_text=wording.rewritten_text,
+                    cited_product_ids=draft.cited_product_ids,
+                    cited_policy_sections=draft.cited_policy_sections,
+                    stated_prices=draft.stated_prices,
+                    stated_facts=draft.stated_facts,
+                )
+
         conv_queries = [*prior_state.user_queries, user_query]
         total_ms = round((time.perf_counter() - t_start) * 1000.0, 3)
 
-        record, gate_report = self._safety_gate.verify_and_serialize(
+        record, ver_diag = self._fact_gate.verify_and_serialize(
             question_id=qid,
             draft=draft,
             conversation_queries=conv_queries,
             latency_ms=total_ms,
-            tokens_in=0,
-            tokens_out=0,
+            tokens_in=tokens_in,
+            tokens_out=tokens_out,
+            plan=plan,
+            expected_selected_product_ids=decision.selected_product_ids,
+            is_product_clarification=(
+                decision.action == FinalAction.CLARIFY and len(decision.selected_product_ids) >= 2
+            ),
+        )
+        # If optional LLM wording triggered any FactGate repair/block, fall back safely to deterministic draft
+        if draft is not det_draft and not ver_diag.passed_without_modification:
+            record, ver_diag = self._fact_gate.verify_and_serialize(
+                question_id=qid,
+                draft=det_draft,
+                conversation_queries=conv_queries,
+                latency_ms=total_ms,
+                tokens_in=tokens_in,
+                tokens_out=tokens_out,
+                plan=plan,
+                expected_selected_product_ids=decision.selected_product_ids,
+                is_product_clarification=(
+                    decision.action == FinalAction.CLARIFY and len(decision.selected_product_ids) >= 2
+                ),
+            )
+            ver_diag = ver_diag.model_copy(
+                update={
+                    "adjustments": [
+                        *ver_diag.adjustments,
+                        "FactGate rejected optional LLM wording modification and restored deterministic draft.",
+                    ]
+                }
+            )
+
+        gate_report = SafetyGateReport(
+            passed_without_modification=ver_diag.passed_without_modification,
+            adjustments=ver_diag.adjustments,
+            degraded_action=ver_diag.degraded_action,
         )
         dec_ms = round((time.perf_counter() - t_dec0) * 1000.0, 3)
 
@@ -469,9 +602,14 @@ class ShoppingAssistantService:
             reason_code=decision.reason_code,
             rule_trace=decision.rule_trace,
             safety_gate=gate_report,
+            verification=ver_diag,
+            llm_used=llm_used,
+            llm_tokens_in=tokens_in,
+            llm_tokens_out=tokens_out,
             parsing_latency_ms=parse_ms,
             retrieval_latency_ms=ret_ms,
             decision_and_composition_latency_ms=dec_ms,
+            verification_latency_ms=ver_diag.verification_latency_ms,
             total_latency_ms=final_total_ms,
         )
         return AssistantTurnResult(
@@ -684,13 +822,14 @@ def get_cached_shopping_assistant_service(
     indexes_dir: Path,
     models_dir: Path,
     embedding_model_name: str = "all-MiniLM-L6-v2",
+    enable_optional_llm: bool = False,
 ) -> ShoppingAssistantService:
     key = (
         str(db_path.resolve()),
         str(conversations_db_path.resolve()),
         str(indexes_dir.resolve()),
         str(models_dir.resolve()),
-        embedding_model_name,
+        f"{embedding_model_name}:{enable_optional_llm}",
     )
     if key not in _ASSISTANT_CACHE:
         with _ASSISTANT_CACHE_LOCK:
@@ -701,5 +840,6 @@ def get_cached_shopping_assistant_service(
                     indexes_dir=indexes_dir,
                     models_dir=models_dir,
                     embedding_model_name=embedding_model_name,
+                    enable_optional_llm=enable_optional_llm,
                 )
     return _ASSISTANT_CACHE[key]

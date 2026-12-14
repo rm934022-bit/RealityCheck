@@ -43,7 +43,8 @@ _ACCOUNT_SPECIFIC_RE = re.compile(
 )
 
 _LIVE_ORDER_TRACKING_RE = re.compile(
-    r"(?:\b(?:where\s+is\s+my\s+order|track\s+my\s+order|mera\s+order\s+kaha|order\s+status\s+for)\b"
+    r"(?:\b(?:where\s+is\s+my\s+order|track\s+my\s+order|mera\s+order\s+(?:kaha|kab)|order\s+status\s+for)\b"
+    r"|\border\s*(?:id|no|number|#)?\s*[a-z]{1,4}\d{3,}\b"
     r"|\border\s*(?:id|no|number|#)\s*[A-Z0-9\-]{3,}\b)",
     re.IGNORECASE,
 )
@@ -57,7 +58,7 @@ _CHECKOUT_EXECUTION_RE = re.compile(
 _UNSUPPORTED_SPECS_RE = re.compile(
     r"\b(?:processor|ram\s+size|internal\s+storage|megapixels?|camera\s+mp|refresh\s+rate|"
     r"calories|nutrition\s+facts|protein\s+per\s+100g|expiry\s+date|manufacturing\s+date|"
-    r"mileage\s+kmpl|horsepower|engine\s+cc|country\s+of\s+origin)\b",
+    r"mileage\s+kmpl|horsepower|engine\s+cc|country\s+of\s+origin|waterproof)\b",
     re.IGNORECASE,
 )
 
@@ -144,10 +145,10 @@ class UnsupportedRequestDetector:
             )
 
         # 5. Live order tracking execution vs Policy 2.4 general tracking policy
-        trk_hits = [m.group(0) for m in _LIVE_ORDER_TRACKING_RE.finditer(normalized_query)]
+        trk_hits = [m.group(0) for txt in (normalized_query, original_query) for m in _LIVE_ORDER_TRACKING_RE.finditer(txt)]
         if trk_hits:
             has_specific_order_num = bool(
-                re.search(r"\border\s*(?:id|no|number|#)\s*[A-Z0-9\-]{3,}\b", normalized_query, re.IGNORECASE)
+                re.search(r"\border\s*(?:id|no|number|#)?\s*(?:#?[A-Z]{1,4}\d{3,}|[A-Z0-9\-]{4,})\b", original_query, re.IGNORECASE)
             )
             signals.append(
                 UnsupportedRequestSignal(

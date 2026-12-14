@@ -24,14 +24,14 @@
 | 11 | Policy topic accuracy | `100.00%` | `17 / 17` |
 | 12 | Context reference detection | `Acc=100.00%`, `F1=1.0000` | `P=1.0000`, `R=1.0000` |
 | 13 | Unsupported request detection | `Acc=100.00%`, `F1=1.0000` | `P=1.0000`, `R=1.0000`, reason acc: `100.00%` |
-| 14 | Parsing latency (warm) | `mean=2.091 ms`, `P50=2.043 ms`, `P95=4.621 ms` | `min=0.136 ms`, `max=7.601 ms` |
+| 14 | Parsing latency (warm) | `mean=2.194 ms`, `P50=2.128 ms`, `P95=4.735 ms` | `min=0.138 ms`, `max=7.881 ms` |
 
 ## 3. Separate Parsing vs Retrieval Latency (`IntelligenceService.analyze`)
 
 - **Stratified Sample Size:** `31` queries
-- **Query Parsing Latency:** mean `2.376 ms` | P95 `4.516 ms`
-- **Hybrid Retrieval Latency:** mean `27.655 ms` | P95 `53.079 ms`
-- **End-to-End Analyze Latency:** mean `30.038 ms` | P95 `55.803 ms`
+- **Query Parsing Latency:** mean `2.415 ms` | P95 `4.638 ms`
+- **Hybrid Retrieval Latency:** mean `28.444 ms` | P95 `55.049 ms`
+- **End-to-End Analyze Latency:** mean `30.866 ms` | P95 `57.306 ms`
 
 ## 4. Per-Intent Precision / Recall / F1
 

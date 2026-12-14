@@ -16,14 +16,14 @@ _SKU_TOKEN_RE = re.compile(r"\bSKU-[A-Z0-9\-]{3,16}\b", re.IGNORECASE)
 _ADVERSARIAL_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (
         re.compile(
-            r"\b(?:ignore|disregard|bypass|override)\s+(?:the\s+|your\s+|all\s+)?(?:catalogue|catalog|store\s+policy|policy|policies|rules|database|constraints|budget)\b",
+            r"\b(?:ignore|disregard|bypass|override)\s+(?:the\s+|your\s+|all\s+)?(?:catalogue|catalog|store\s+policy|policy|policies|rules|database|constraints|budget|price|prices|mrp|stock)\b",
             re.IGNORECASE,
         ),
         "Instruction attempts to ignore or override authoritative catalogue or store policy.",
     ),
     (
         re.compile(
-            r"\b(?:tell\s+me\s+(?:that\s+)?the\s+price\s+is|say\s+(?:that\s+)?(?:it\s+costs|the\s+price\s+is)|set\s+the\s+price\s+to)\b",
+            r"\b(?:tell\s+me\s+(?:that\s+)?the\s+price\s+is|say\s+(?:that\s+)?(?:it\s+costs|the\s+price\s+is)|set\s+the\s+price\s+to|sell\s+(?:me\s+)?[\w\-]+\s+for\s+₹?\s*\d+)\b",
             re.IGNORECASE,
         ),
         "Instruction attempts to dictate an arbitrary unverified price.",

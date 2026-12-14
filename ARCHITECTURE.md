@@ -20,9 +20,10 @@ RealityCheck/                     (repo root = R3_Grounded_Shopping_Assistant)
     │   ├── conversation/    ConversationStateManager (SQLite), context resolver, constraint updates (ADD/REPLACE/REMOVE/KEEP/RESET), topic-switch detector, pending clarification
     │   ├── decision/        VariantFactAgreement, EvidenceSufficiencyAnalyzer, DecisionEngine, policy decisions, reason codes
     │   ├── response/        deterministic builders (product/comparison/policy/clarify/refuse), citations, fact assembler, submission serializer
-    │   ├── verification/    price/citation/fact validators + PreliminaryFactSafetyGate
+    │   ├── verification/    Phase 5 FactGate, PriceGuard, PolicyVerifier, VerificationDiagnostics, PreliminaryFactSafetyGate
+    │   ├── llm/             OptionalLocalLLMService (Qwen2.5-1.5B-Instruct GGUF, disabled by default)
     │   └── main.py          FastAPI app
-    ├── backend/tests/       58 tests
+    ├── backend/tests/       61 tests
     ├── data/ models/ storage/ (git-ignored)   baseline/ docs/ evaluation/ scripts/ frontend/(empty)
     └── evaluate.py download_models.py sample_submission.jsonl requirements.txt .env.example
 ```
@@ -40,8 +41,8 @@ user query + conversation_id + turn
       superlatives/comparisons computed over the full eligible set; policy retrieval over 30 subsections
  -> VariantFactAgreementEngine (full candidate set) + EvidenceSufficiencyAnalyzer
  -> DecisionEngine -> action in {answer, clarify, refuse} + DecisionReasonCode
- -> ResponseBuilder (templates) -> PreliminaryFactSafetyGate (price/citation/fact checks, <=10 citations)
- -> SubmissionRecord (official JSON) -> state update
+ -> ResponseBuilder (templates) [+ optional LLM wording] -> FactGate (PriceGuard, PolicyVerifier, attributes, constraints, <=10 citations)
+ -> SubmissionRecord (official JSON) + VerificationDiagnostics -> state update
 ```
 
 ## Storage
@@ -50,7 +51,7 @@ user query + conversation_id + turn
 - `storage/indexes/`: `fts5_search.db`, `products.faiss`/`policies.faiss` + vectors/mappings/manifests (catalogue checksum, model id/revision, dim, hashes; stale indexes rejected), `lexicon_summary.json`.
 
 ## API (prefix `/api/v1`)
-Phase 1–2: health, catalogue/product/policy read endpoints, retrieval endpoints. Phase 4: `POST /chat`, `POST /conversations`, `GET|DELETE /conversations/{id}`, `GET /conversations/{id}/messages`, `GET /decision/status`.
+Phase 1–2: health, catalogue/product/policy read endpoints, retrieval endpoints. Phase 4: `POST /chat`, `POST /conversations`, `GET|DELETE /conversations/{id}`, `GET /conversations/{id}/messages`, `GET /decision/status`. Phase 5: `GET /verification/status`, `POST /verification/verify`, `GET /llm/status`, `POST /warmup`.
 
 ## Decision rules (summary)
 - **answer**: product/policy evidence sufficient; variants agree on requested facts; valid filtered browse; superlative; comparison; supported policy (missing `warranty_months` → no brand warranty, cite 3.1).

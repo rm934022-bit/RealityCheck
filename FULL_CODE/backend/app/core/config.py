@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     models_dir: Path = Field(default=FULL_CODE_DIR / "models")
     reports_dir: Path = Field(default=FULL_CODE_DIR / "evaluation" / "reports")
     embedding_model_name: str = "all-MiniLM-L6-v2"
+    enable_optional_llm: bool = False
 
     api_prefix: str = "/api/v1"
     default_page_size: int = Field(default=20, ge=1, le=100)

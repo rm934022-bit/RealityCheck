@@ -76,6 +76,25 @@ class ContextReferenceParser:
         if not normalized_query:
             return ContextParseOutcome(merged_constraints=merged)
 
+        # Standalone anaphoric superlative/pronoun ("the cheapest one", "first one") with no prior state or category
+        has_any_identity = bool(
+            category_gate.matched_sub_categories
+            or category_gate.matched_categories
+            or any(e.entity_type in ("product_id", "brand", "product_line") for e in resolved_entities)
+        )
+        if previous_state is None and not has_any_identity:
+            anaph_m = re.search(r"\b(?:cheapest\s+one|most\s+expensive\s+one|this\s+one|that\s+one)\b", normalized_query)
+            if anaph_m:
+                refs.append(
+                    ContextReference(
+                        reference_type="pronoun_singular",
+                        matched_span=anaph_m.group(0),
+                        resolved_product_ids=[],
+                        is_unresolved=True,
+                    )
+                )
+                return ContextParseOutcome(refs, merged, updates, inherited_facts)
+
         candidates = (
             (previous_state.candidate_product_ids or previous_state.active_product_ids)
             if previous_state is not None
