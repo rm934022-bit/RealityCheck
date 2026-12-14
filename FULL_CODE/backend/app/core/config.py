@@ -41,8 +41,8 @@ class Settings(BaseSettings):
 
     app_name: str = "RealityCheck"
     team_name: str = "Team Infinity Matrix"
-    app_version: str = "2.0.0-phase1"
-    env: str = "development"
+    app_version: str = "2.0.0"
+    env: str = "production"
 
     data_dir: Path = Field(default=FULL_CODE_DIR / "data")
     db_path: Path = Field(default=FULL_CODE_DIR / "storage" / "realitycheck.db")

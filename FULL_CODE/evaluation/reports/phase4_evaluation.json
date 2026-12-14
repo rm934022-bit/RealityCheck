@@ -258,7 +258,7 @@
     },
     "hallucinated_prices_total": 0,
     "citation_limit_violations": 0,
-    "mean_latency_ms": 27.76,
+    "mean_latency_ms": 28.91,
     "category_breakdown": {
       "adversarial": {
         "total": 10,

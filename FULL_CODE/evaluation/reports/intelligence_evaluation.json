@@ -278,11 +278,11 @@
         "reason_code_denominator": 12
       },
       "14_parsing_latency_ms": {
-        "mean_ms": 2.105,
-        "median_p50_ms": 2.09,
-        "p95_ms": 4.599,
-        "min_ms": 0.136,
-        "max_ms": 7.69
+        "mean_ms": 2.085,
+        "median_p50_ms": 2.009,
+        "p95_ms": 4.54,
+        "min_ms": 0.142,
+        "max_ms": 7.701
       },
       "supplementary": {
         "language_detection_accuracy": 1.0,
@@ -382,11 +382,11 @@
   },
   "end_to_end_analyze_latency": {
     "sample_size": 31,
-    "mean_parsing_ms": 2.389,
-    "p95_parsing_ms": 4.514,
-    "mean_retrieval_ms": 27.713,
-    "p95_retrieval_ms": 51.792,
-    "mean_total_ms": 30.108,
-    "p95_total_ms": 54.171
+    "mean_parsing_ms": 2.49,
+    "p95_parsing_ms": 4.576,
+    "mean_retrieval_ms": 29.654,
+    "p95_retrieval_ms": 58.821,
+    "mean_total_ms": 32.152,
+    "p95_total_ms": 61.487
   }
 }

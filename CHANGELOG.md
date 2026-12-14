@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## Phase 8 — Release Engineering, Official Submission & Competition Readiness (v2.0.0)
+- Froze production architecture (deterministic engine + SQLite + FTS5 + MiniLM FAISS + FactGate/PriceGuard; optional LLM disabled by default) and bumped `app_version` to `2.0.0`.
+- Added same-origin production SPA serving in `backend/app/main.py` (`FULL_CODE/frontend/dist` via `FULL_CODE_DIR`), `scripts/start_production.sh`, `scripts/check_readiness.py`, and `scripts/validate_submission.py`.
+- Verified 100% offline same-origin Playwright E2E (`0` external requests, `0` console errors).
+- Generated official `submission/R3_predictions.jsonl` (150 lines) via frozen pipeline; passed schema validation and `IndependentFactualOracle` audit (`0` hallucinated prices, `0` invalid citations, `43.93 / 43.58 ms` mean/P95 latency, `0` tokens).
+- Added `FULL_CODE/docs/{DEPLOYMENT,OFFLINE_SETUP,EVALUATION,KNOWN_LIMITATIONS,TROUBLESHOOTING}.md`, `FULL_CODE/demo/DEMO_RUNBOOK.md`, `RELEASE_MANIFEST.json`, staging ZIP (`teamID_R3.zip`) + isolated reproducibility verification, and full local backup with SHA-256 manifest.
+
 ## Phase 7 — Material-Minimalism Frontend & Full-Stack Integration (complete)
 - Built `FULL_CODE/frontend/` with React 19, TypeScript (strict), Vite 8, Tailwind CSS v4, TanStack Query, Zustand, Recharts, Motion, Lucide icons, and locally bundled `@fontsource` fonts (zero external CDNs).
 - Implemented all 9 routes: `/` (Homepage), `/assistant` (Chat + Sidebar + Evidence Inspector), `/catalogue` (5,000-product server-side pagination & hybrid search), `/product/:id`, `/compare` (up to 4 SKUs), `/policies`, `/evaluation` (EvalLab Recharts), `/verification` (FactGate Lab controlled error injection), and `/system` (live readiness + `/api/v1/warmup`).

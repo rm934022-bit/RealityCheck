@@ -1,0 +1,104 @@
+{
+  "application_name": "RealityCheck",
+  "team_name": "Team Infinity Matrix",
+  "competition": "ZENITH'26 (RT-03 / R3)",
+  "application_version": "2.0.0",
+  "build_timestamp_utc": "2026-12-14T07:05:03.299276+00:00",
+  "pre_release_git_commit": "1e9b1b6",
+  "official_dataset_checksums": {
+    "catalogue_csv_sha256": "3e1b5532f7cdeeb3bc8fdceb29a8e4eea23e01b3b85e07aa867bda5adfa2943a",
+    "policy_md_sha256": "300e0997b4fbdd03a3d19b46f1324266399b4f513be07fa995648a9f446b53c6",
+    "questions_dev_csv_sha256": "7cc88812bf54ff1786f9637fc51a69a88db71d079ec06c082adbd7b9a99ab5ea",
+    "questions_test_csv_sha256": "07741690f52595e55d8f2d43d3c526367180f5de67ab64675805874ea5216078",
+    "all_12_official_files_verified": true
+  },
+  "active_model_configuration": {
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "embedding_dimension": 384,
+    "embedding_licence": "Apache-2.0",
+    "optional_instruct_llm": "Qwen/Qwen2.5-1.5B-Instruct-GGUF (Apache-2.0) \u2014 disabled by default (weights not cached)",
+    "instruction_llm_tokens_used": 0
+  },
+  "faiss_index_metadata": {
+    "index_type": "IndexIDMap2(IndexFlatIP)",
+    "vector_count": 5000,
+    "index_sha256": "22c4b0025f964fe1b4a5b999a0f4d467fe415eda726bcd5d3d278d1ff823c0c6"
+  },
+  "backend_test_results": {
+    "passed": 63,
+    "failed": 0,
+    "framework": "pytest"
+  },
+  "frontend_test_results": {
+    "vitest_passed": 5,
+    "typescript_errors": 0,
+    "vite_build_ok": true,
+    "playwright_same_origin_offline_e2e_passed": true
+  },
+  "official_development_evaluation_n40": {
+    "primary_score": 1.0,
+    "baseline_primary_score": 0.7315,
+    "action_accuracy": 1.0,
+    "groundedness": 1.0,
+    "helpfulness": 1.0,
+    "hallucinated_prices": 0,
+    "mean_latency_ms": 75.84,
+    "p95_latency_ms": 52.47,
+    "tokens_in": 0,
+    "tokens_out": 0
+  },
+  "warm_performance_profile": {
+    "warmup_ms": 9990.98,
+    "post_warmup_first_query_ms": 64.857,
+    "warm_sample_size": 150,
+    "mean_ms": 62.44,
+    "median_p50_ms": 55.25,
+    "p95_ms": 97.79,
+    "max_ms": 167.19,
+    "mean_parsing_ms": 13.372,
+    "mean_retrieval_ms": 46.09,
+    "mean_factgate_ms": 0.645,
+    "tracemalloc_peak_mb": 292.49,
+    "process_max_rss_mb": 869.53,
+    "tokens_in": 0,
+    "tokens_out": 0
+  },
+  "offline_test_results": {
+    "verified": true,
+    "external_network_requests": 0
+  },
+  "submission_validation_status": {
+    "file": "submission/R3_predictions.jsonl",
+    "total_predictions": 150,
+    "schema_valid": true,
+    "independent_integrity_passed": true,
+    "hallucinated_prices": 0,
+    "invalid_citations": 0,
+    "action_distribution": {
+      "answer": 81,
+      "clarify": 35,
+      "refuse": 34
+    },
+    "mean_latency_ms": 43.93,
+    "p95_latency_ms": 43.58
+  },
+  "archive": {
+    "staging_zip_path": "../R3_handover_backup/teamID_R3.zip",
+    "size_bytes": 646643,
+    "sha256": "aba93fe9d49060aa2c93482ff6b558a3a6836767c1aaca1b4ed115109bdc71ea",
+    "full_backup_path": "../R3_handover_backup/RealityCheck_v2.0.0_full_backup.tgz",
+    "full_backup_sha256": "4f48684eacc699adc2a26b229d335a55a221d85ed624c57ff123ed7fae45f27c"
+  },
+  "environment": {
+    "os": "Darwin 27.0.0",
+    "machine": "arm64",
+    "python_version": "3.14.7"
+  },
+  "known_limitations": [
+    "150-case generalization benchmark is developer-authored from the official catalogue, not independently human-authored.",
+    "Hidden test set (questions_test.csv) has not been evaluated or tuned against.",
+    "IC-144 synthetic Phase 3 case remains documented (POLICY_QUERY vs PRODUCT_POLICY_QUERY internal label; section 3.4 matches).",
+    "Optional local LLM (Qwen2.5-1.5B-Instruct-GGUF) is not downloaded/enabled locally."
+  ]
+}

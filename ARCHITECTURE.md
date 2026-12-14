@@ -26,7 +26,8 @@ RealityCheck/                     (repo root = R3_Grounded_Shopping_Assistant)
     ├── backend/tests/       63 tests
     ├── frontend/            React 19 + TypeScript (strict) + Vite + Tailwind v4 + TanStack Query + Zustand + Recharts + Motion + Fontsource (offline)
     │   └── src/             api/, components/, pages/ (9 routes), store/, lib/, test/
-    ├── data/ models/ storage/ (git-ignored)   baseline/ docs/ evaluation/ scripts/ (incl. start_fullstack.sh)
+    ├── data/ models/ storage/ (git-ignored)   baseline/ docs/ demo/ evaluation/ scripts/ (start_production.sh, check_readiness.py, validate_submission.py)
+    └── main.py serves /api/v1/* + built frontend/dist SPA on http://127.0.0.1:8000/
     └── evaluate.py download_models.py sample_submission.jsonl requirements.txt .env.example
 ```
 

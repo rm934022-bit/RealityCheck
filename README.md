@@ -251,3 +251,9 @@ pytest backend/tests -v
 - Routes: `/` (Discover), `/assistant` (Chat + Evidence Inspector), `/catalogue` (5,000 products, server-side pagination), `/product/:id`, `/compare`, `/policies`, `/evaluation` (EvalLab), `/verification` (FactGate Lab), `/system` (System Status + Warmup).
 - Startup: `./FULL_CODE/scripts/start_fullstack.sh` (starts FastAPI on `:8000`, runs `/api/v1/warmup`, starts Vite on `:5173`), or `cd FULL_CODE/frontend && npm run build`.
 - Verification: `tsc --noEmit` 0 errors, `npm run build` 186 ms, `npm test` (5/5 Vitest), Playwright full-stack E2E passed across 320px–1920px with 0 console errors.
+
+## Phase 8 status — Production release v2.0.0 & Official Submission
+
+- **Production Same-Origin Startup:** `./FULL_CODE/scripts/start_production.sh` (runs `check_readiness.py`, starts FastAPI serving `/api/v1/*` + built React `dist/`, runs `/api/v1/warmup`, serves UI at `http://127.0.0.1:8000/`).
+- **Official Submission:** `submission/R3_predictions.jsonl` (150 predictions; schema-valid & audited by `scripts/validate_submission.py` against `realitycheck.db` & `policy.md`, `0` hallucinated prices, `0` invalid citations, `0` LLM tokens).
+- **Documentation:** `FULL_CODE/docs/{DEPLOYMENT,OFFLINE_SETUP,EVALUATION,KNOWN_LIMITATIONS,TROUBLESHOOTING}.md` and `FULL_CODE/demo/DEMO_RUNBOOK.md`.

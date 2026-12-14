@@ -7,13 +7,15 @@ engine and batch evaluator remain completely independent of HTTP transport.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import Body, Depends, FastAPI, Header, Path as ApiPath, Query, Request
+from fastapi import Body, Depends, FastAPI, Header, HTTPException, Path as ApiPath, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
-from app.core.config import Settings, get_settings
+from app.core.config import FULL_CODE_DIR, Settings, get_settings
 from app.core.exceptions import InvalidFilterError, RealityCheckError
 from app.intelligence import IntelligenceService, get_cached_intelligence_service
 from app.intelligence.contracts import (
@@ -672,6 +674,26 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         cfg: Annotated[Settings, Depends(get_app_settings)],
     ) -> dict[str, Any]:
         return EvaluationReportService(cfg.reports_dir).get_failures()
+
+    # Same-origin production React bundle serving (when FULL_CODE/frontend/dist is built)
+    dist_dir = FULL_CODE_DIR / "frontend" / "dist"
+    if dist_dir.is_dir():
+        assets_dir = dist_dir / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
+
+        @app.get("/", include_in_schema=False)
+        def serve_root() -> FileResponse:
+            return FileResponse(str(dist_dir / "index.html"))
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def serve_spa(full_path: str) -> FileResponse:
+            if full_path.startswith("api/") or full_path == "api":
+                raise HTTPException(status_code=404, detail="API route not found")
+            candidate = (dist_dir / full_path).resolve()
+            if full_path and candidate.is_file() and candidate.is_relative_to(dist_dir.resolve()):
+                return FileResponse(str(candidate))
+            return FileResponse(str(dist_dir / "index.html"))
 
     return app
 

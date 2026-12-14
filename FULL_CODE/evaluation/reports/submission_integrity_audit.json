@@ -1,0 +1,20 @@
+{
+  "submission_file": "../submission/R3_predictions.jsonl",
+  "total_predictions": 150,
+  "expected_questions": 150,
+  "schema_valid": true,
+  "schema_errors": [],
+  "independent_integrity_passed": true,
+  "audit_errors": [],
+  "hallucinated_prices": 0,
+  "invalid_citations": 0,
+  "action_distribution": {
+    "answer": 81,
+    "clarify": 35,
+    "refuse": 34
+  },
+  "mean_latency_ms": 43.93,
+  "p95_latency_ms": 43.58,
+  "tokens_in_total": 0,
+  "tokens_out_total": 0
+}
