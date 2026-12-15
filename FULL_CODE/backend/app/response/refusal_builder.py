@@ -50,7 +50,7 @@ class RefusalBuilder:
 
         if code == DecisionReasonCode.ATTRIBUTE_MISSING:
             if decision.missing_facts:
-                nice_flds = ", ".join(humanize_field_label(f) for f in decision.missing_facts)
+                nice_flds = ", ".join(dict.fromkeys(humanize_field_label(f) for f in decision.missing_facts))
                 return (
                     f"Sorry, the Saffron Retail catalogue does not specify {nice_flds} for that product, "
                     "so I cannot verify it."

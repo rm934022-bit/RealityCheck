@@ -78,7 +78,7 @@ export function EvidenceInspector({ selected, initialCitation, onClose }: Props)
             <span className="rounded border border-[var(--border-strong)] bg-[var(--bg-secondary)] px-2 py-0.5 font-mono-code text-[11px] uppercase">
               action: {response.action}
             </span>
-            <FactGateBadge status={ver ? ver.release_status : "UNAVAILABLE"} compact />
+            <FactGateBadge verification={ver} status={ver ? ver.release_status : "UNAVAILABLE"} compact />
           </div>
         </div>
         {onClose && (
@@ -128,6 +128,29 @@ export function EvidenceInspector({ selected, initialCitation, onClose }: Props)
               Reason: {diagnostics.reason_code}
             </p>
           )}
+          <div className="flex flex-wrap gap-1.5 text-[11px]">
+            <span className={`rounded border px-2 py-0.5 ${ver.facts_verified !== false ? "border-[var(--verified)]/30 bg-[var(--verified-bg)] text-[var(--verified)]" : "border-[var(--danger)]/30 bg-[var(--danger-bg)] text-[var(--danger)]"}`}>
+              Facts: {ver.facts_verified === false ? "Unverified" : "Verified"}
+            </span>
+            <span className={`rounded border px-2 py-0.5 ${ver.relevance_verified !== false ? "border-[var(--verified)]/30 bg-[var(--verified-bg)] text-[var(--verified)]" : "border-[var(--warning)]/30 bg-[var(--warning-bg)] text-[var(--warning)]"}`}>
+              Relevance: {ver.relevance_verified === false ? "Unverified" : "Verified"}
+            </span>
+            {ver.policy_verified === false && (
+              <span className="rounded border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-2 py-0.5 text-[var(--danger)]">
+                Policy: Failed
+              </span>
+            )}
+            {ver.comparison_verified === false && (
+              <span className="rounded border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-2 py-0.5 text-[var(--danger)]">
+                Comparison: Failed
+              </span>
+            )}
+            {ver.verification_scope && (
+              <span className="rounded border border-[var(--border)] bg-[var(--bg-secondary)] px-2 py-0.5 font-mono-code text-[var(--text-secondary)]">
+                scope: {ver.verification_scope}
+              </span>
+            )}
+          </div>
         </section>
       ) : (
         <p className="rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-2.5 text-[var(--text-secondary)]">

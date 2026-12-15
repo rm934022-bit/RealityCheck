@@ -22,12 +22,26 @@ class LLMModelInfo(BaseModel):
 
 
 class LLMInterpretationSuggestion(BaseModel):
-    """Schema-validated query-interpretation suggestion (never supplies facts, prices, or actions)."""
+    """Schema-validated structured query-interpretation suggestion (never supplies facts, prices, or actions)."""
 
     model_config = ConfigDict(extra="forbid")
 
     clarified_query: str | None = Field(default=None, max_length=300)
     detected_intent_hint: str | None = Field(default=None, max_length=64)
+    intent: str | None = Field(default=None, max_length=64)
+    product_entities: list[str] = Field(default_factory=list, max_length=10)
+    category: str | None = Field(default=None, max_length=100)
+    requested_facts: list[str] = Field(default_factory=list, max_length=10)
+    hard_constraints: list[str] = Field(default_factory=list, max_length=10)
+    soft_preferences: list[str] = Field(default_factory=list, max_length=10)
+    price_boundaries: dict[str, int | float | bool | None] = Field(default_factory=dict)
+    attribute_conditions: list[dict[str, str | int | float | bool]] = Field(default_factory=list, max_length=10)
+    negation: list[str] = Field(default_factory=list, max_length=10)
+    comparison_criteria: list[str] = Field(default_factory=list, max_length=6)
+    policy_topics: list[str] = Field(default_factory=list, max_length=6)
+    follow_up_references: list[str] = Field(default_factory=list, max_length=6)
+    ambiguity: bool = False
+    unsupported_instructions: bool = False
     notes: str = Field(default="", max_length=200)
 
 

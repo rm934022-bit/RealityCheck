@@ -250,6 +250,10 @@ class CategoryGate:
                 self._fuzzy_subcat_terms.append((low[:-1], sc))
             if low == "ethnic footwear":
                 self._fuzzy_subcat_terms.append(("kolhapuri", sc))
+            elif low == "backpacks":
+                self._fuzzy_subcat_terms.append(("rucksack", sc))
+            elif low == "lunch boxes":
+                self._fuzzy_subcat_terms.append(("tiffin", sc))
             elif low == "electric kettles":
                 self._fuzzy_subcat_terms.append(("kettle", sc))
             elif low == "bluetooth speakers":

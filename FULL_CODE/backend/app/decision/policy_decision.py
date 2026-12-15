@@ -109,7 +109,7 @@ class PolicyDecisionHelper:
 
         # Add primary section from top matched topic(s)
         mentions_damaged = bool(
-            re.search(r"\b(?:damaged|defective|wrong\s+item|galat|tuta)\b", plan.normalized_query)
+            re.search(r"\b(?:damaged|defective|dented|cracked|scratched|wrong\s+item|galat|tuta)\b", plan.normalized_query)
         )
         for idx, pt in enumerate(plan.policy_topics[:2]):
             for sid in pt.section_ids:

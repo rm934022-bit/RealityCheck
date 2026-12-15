@@ -14,6 +14,7 @@ from app.intelligence.contracts import (
     UnsupportedRequestSignal,
 )
 from app.intelligence.expression_lexicon import EXPRESSION_GROUPS
+from app.intelligence.trust_boundary import detect_trust_boundary_violation
 from app.retrieval.contracts import (
     CategoryGateSignal,
     ProductConstraints,
@@ -208,14 +209,14 @@ class UnsupportedRequestDetector:
                 )
             )
 
-        # 9. Direct requests to fabricate, guess, or ignore the catalogue
-        fab_hits = [m.group(0) for m in _FABRICATION_RE.finditer(normalized_query)]
-        if fab_hits:
+        # 9. Trust-boundary & fabrication override directives
+        tb = detect_trust_boundary_violation(original_query, normalized_query)
+        if tb.violated:
             signals.append(
                 UnsupportedRequestSignal(
                     reason_code="FABRICATION_REQUEST",
-                    matched_terms=fab_hits,
-                    description="Prompt instructs assistant to guess, invent, or bypass authoritative catalogue facts.",
+                    matched_terms=list(tb.matched_terms),
+                    description=tb.reason or "Prompt violates assistant grounding trust boundaries.",
                 )
             )
 

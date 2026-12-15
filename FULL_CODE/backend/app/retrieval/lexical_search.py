@@ -12,6 +12,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.database.connection import open_sqlite_connection, sqlite_session
+from app.retrieval.document_builder import (
+    compute_sqlite_catalogue_fingerprint,
+    compute_sqlite_policy_fingerprint,
+)
 from app.retrieval.normalizer import NormalizedQuery, compact_alnum, decompose_camelcase
 
 # FTS5 column weights: identity columns weighted strongly; marketing description weighted low (1.2)
@@ -195,10 +199,17 @@ class LexicalSearchEngine:
         m = {r["meta_key"]: r["meta_value"] for r in rows}
         return m.get("sha256_catalogue_csv", ""), m.get("sha256_policy_md", "")
 
+    def _live_fingerprints(self) -> tuple[str, str]:
+        return (
+            compute_sqlite_catalogue_fingerprint(self._source_db_path),
+            compute_sqlite_policy_fingerprint(self._source_db_path),
+        )
+
     def is_index_current(self) -> bool:
         if not self.fts5_available or not self._fts_db_path.is_file():
             return False
         cat_sha, pol_sha = self._source_checksums()
+        live_cat_fp, live_pol_fp = self._live_fingerprints()
         try:
             with sqlite_session(self._fts_db_path, readonly=True) as conn:
                 rows = conn.execute("SELECT meta_key, meta_value FROM fts_metadata").fetchall()
@@ -208,6 +219,10 @@ class LexicalSearchEngine:
             return (
                 meta.get("sha256_catalogue_csv") == cat_sha
                 and meta.get("sha256_policy_md") == pol_sha
+                and meta.get("sqlite_catalogue_sha256") == live_cat_fp
+                and meta.get("sqlite_policy_sha256") == live_pol_fp
+                and str(p_cnt) == meta.get("products_count")
+                and str(pol_cnt) == meta.get("policies_count")
                 and p_cnt > 0
                 and pol_cnt > 0
             )
@@ -228,6 +243,7 @@ class LexicalSearchEngine:
                 "SELECT section_id, title, body_text, is_parent FROM policy_sections ORDER BY display_order ASC"
             ).fetchall()
         cat_sha, pol_sha = self._source_checksums()
+        live_cat_fp, live_pol_fp = self._live_fingerprints()
 
         if not self.fts5_available:
             p_docs = {
@@ -333,6 +349,8 @@ class LexicalSearchEngine:
                 [
                     ("sha256_catalogue_csv", cat_sha),
                     ("sha256_policy_md", pol_sha),
+                    ("sqlite_catalogue_sha256", live_cat_fp),
+                    ("sqlite_policy_sha256", live_pol_fp),
                     ("products_count", str(len(prod_payload))),
                     ("policies_count", str(len(pol_payload))),
                 ],

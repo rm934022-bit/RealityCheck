@@ -24,7 +24,7 @@ _CUR_PREFIX = r"(?:₹|₨|\brs\.?\s*|\binr\s*)"
 _CUR_SUFFIX = r"(?:\s*(?:/-|rs\.?\b|inr\b|rupees?\b|rupaye\b|rupaiye\b|bucks?\b))"
 
 _POLICY_ORDER_VALUE_CONTEXT_RE = re.compile(
-    r"\b(?:shipping|delivery|cod|cash\s+on\s+delivery|order\s+(?:worth|value|total|above|below|under|of)|cart\s+(?:worth|value|total)|bill|coupon|discount\s+code)\b",
+    r"\b(?:shipping|delivery|cod|cash\s+on\s+delivery|pin\s*code|pincode|order\s+(?:worth|value|total|above|below|under|of)|cart\s+(?:worth|value|total)|bill|coupon|discount\s+code)\b",
     re.IGNORECASE,
 )
 _BARE_K_BUDGET_RE = re.compile(r"\b([0-9]+(?:\.[0-9]+)?)\s*(k)\b" + _MEASUREMENT_TAIL_GUARD, re.IGNORECASE)
@@ -91,7 +91,11 @@ _RATING_RE = re.compile(
 
 _SPF_RE = re.compile(r"\bspf\s*(\d{2,3})\s*(\+?)?", re.IGNORECASE)
 _PACK_RE = re.compile(r"\b(?:pack\s+of\s+(\d+)|(\d+)\s*[\-\s]?packs?|set\s+of\s+(\d+))\b", re.IGNORECASE)
-_AGE_RE = re.compile(r"\b(\d{1,2})\s*\+\s*(?:years?|yrs?|saal)\b", re.IGNORECASE)
+_PINCODE_RE = re.compile(r"\b(?:pin\s*codes?|pincodes?)\s*(\d{6})\b|\b(\d{6})\s*(?:pin\s*code|pincode)\b", re.IGNORECASE)
+_AGE_RE = re.compile(
+    r"\b(\d{1,2})\s*(?:\+\s*(?:years?(?:\s+old)?|yrs?(?:\s+old)?|saal)|(?:years?\s+old|yrs?\s+old|saal\s+k[aei]))\b",
+    re.IGNORECASE,
+)
 _SERIES_ID_RE = re.compile(r"\b(X\d+|[1-9]00)\b")
 
 _UNIT_EXPR_RE = re.compile(
@@ -302,7 +306,11 @@ class NumericExpressionParser:
                     )
                 )
 
-        # 2. Age-group expressions ('8+ years')
+        # Guard 6-digit PIN codes before numeric/budget extraction
+        for pm in _PINCODE_RE.finditer(clean):
+            _claim(pm.start(), pm.end())
+
+        # 2. Age-group expressions ('8+ years', '8 year old')
         for am in _AGE_RE.finditer(clean):
             if _claim(am.start(), am.end()):
                 results.append(

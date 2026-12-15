@@ -21,18 +21,18 @@ from app.retrieval.lexicon import CatalogueLexicon
 _EXPLICIT_VS_CONNECTOR_RE = re.compile(r"\b(?:vs\.?|versus|compared\s+to|compared\s+with)\b", re.IGNORECASE)
 _DISJUNCTIVE_CONNECTOR_RE = re.compile(r"\b(?:or|ya|aur|and)\b", re.IGNORECASE)
 
-# Subjective 'better' without an explicit criterion ("which is better", "kaunsa accha hai", "kaunsa lena chahiye")
+# Subjective 'better' without an explicit criterion ("which is better", "kaunsa accha hai", "kaunsa behtar rahega")
 _SUBJECTIVE_BETTER_RE = re.compile(
-    r"\b(?:which\s+(?:one\s+)?is\s+better|kauns[ai]\s+(?:better|acch[ai]|ach[ai]|badhiya|sahi)\s*(?:hai)?|kauns[ai]\s+lena\s+chahiye)\b",
+    r"\b(?:which\s+(?:one\s+)?is\s+better|kauns[ai]\s+(?:better|behtar|bhetar|acch[ai]|ach[ai]|badhiya|sahi)\s*(?:hai|rahega|hoga)?|kauns[ai]\s+lena\s+chahiye)\b",
     re.IGNORECASE,
 )
 
 _CRITERION_PATTERNS: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
-    (re.compile(r"\b(?:cheaper|costlier|more\s+expensive|price|cost|rate|daam|sast[aei]|meh(?:e)?ng[aei])\b", re.IGNORECASE), ("price_inr",)),
+    (re.compile(r"\b(?:cheaper|costlier|more\s+expensive|costs?\s+(?:less|more)|price|cost|rate|daam|sast[aei]|meh(?:e)?ng[aei])\b", re.IGNORECASE), ("price_inr",)),
     (re.compile(r"\b(?:discount|off|chhoot)\b", re.IGNORECASE), ("discount_inr",)),
     (re.compile(r"\b(?:stock|available|availability)\b", re.IGNORECASE), ("stock_status",)),
     (re.compile(r"\b(?:rating|rated|reviews?)\b", re.IGNORECASE), ("rating",)),
-    (re.compile(r"\b(?:lighter|heavier|weight|halk[aei]|bha?ari|wazan)\b", re.IGNORECASE), ("weight_g", "weight_kg")),
+    (re.compile(r"\b(?:lighter|heavier|weighs?(?:\s+(?:less|more))?|weight|halk[aei]|bha?ari|wazan)\b", re.IGNORECASE), ("weight_g", "weight_kg")),
     (re.compile(r"\b(?:bigger|smaller|capacity|volume|bad[aei]|chot[aei])\b", re.IGNORECASE), ("capacity_l", "capacity_ml", "volume_ml", "capacity_mah")),
     (re.compile(r"\b(?:thicker|thinner|thickness|mot[aei]|patl[aei])\b", re.IGNORECASE), ("thickness_mm",)),
     (re.compile(r"\b(?:warranty)\b", re.IGNORECASE), ("warranty_months",)),

@@ -34,6 +34,67 @@ def compute_corpus_sha256(docs: list[EmbeddingDocument]) -> str:
     return hasher.hexdigest()
 
 
+def compute_sqlite_catalogue_fingerprint(db_path: Path) -> str:
+    """Deterministic fingerprint over all product IDs, prices, stock, attributes, and descriptions."""
+    hasher = hashlib.sha256()
+    with sqlite_session(db_path, readonly=True) as conn:
+        rows = conn.execute(
+            "SELECT product_id, title, brand, product_line, category, sub_category, "
+            "price_inr, mrp_inr, stock_status, rating, review_count, attributes_json, description "
+            "FROM products ORDER BY product_id ASC"
+        ).fetchall()
+    for r in rows:
+        hasher.update(
+            json.dumps(
+                [
+                    r["product_id"],
+                    r["title"],
+                    r["brand"],
+                    r["product_line"] or "",
+                    r["category"],
+                    r["sub_category"],
+                    int(r["price_inr"]),
+                    int(r["mrp_inr"]),
+                    r["stock_status"],
+                    float(r["rating"]) if r["rating"] is not None else None,
+                    int(r["review_count"]) if r["review_count"] is not None else None,
+                    r["attributes_json"],
+                    r["description"],
+                ],
+                ensure_ascii=False,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        )
+        hasher.update(b"\n")
+    return hasher.hexdigest()
+
+
+def compute_sqlite_policy_fingerprint(db_path: Path) -> str:
+    """Deterministic fingerprint over all policy sections and subsection bodies."""
+    hasher = hashlib.sha256()
+    with sqlite_session(db_path, readonly=True) as conn:
+        rows = conn.execute(
+            "SELECT section_id, parent_section_id, is_parent, title, body_text "
+            "FROM policy_sections ORDER BY display_order ASC, section_id ASC"
+        ).fetchall()
+    for r in rows:
+        hasher.update(
+            json.dumps(
+                [
+                    r["section_id"],
+                    r["parent_section_id"] or "",
+                    int(r["is_parent"]),
+                    r["title"],
+                    r["body_text"],
+                ],
+                ensure_ascii=False,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        )
+        hasher.update(b"\n")
+    return hasher.hexdigest()
+
+
 class DocumentBuilder:
     """Generates deterministic product and policy passages strictly from authoritative facts."""
 

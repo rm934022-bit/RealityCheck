@@ -21,7 +21,8 @@ _ORDINAL_MAP: tuple[tuple[re.Pattern[str], int], ...] = (
 
 _SINGULAR_PRONOUN_RE = re.compile(
     r"(?:\b(?:this\s+one|that\s+one|iska|iske|iski|uska|uske|uski|isme|usme|wahi|wohi|ye\s+wal[aei]|wo\s+wal[aei]|is\s+it|does\s+it|has\s+it|will\s+it|its\s+(?:price|mrp|discount|warranty|material|colour|color|size|sizes|stock|weight|capacity|rating|wattage|power))\b"
-    r"|\b(?:order|buy|return|exchange|cancel|check|deliver|ship)\s+it\b)",
+    r"|\b(?:order|buy|purchase|return|exchange|cancel|check|deliver|ship)\s+(?:this|that|it)\b"
+    r"|\b(?:this|that)\s+right\s+now\b)",
     re.IGNORECASE,
 )
 _DUAL_PLURAL_PRONOUN_RE = re.compile(

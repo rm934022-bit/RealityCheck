@@ -40,10 +40,23 @@ class EvaluationReportService:
             "latency_profile": self._read_json("latency_profile.json"),
             "adversarial_results": self._read_json("adversarial_results.json"),
             "offline_readiness": self._read_json("offline_readiness.json"),
+            "realitycheck_2_1": self._read_json("realitycheck_2_1_report.json"),
         }
 
     def list_runs(self) -> dict[str, Any]:
         runs: list[dict[str, Any]] = []
+        r21 = self._read_json("realitycheck_2_1_report.json")
+        if r21 is not None:
+            dev21 = r21.get("official_dev_deterministic", {})
+            fh21 = r21.get("frozen_heldout_deterministic", {})
+            runs.append({
+                "run_id": r21["run_id"],
+                "phase": "realitycheck-2.1",
+                "timestamp_utc": r21.get("timestamp_utc"),
+                "official_dev_primary_score": dev21.get("primary_score"),
+                "frozen_heldout_pass_rate": fh21.get("pass_rate"),
+                "hallucinated_prices": fh21.get("hallucinated_prices", 0),
+            })
         p6 = self._read_json("phase6_summary.json")
         if p6 is not None:
             runs.append({
@@ -77,6 +90,7 @@ class EvaluationReportService:
         if p6 is not None and run_id == p6.get("run_id"):
             return p6
         mapping = {
+            "realitycheck-2_1-verification": "realitycheck_2_1_report.json",
             "dev-baseline": "baseline_dev_score.json",
             "dev-phase4": "realitycheck_phase4_dev_score.json",
             "dev-phase5": "realitycheck_phase5_dev_score.json",

@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, field
 
 from app.decision.variant_fact_agreement import extract_authoritative_field
+from app.intelligence.contracts import QueryPlan
 from app.repositories.policy_repository import PolicyRepository, normalize_section_identifier
 from app.schemas.api import ProductOut
 from app.schemas.policy import PolicySection
@@ -22,6 +23,7 @@ class PolicyVerificationResult:
     adjustments: list[str] = field(default_factory=list)
     invalid_citations_detected: int = 0
     contradiction_detected: bool = False
+    policy_verified: bool = True
     claims_checked: int = 0
     claims_verified: int = 0
     claims_blocked: int = 0
@@ -54,6 +56,7 @@ class PolicyVerifier:
         cited_policy_sections: list[str],
         answer_text: str,
         cited_products_by_id: dict[str, ProductOut],
+        plan: QueryPlan | None = None,
     ) -> PolicyVerificationResult:
         claims: list[ClaimVerificationResult] = []
         adjustments: list[str] = []
@@ -100,6 +103,80 @@ class PolicyVerifier:
                     )
                 )
 
+        # Policy-topic relevance & numeric condition check when QueryPlan identifies policy topic(s)
+        policy_verified = True
+        if action != FinalAction.REFUSE and plan is not None and clean_secs:
+            expected_secs: set[str] = set()
+            for pt in plan.policy_topics:
+                for sid in pt.section_ids:
+                    expected_secs.add(sid)
+                    sec_obj = self._sections.get(sid)
+                    if sec_obj:
+                        expected_secs.update(sec_obj.referenced_sections)
+            for u in plan.unsupported_signals:
+                if u.policy_redirect_section:
+                    expected_secs.add(u.policy_redirect_section)
+            if any(rf.field == "warranty_months" for rf in plan.requested_facts):
+                expected_secs.add("3.1")
+            if plan.comparison and any(
+                "warranty_months" in cf for cf in (plan.comparison.criterion_fields or [])
+            ):
+                expected_secs.add("3.1")
+
+            if expected_secs:
+                topic_aligned_secs: list[str] = []
+                for sid in clean_secs:
+                    checked += 1
+                    if sid in expected_secs:
+                        verified += 1
+                        topic_aligned_secs.append(sid)
+                    else:
+                        blocked += 1
+                        invalid_cnt += 1
+                        policy_verified = False
+                        msg = (
+                            f"PolicyVerifier rejected off-topic section {sid!r}: "
+                            f"expected subset of {sorted(expected_secs)!r}."
+                        )
+                        adjustments.append(msg)
+                        claims.append(
+                            ClaimVerificationResult(
+                                claim_type="policy_relevance",
+                                field=sid,
+                                status=VerificationStatus.CONSTRAINT_VIOLATION,
+                                blocked=True,
+                                detail=msg,
+                            )
+                        )
+                clean_secs = topic_aligned_secs
+
+        # Validate Policy 2.1 shipping threshold condition if prose asserts free vs ₹49 on a rupee order amount
+        ans_low = (answer_text or "").lower()
+        if "2.1" in clean_secs:
+            for amt_m in re.finditer(r"(?:order|worth|cart|at)\s*₹\s*([0-9][0-9,]*)", ans_low):
+                checked += 1
+                amt_v = int(amt_m.group(1).replace(",", ""))
+                tail_ctx = ans_low[amt_m.end() : amt_m.end() + 80]
+                says_free = bool(re.search(r"\b(?:shipping|delivery)\s+(?:is\s+)?free\b|\bfree\s+(?:shipping|delivery)\b", tail_ctx)) and not bool(re.search(r"\bnot\s+free\b", tail_ctx))
+                says_fee = bool(re.search(r"₹\s*49\b|\bdelivery\s+(?:charge|fee)\s+applies\b", tail_ctx))
+                if (amt_v < 499 and says_free) or (amt_v >= 499 and says_fee):
+                    contradiction = True
+                    policy_verified = False
+                    blocked += 1
+                    msg = f"PolicyVerifier blocked contradicted Policy 2.1 condition for ₹{amt_v}."
+                    adjustments.append(msg)
+                    claims.append(
+                        ClaimVerificationResult(
+                            claim_type="policy_condition",
+                            field="2.1",
+                            status=VerificationStatus.CONTRADICTED,
+                            blocked=True,
+                            detail=msg,
+                        )
+                    )
+                else:
+                    verified += 1
+
         # Policy 3.1 check: "no brand warranty" claim is ONLY valid if cited products truly lack warranty_months
         if "3.1" in clean_secs and re.search(r"\bno\s+brand\s+warranty\b", answer_text or "", re.IGNORECASE):
             for pid, prod in cited_products_by_id.items():
@@ -141,6 +218,7 @@ class PolicyVerifier:
             adjustments=adjustments,
             invalid_citations_detected=invalid_cnt,
             contradiction_detected=contradiction,
+            policy_verified=policy_verified and not contradiction,
             claims_checked=checked,
             claims_verified=verified,
             claims_blocked=blocked,

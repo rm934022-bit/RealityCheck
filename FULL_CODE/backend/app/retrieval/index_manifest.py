@@ -30,6 +30,7 @@ class IndexManifest(BaseModel):
     index_name: str
     source_checksum_sha256: str
     corpus_content_sha256: str
+    sqlite_content_sha256: str = ""
     document_builder_version: str
     embedding_model_id: str
     model_revision: str
@@ -65,6 +66,8 @@ class IndexManifest(BaseModel):
         *,
         expected_source_sha256: str,
         expected_doc_version: str,
+        expected_corpus_sha256: str | None = None,
+        expected_sqlite_content_sha256: str | None = None,
         expected_model_id: str | None = None,
         expected_model_revision: str | None = None,
         expected_dimension: int | None = None,
@@ -81,6 +84,17 @@ class IndexManifest(BaseModel):
             raise StaleIndexError(
                 f"Source dataset checksum mismatch for {self.index_name!r}: "
                 f"manifest={self.source_checksum_sha256}, current={expected_source_sha256}."
+            )
+        if expected_corpus_sha256 is not None and self.corpus_content_sha256 != expected_corpus_sha256:
+            raise StaleIndexError(
+                f"Corpus content fingerprint mismatch for {self.index_name!r}: "
+                f"manifest={self.corpus_content_sha256[:12]}, current={expected_corpus_sha256[:12]}."
+            )
+        if expected_sqlite_content_sha256 is not None and self.sqlite_content_sha256 != expected_sqlite_content_sha256:
+            raise StaleIndexError(
+                f"SQLite row content fingerprint mismatch for {self.index_name!r}: "
+                f"manifest={(self.sqlite_content_sha256 or 'legacy-empty')[:12]}, "
+                f"current={expected_sqlite_content_sha256[:12]}."
             )
         if self.document_builder_version != expected_doc_version:
             raise StaleIndexError(

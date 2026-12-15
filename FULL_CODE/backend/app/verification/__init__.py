@@ -1,6 +1,7 @@
 """Verification package exporting Phase 5 FactGate, PriceGuard, PolicyVerifier, and Phase 4 PreliminaryFactSafetyGate."""
 
 from app.verification.citation_validator import CitationValidator
+from app.verification.comparison_verifier import ComparisonVerifier
 from app.verification.contracts import (
     ClaimVerificationResult,
     VerificationDiagnostics,
@@ -16,6 +17,7 @@ from app.verification.price_validator import PriceValidator
 __all__ = [
     "CitationValidator",
     "ClaimVerificationResult",
+    "ComparisonVerifier",
     "FactGate",
     "FactValidator",
     "PolicyVerifier",

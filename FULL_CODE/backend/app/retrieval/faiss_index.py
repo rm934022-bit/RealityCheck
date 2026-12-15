@@ -83,6 +83,7 @@ class FaissVectorIndex:
         documents: list[EmbeddingDocument],
         provider: LocalEmbeddingProvider,
         source_checksum_sha256: str,
+        sqlite_content_sha256: str = "",
         batch_size: int = 128,
     ) -> IndexManifest:
         """Embed documents in batches, construct IndexIDMap2(IndexFlatIP), and persist atomically."""
@@ -137,6 +138,7 @@ class FaissVectorIndex:
             index_name=self._name,
             source_checksum_sha256=source_checksum_sha256,
             corpus_content_sha256=compute_corpus_sha256(documents),
+            sqlite_content_sha256=sqlite_content_sha256,
             document_builder_version=DOCUMENT_BUILDER_VERSION,
             embedding_model_id=model_info.model_id,
             model_revision=model_info.revision,
@@ -169,6 +171,9 @@ class FaissVectorIndex:
         expected_source_sha256: str,
         provider: LocalEmbeddingProvider | None = None,
         expected_vector_count: int | None = None,
+        expected_corpus_sha256: str | None = None,
+        expected_sqlite_content_sha256: str | None = None,
+        expected_item_ids: list[str] | None = None,
     ) -> IndexManifest:
         """Validate manifest and checksums, then load cached FAISS index."""
         manifest = IndexManifest.load(self.manifest_path)
@@ -184,6 +189,8 @@ class FaissVectorIndex:
         manifest.validate_compatibility(
             expected_source_sha256=expected_source_sha256,
             expected_doc_version=DOCUMENT_BUILDER_VERSION,
+            expected_corpus_sha256=expected_corpus_sha256,
+            expected_sqlite_content_sha256=expected_sqlite_content_sha256,
             expected_model_id=model_id,
             expected_model_revision=model_rev,
             expected_dimension=dim,
@@ -194,11 +201,15 @@ class FaissVectorIndex:
         )
 
         if self.is_loaded and self._manifest == manifest:
-            return manifest
+            if expected_item_ids is None or self._int_to_item_id == expected_item_ids:
+                return manifest
+            raise StaleIndexError(f"Loaded item ID mapping mismatch in {self._name!r}.")
 
         loaded_vecs = np.load(str(self.vectors_path))
         mapping_obj = json.loads(self.mapping_path.read_text(encoding="utf-8"))
         item_ids: list[str] = mapping_obj["int_to_item_id"]
+        if expected_item_ids is not None and item_ids != expected_item_ids:
+            raise StaleIndexError(f"Mapping item IDs mismatch with live SQLite rows in {self._name!r}.")
 
         if _USE_ISOLATED_FAISS_PROCESS:
             ntotal, d = get_faiss_subprocess_client().load_index(

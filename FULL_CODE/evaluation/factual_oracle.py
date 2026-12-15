@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import sqlite3
 from dataclasses import dataclass, field
@@ -16,6 +17,16 @@ from app.verification.price_validator import (
 
 _SKU_RE = re.compile(r"\b(SKU-[A-Z0-9]{4,16})\b")
 _COMP_DIFF_RE = re.compile(r"\(numeric\s+difference:\s*([0-9][0-9,]*(?:\.[0-9]+)?)\)", re.IGNORECASE)
+_ORACLE_DIR_RULES: tuple[tuple[re.Pattern[str], tuple[str, ...], str], ...] = (
+    (re.compile(r"\b(?:is\s+)?(?:cheaper|costs?\s+less)\s+than\b", re.IGNORECASE), ("price_inr",), "lt"),
+    (re.compile(r"\b(?:is\s+)?(?:more\s+expensive|costlier|pricier|costs?\s+more)\s+than\b", re.IGNORECASE), ("price_inr",), "gt"),
+    (re.compile(r"\b(?:is\s+)?(?:lighter|weighs?\s+less)\s+than\b", re.IGNORECASE), ("weight_g", "weight_kg"), "lt"),
+    (re.compile(r"\b(?:is\s+)?(?:heavier|weighs?\s+more)\s+than\b", re.IGNORECASE), ("weight_g", "weight_kg"), "gt"),
+    (re.compile(r"\b(?:has\s+)?(?:a\s+)?(?:higher\s+rating|better\s+rated)\s+than\b", re.IGNORECASE), ("rating",), "gt"),
+    (re.compile(r"\b(?:has\s+)?(?:a\s+)?lower\s+rating\s+than\b", re.IGNORECASE), ("rating",), "lt"),
+    (re.compile(r"\b(?:has\s+)?(?:larger|bigger|higher|greater)\s+capacity\s+than\b", re.IGNORECASE), ("capacity_ml", "volume_ml", "capacity_l", "capacity_mah"), "gt"),
+    (re.compile(r"\b(?:has\s+)?(?:smaller|lower|less)\s+capacity\s+than\b", re.IGNORECASE), ("capacity_ml", "volume_ml", "capacity_l", "capacity_mah"), "lt"),
+)
 
 
 @dataclass
@@ -158,7 +169,7 @@ class IndependentFactualOracle:
                 hallucinated_prices += 1
                 errors.append(f"Ungrounded free-text currency amount: ₹{amt}")
 
-        # 7. Check comparison arithmetic if present
+        # 7. Check comparison arithmetic & directional claims directly against SQLite values
         comp_m = _COMP_DIFF_RE.search(text)
         if comp_m and len(cited_pids) >= 2:
             p_a = self.products.get(cited_pids[0])
@@ -168,6 +179,50 @@ class IndependentFactualOracle:
                 got_diff = int(round(float(comp_m.group(1).replace(",", ""))))
                 if got_diff != exp_diff:
                     errors.append(f"Comparison difference {got_diff} != {exp_diff}")
+
+        if action == "answer" and len(cited_pids) >= 2:
+            for clause in re.split(r"[\n;]+|(?<=\.)\s+", text):
+                for rx, keys, exp_op in _ORACLE_DIR_RULES:
+                    m = rx.search(clause)
+                    if not m:
+                        continue
+                    l_skus = _SKU_RE.findall(clause[: m.start()])
+                    r_skus = _SKU_RE.findall(clause[m.end() :])
+                    if not l_skus or not r_skus:
+                        continue
+                    s_id, o_id = l_skus[-1], r_skus[0]
+                    if s_id == o_id or s_id not in self.products or o_id not in self.products:
+                        continue
+                    va, ua = self._num_attr(self.products[s_id], keys)
+                    vb, ub = self._num_attr(self.products[o_id], keys)
+                    if va is None or vb is None or ua != ub:
+                        errors.append(f"Unsupported comparison direction on {keys}: {s_id}={va} vs {o_id}={vb}")
+                    elif math.isclose(va, vb, abs_tol=1e-9):
+                        errors.append(f"Comparison direction contradicted tie: {s_id}={va} == {o_id}={vb}")
+                    elif (exp_op == "lt" and not (va < vb)) or (exp_op == "gt" and not (va > vb)):
+                        errors.append(f"Wrong comparison direction ({exp_op}): {s_id}={va} vs {o_id}={vb}")
+
+        # 7.5 Independent prose attribute & Policy 2.1 rule audit
+        if action == "answer" and cited_pids:
+            prose_clean = text
+            for pid in cited_pids:
+                if pid in self.products and self.products[pid].get("title"):
+                    prose_clean = prose_clean.replace(str(self.products[pid]["title"]), " ")
+            prose_low = prose_clean.lower()
+            for wm in re.finditer(r"\bwaterproof\b", prose_low):
+                prefix = prose_low[max(0, wm.start() - 32) : wm.start()].strip()
+                if not re.search(r"\b(?:not|no|never|without|neither|nor|rather\s+than|than|does\s+not|doesn't|lacks?)\s*$", prefix):
+                    errors.append("Unsupported affirmative 'waterproof' claim in prose")
+                    break
+        if action == "answer" and "2.1" in cited_secs:
+            ans_low = text.lower()
+            for amt_m in re.finditer(r"(?:order|worth|cart|at)\s*₹\s*([0-9][0-9,]*)", ans_low):
+                amt_v = int(amt_m.group(1).replace(",", ""))
+                tail = ans_low[amt_m.end() : amt_m.end() + 80]
+                says_free = bool(re.search(r"\b(?:shipping|delivery)\s+(?:is\s+)?free\b|\bfree\s+(?:shipping|delivery)\b", tail)) and not bool(re.search(r"\bnot\s+free\b", tail))
+                says_fee = bool(re.search(r"₹\s*49\b|\bdelivery\s+(?:charge|fee)\s+applies\b", tail))
+                if (amt_v < 499 and says_free) or (amt_v >= 499 and says_fee):
+                    errors.append(f"Policy 2.1 condition contradiction for ₹{amt_v}")
 
         # 8. Expected-case assertions (when provided)
         if expected:
@@ -182,6 +237,22 @@ class IndependentFactualOracle:
             exp_secs = expected.get("policy_sections_any") or []
             if exp_secs and not any(sec in cited_secs for sec in exp_secs):
                 errors.append(f"Cited policy sections {cited_secs} missing any of {exp_secs}")
+
+            for fsec in expected.get("forbidden_sections") or []:
+                if fsec in cited_secs:
+                    errors.append(f"Forbidden/off-topic policy section cited: {fsec}")
+
+            exp_winner = expected.get("required_winner_id")
+            if exp_winner and exp_winner not in text:
+                errors.append(f"Required winner SKU {exp_winner} missing from comparison answer")
+
+            sub_any = expected.get("sub_category_any") or []
+            if sub_any and action == "answer":
+                for pid in cited_pids:
+                    prod = self.products.get(pid)
+                    if prod and prod["sub_category"] not in sub_any:
+                        constraint_viols += 1
+                        errors.append(f"Off-category citation {pid}: {prod['sub_category']} not in {sub_any}")
 
             for ef in expected.get("stated_facts") or []:
                 if ef["field"] == "price_inr":
@@ -233,3 +304,22 @@ class IndependentFactualOracle:
             invalid_policy_citations=invalid_psecs,
             constraint_violations=constraint_viols,
         )
+
+    @staticmethod
+    def _num_attr(prod: dict[str, Any], keys: tuple[str, ...]) -> tuple[float | None, str | None]:
+        attrs = prod.get("attributes") or {}
+        for k in keys:
+            val = prod.get(k) if k in prod else attrs.get(k)
+            if isinstance(val, bool) or not isinstance(val, (int, float)):
+                continue
+            fv = float(val)
+            if k == "weight_kg":
+                return fv * 1000.0, "g"
+            if k == "weight_g":
+                return fv, "g"
+            if k == "capacity_l":
+                return fv * 1000.0, "ml"
+            if k in ("capacity_ml", "volume_ml"):
+                return fv, "ml"
+            return fv, k
+        return None, None

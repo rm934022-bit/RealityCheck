@@ -80,15 +80,25 @@ export default function SystemStatusPage() {
           <p>Phase: {decQ.data?.phase ?? "—"}</p>
           <p>FactGate version: {verQ.data?.factgate_version ?? "—"}</p>
           <p>PriceGuard / PolicyVerifier / Constraints: {verQ.data ? "Active" : "—"}</p>
-          <p>Warmed up: {String(decQ.data?.warmed_up ?? false)} (Stored sessions: {decQ.data?.stored_conversations_count ?? 0})</p>
+          <p>
+            Warmed up:{" "}
+            {decQ.isError || !decQ.data
+              ? "Unavailable"
+              : `${String(decQ.data.warmed_up)} (Stored sessions: ${decQ.data.stored_conversations_count})`}
+          </p>
         </div>
 
         <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-2 text-xs">
           <h2 className="font-display text-sm font-semibold">Optional Local LLM & EvalLab</h2>
           <p>Recommended model: {llmQ.data?.model_info.model_id ?? "—"} ({llmQ.data?.model_info.licence ?? "—"})</p>
-          <p>Available / Active: {String(llmQ.data?.model_info.available ?? false)} / {String(llmQ.data?.active ?? false)}</p>
-          <p className="text-[var(--text-secondary)]">{llmQ.data?.notes ?? ""}</p>
-          <p>Evaluation reports available: {evalQ.data ? "Yes" : "No"}</p>
+          <p>
+            Available / Active:{" "}
+            {llmQ.isError || !llmQ.data
+              ? "Unavailable"
+              : `${String(llmQ.data.model_info.available)} / ${String(llmQ.data.active)}`}
+          </p>
+          <p className="text-[var(--text-secondary)]">{llmQ.data?.notes ?? (llmQ.isError ? "LLM status endpoint unavailable." : "")}</p>
+          <p>Evaluation reports available: {evalQ.isError ? "Unavailable" : evalQ.data ? "Yes" : "—"}</p>
         </div>
       </div>
     </div>

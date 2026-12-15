@@ -383,6 +383,7 @@ export default function AssistantPage() {
                           {actionLabel(m.response.action)}
                         </span>
                         <FactGateBadge
+                          verification={m.diagnostics?.verification ?? m.verification ?? null}
                           status={m.diagnostics?.verification.release_status ?? m.verification?.release_status ?? "UNAVAILABLE"}
                           compact
                         />

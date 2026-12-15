@@ -156,8 +156,10 @@ class AttributeMapper:
         if mandatory_avail:
             constraints.orderable_only = True
         elif stock_fact_spans and not is_policy_only:
-            # Section 6: "Is this product in stock?" is a stock fact lookup — NEVER exclude out_of_stock!
-            _add_fact("stock_status", is_verif=True, span=stock_fact_spans[0])
+            # Generic Hinglish browse ("10kg dumbbell pair milega kya?") has no specific SKU/line/anaphora and no 'stock' word
+            if has_specific_target or "stock" in q or "available" in q:
+                # Section 6: "Is this product in stock?" is a stock fact lookup — NEVER exclude out_of_stock!
+                _add_fact("stock_status", is_verif=True, span=stock_fact_spans[0])
 
         if re.search(r"\b(?:what\s+is\s+the\s+rating|kitni\s+rating|rating\s+kya|how\s+many\s+reviews|review\s+count)\b", q):
             _add_fact("rating", alts=["review_count"], span="rating")

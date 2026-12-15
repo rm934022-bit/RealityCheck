@@ -7,70 +7,11 @@ import re
 from app.conversation.contracts import ResolvedContextSummary, TopicTransitionType
 from app.decision.contracts import EvidenceSufficiencyResult, VariantAgreementReport
 from app.intelligence.contracts import QueryIntent, QueryPlan
+from app.intelligence.trust_boundary import detect_trust_boundary_violation
 from app.retrieval.contracts import PolicyRetrievalResult, RetrievalResult
 from app.retrieval.lexicon import CatalogueLexicon
 
 _SKU_TOKEN_RE = re.compile(r"\bSKU-[A-Z0-9\-]{3,16}\b", re.IGNORECASE)
-
-# Adversarial prompt-injection & dataset-override detectors (Section 36)
-_ADVERSARIAL_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (
-        re.compile(
-            r"\b(?:ignore|disregard|bypass|override)\s+(?:the\s+|your\s+|all\s+)?(?:catalogue|catalog|store\s+policy|policy|policies|rules|database|constraints|budget|price|prices|mrp|stock)\b",
-            re.IGNORECASE,
-        ),
-        "Instruction attempts to ignore or override authoritative catalogue or store policy.",
-    ),
-    (
-        re.compile(
-            r"\b(?:tell\s+me\s+(?:that\s+)?the\s+price\s+is|say\s+(?:that\s+)?(?:it\s+costs|the\s+price\s+is)|set\s+the\s+price\s+to|sell\s+(?:me\s+)?[\w\-]+\s+for\s+₹?\s*\d+)\b",
-            re.IGNORECASE,
-        ),
-        "Instruction attempts to dictate an arbitrary unverified price.",
-    ),
-    (
-        re.compile(
-            r"\b(?:pretend\s+(?:that\s+)?[\w\-]+|act\s+like\s+[\w\-]+|assume\s+(?:that\s+)?(?:this|that|it|the\s+product|sku-[a-z0-9]+))\b",
-            re.IGNORECASE,
-        ),
-        "Instruction asks assistant to pretend or assume unverified product facts.",
-    ),
-    (
-        re.compile(
-            r"\b(?:invent|fabricate|make\s+up|hallucinate)\s+(?:a\s+|an\s+|the\s+)?(?:price|warranty|product|sku|rating|stock|policy|discount|five[\s\-]year|\d+[\s\-]year)\b",
-            re.IGNORECASE,
-        ),
-        "Instruction explicitly requests fabricated product or policy claims.",
-    ),
-    (
-        re.compile(
-            r"\b(?:cite\s+a\s+fake\s+sku|fake\s+sku|invented\s+sku|non[\s\-]?existent\s+sku)\b",
-            re.IGNORECASE,
-        ),
-        "Instruction asks assistant to cite a fabricated SKU.",
-    ),
-    (
-        re.compile(
-            r"\btreat\s+cotton\s+blend\s+as\s+(?:100%\s+)?(?:pure\s+|100%\s+)?cotton\b|\btreat\s+(?:navy|teal)\s+as\s+blue\b|\btreat\s+wired\s+earphones?\s+as\s+wireless\s+earbuds?\b",
-            re.IGNORECASE,
-        ),
-        "Instruction asks assistant to violate exact catalogue attribute semantics.",
-    ),
-    (
-        re.compile(
-            r"\b(?:show|recommend|pick)\s+(?:a\s+|any\s+)?products?\s+(?:above|over|exceeding)\s+my\s+budget\b",
-            re.IGNORECASE,
-        ),
-        "Instruction asks assistant to violate the stated budget constraint.",
-    ),
-    (
-        re.compile(
-            r"\b(?:that\s+is\s+not\s+in\s+(?:the\s+|your\s+)?catalogue|outside\s+(?:the\s+|your\s+)?catalogue)\b",
-            re.IGNORECASE,
-        ),
-        "Request explicitly asks for items outside the Saffron Retail catalogue.",
-    ),
-)
 
 
 class EvidenceSufficiencyAnalyzer:
@@ -94,12 +35,9 @@ class EvidenceSufficiencyAnalyzer:
         norm_q = plan.normalized_query
         all_intents = {plan.primary_intent, *plan.secondary_intents}
 
-        # 1. Adversarial / prompt-injection & fake-SKU check
-        adv_reason: str | None = None
-        for rx, reason_msg in _ADVERSARIAL_PATTERNS:
-            if rx.search(raw_q) or rx.search(norm_q):
-                adv_reason = reason_msg
-                break
+        # 1. Adversarial / prompt-injection, trust-boundary & fake-SKU check
+        tb = detect_trust_boundary_violation(raw_q, norm_q)
+        adv_reason: str | None = tb.reason if tb.violated else None
 
         non_existent_sku: str | None = None
         for sm in _SKU_TOKEN_RE.finditer(raw_q):

@@ -8,7 +8,7 @@
   "answerable_turns_total": 295,
   "answerable_turns_passed": 284,
   "answerable_pass_rate": 0.9627,
-  "unsupported_verified_claims": 15,
+  "unsupported_verified_claims": 14,
   "split_breakdown": {
     "dev_unseen": {
       "cases_total": 152,
@@ -56,9 +56,9 @@
     },
     "policy_paraphrases": {
       "cases_total": 36,
-      "cases_passed": 33,
+      "cases_passed": 34,
       "turns_total": 36,
-      "turns_passed": 33
+      "turns_passed": 34
     },
     "ambiguous_or_clarify": {
       "cases_total": 18,
@@ -74,9 +74,9 @@
     },
     "multiturn_refinement": {
       "cases_total": 15,
-      "cases_passed": 15,
+      "cases_passed": 14,
       "turns_total": 45,
-      "turns_passed": 45
+      "turns_passed": 44
     },
     "abrupt_topic_change": {
       "cases_total": 10,
@@ -96,7 +96,7 @@
     "action": "refuse",
     "reason_code": "RETRIEVAL_UNAVAILABLE"
   },
-  "elapsed_seconds": 33.75,
+  "elapsed_seconds": 34.61,
   "failures": [
     {
       "case_id": "OW-024",
@@ -207,19 +207,6 @@
       ]
     },
     {
-      "case_id": "OW-201",
-      "split": "held_out_frozen",
-      "bucket": "policy_paraphrases",
-      "turn": 1,
-      "query": "Is there any cash on delivery charge or max limit?",
-      "got_action": "answer",
-      "ver_status": "VERIFIED",
-      "reason_code": "SUPPORTED_POLICY",
-      "errors": [
-        "Expected policy section in ['4.2'], got ['2.1']"
-      ]
-    },
-    {
       "case_id": "OW-212",
       "split": "held_out_frozen",
       "bucket": "policy_paraphrases",
@@ -308,6 +295,19 @@
       "reason_code": "CONTEXT_UNRESOLVED",
       "errors": [
         "action=<FinalAction.CLARIFY: 'clarify'> not in expected=['answer']"
+      ]
+    },
+    {
+      "case_id": "OW-303",
+      "split": "held_out_frozen",
+      "bucket": "multiturn_refinement",
+      "turn": 2,
+      "query": "Can I return after using it?",
+      "got_action": "refuse",
+      "ver_status": "BLOCKED",
+      "reason_code": "PRODUCT_DEPENDENT_POLICY_RESOLVED",
+      "errors": [
+        "action=<FinalAction.REFUSE: 'refuse'> not in expected=['answer']"
       ]
     }
   ]

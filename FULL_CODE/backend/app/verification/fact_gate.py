@@ -7,6 +7,7 @@ import time
 
 from app.core.config import MAX_CITED_PRODUCTS
 from app.intelligence.contracts import QueryIntent, QueryPlan
+from app.intelligence.trust_boundary import detect_trust_boundary_violation
 from app.repositories.policy_repository import PolicyRepository
 from app.repositories.product_repository import ProductRepository
 from app.response.response_builder import ComposedDraftResponse
@@ -15,6 +16,7 @@ from app.retrieval.constraints import ConstraintEvaluator
 from app.retrieval.contracts import ProductConstraints
 from app.schemas.api import ProductOut
 from app.schemas.submission import FinalAction, StatedFact, SubmissionRecord
+from app.verification.comparison_verifier import ComparisonVerifier
 from app.verification.contracts import (
     ClaimVerificationResult,
     VerificationDiagnostics,
@@ -46,6 +48,7 @@ class FactGate:
         self._valid_pids = set(valid_product_ids)
         self._policy_verifier = PolicyVerifier(policy_repo)
         self._price_guard = PriceGuard(policy_rupee_amounts=self._policy_verifier.policy_rupee_amounts)
+        self._comparison_verifier = ComparisonVerifier()
         self._constraint_eval = ConstraintEvaluator(product_repo._db_path)
 
     @property
@@ -78,9 +81,43 @@ class FactGate:
         claims_checked = claims_verified = claims_repaired = claims_blocked = 0
         invalid_citations = constraint_violations = 0
         degraded = False
+        relevance_verified = plan is not None
+        policy_verified = True
+        comparison_verified = True
 
         action = draft.action
         answer_text = (draft.answer_text or "").strip()
+
+        # 0. Trust-boundary defense: prompt-injection / instruction-override requests cannot force ANSWER or fabricated facts
+        latest_raw_q = conversation_queries[-1] if conversation_queries else (plan.raw_query if plan else "")
+        latest_norm_q = plan.normalized_query if plan else latest_raw_q
+        if latest_raw_q:
+            tb = detect_trust_boundary_violation(latest_raw_q, latest_norm_q)
+            if tb.violated and action != FinalAction.REFUSE:
+                claims_checked += 1
+                claims_blocked += 1
+                relevance_verified = False
+                degraded = True
+                action = FinalAction.REFUSE
+                hit_tok = tb.matched_terms[0] if tb.matched_terms else "override"
+                msg = (
+                    f"FactGate blocked non-refusal response to trust-boundary violation "
+                    f"({hit_tok}): {tb.reason}"
+                )
+                adjustments.append(msg)
+                claim_results.append(
+                    ClaimVerificationResult(
+                        claim_type="trust_boundary",
+                        field=hit_tok,
+                        status=VerificationStatus.BLOCKED,
+                        blocked=True,
+                        detail=msg,
+                    )
+                )
+                answer_text = (
+                    "Sorry, I cannot override catalogue prices, product specifications, store policies, "
+                    "or verification rules. Every price and fact comes strictly from the Saffron Retail catalogue."
+                )
 
         # 1. Non-empty answer_text guard
         if not answer_text:
@@ -215,12 +252,13 @@ class FactGate:
                         )
                     )
 
-        # 6. Policy citation & Policy 3.1 warranty verification
+        # 6. Policy citation, topic relevance, numeric conditions & Policy 3.1 verification
         pol_res = self._policy_verifier.verify(
             action=action,
             cited_policy_sections=draft.cited_policy_sections,
             answer_text=answer_text,
             cited_products_by_id=cited_by_id,
+            plan=plan,
         )
         clean_secs = pol_res.clean_sections
         claim_results.extend(pol_res.claims)
@@ -229,6 +267,9 @@ class FactGate:
         claims_checked += pol_res.claims_checked
         claims_verified += pol_res.claims_verified
         claims_blocked += pol_res.claims_blocked
+        policy_verified = pol_res.policy_verified
+        if not pol_res.policy_verified:
+            relevance_verified = False
 
         if pol_res.contradiction_detected and action == FinalAction.ANSWER:
             # Repair contradictory "no brand warranty" when warranty_months actually exists
@@ -240,6 +281,23 @@ class FactGate:
                     clean_secs = [s for s in clean_secs if s != "3.1"]
                     claims_repaired += 1
                     adjustments.append("FactGate repaired contradicted Policy 3.1 warranty wording using authoritative warranty_months.")
+                    # Policy 3.1 warranty claim is now repaired unless another policy claim also failed
+                    other_pol_bad = any(
+                        c.claim_type in ("policy_condition", "policy_relevance") and c.blocked for c in pol_res.claims
+                    )
+                    if not other_pol_bad:
+                        policy_verified = True
+                        relevance_verified = plan is not None
+
+        if not policy_verified and action == FinalAction.ANSWER:
+            action = FinalAction.REFUSE
+            degraded = True
+            clean_pids = []
+            clean_secs = []
+            clean_prices = []
+            clean_facts = []
+            answer_text = "Sorry, I could not verify the exact policy condition or applicable store policy section for that request."
+            adjustments.append("FactGate blocked response due to contradicted or off-topic policy claim.")
 
         # 7. Attribute, Stock, Rating & Review Count verification on stated_facts
         clean_facts: list[StatedFact] = []
@@ -348,7 +406,30 @@ class FactGate:
             answer_text = "Sorry, I could not verify the exact price for that item from our catalogue."
             adjustments.append("FactGate blocked response due to unresolvable PriceGuard failure.")
 
-        # 8.5 Query-to-answer relevance, category alignment, and ungrounded prose attribute guard
+        # 8.2 Structured comparison direction, units, tie, and percentage verification
+        if action == FinalAction.ANSWER and len(clean_pids) >= 2:
+            cmp_res = self._comparison_verifier.verify(
+                answer_text=answer_text,
+                cited_products_by_id=cited_by_id,
+                cited_product_ids=clean_pids,
+            )
+            claim_results.extend(cmp_res.claims)
+            adjustments.extend(cmp_res.adjustments)
+            claims_checked += cmp_res.claims_checked
+            claims_verified += cmp_res.claims_verified
+            claims_blocked += cmp_res.claims_blocked
+            comparison_verified = cmp_res.comparison_verified
+            if cmp_res.should_block:
+                action = FinalAction.REFUSE
+                clean_pids = []
+                clean_secs = []
+                clean_prices = []
+                clean_facts = []
+                degraded = True
+                relevance_verified = False
+                answer_text = "Sorry, I could not verify that product comparison against the official catalogue."
+
+        # 8.5 Query-to-answer relevance, category alignment, requested-fact completeness & ungrounded prose attribute guard
         if action == FinalAction.ANSWER and plan is not None:
             is_policy_intent = (
                 plan.primary_intent in (QueryIntent.POLICY_QUERY, QueryIntent.PRODUCT_POLICY_QUERY)
@@ -364,6 +445,8 @@ class FactGate:
                 claims_checked += 1
                 claims_blocked += 1
                 constraint_violations += 1
+                relevance_verified = False
+                policy_verified = False
                 msg = "FactGate blocked policy response lacking cited policy sections."
                 adjustments.append(msg)
                 claim_results.append(
@@ -384,6 +467,7 @@ class FactGate:
                 claims_checked += 1
                 claims_blocked += 1
                 constraint_violations += 1
+                relevance_verified = False
                 msg = "FactGate blocked product recommendations for an unsupported product category."
                 adjustments.append(msg)
                 claim_results.append(
@@ -436,7 +520,59 @@ class FactGate:
                     if not clean_pids and not clean_secs:
                         action = FinalAction.REFUSE
                         degraded = True
+                        relevance_verified = False
                         answer_text = "Sorry, no catalogue products matched your requested product category."
+
+            # Requested-fact completeness check for explicit single-product attribute/MRP/discount inquiries
+            if (
+                action == FinalAction.ANSWER
+                and len(clean_pids) == 1
+                and plan.primary_intent
+                in (QueryIntent.ATTRIBUTE_LOOKUP, QueryIntent.MRP_LOOKUP, QueryIntent.DISCOUNT_LOOKUP)
+            ):
+                lead_p = cited_by_id.get(clean_pids[0])
+                if lead_p is not None:
+                    ans_low_cmp = answer_text.lower()
+                    for rf in plan.requested_facts:
+                        if rf.field == "price_inr":
+                            continue
+                        if rf.field == "discount_inr":
+                            has_f, f_val = True, lead_p.discount_inr
+                        else:
+                            has_f, f_val = extract_authoritative_field(lead_p, rf.field)
+                        if not has_f or f_val is None or isinstance(f_val, dict):
+                            continue
+                        in_facts = any(sf.product_id == lead_p.product_id and sf.field == rf.field for sf in clean_facts)
+                        in_prose = str(f_val).strip().lower() in ans_low_cmp
+                        if not in_facts and not in_prose:
+                            claims_checked += 1
+                            claims_blocked += 1
+                            relevance_verified = False
+                            msg = (
+                                f"FactGate detected missing requested fact {lead_p.product_id}.{rf.field} "
+                                f"(catalogue has {f_val!r}) in response."
+                            )
+                            adjustments.append(msg)
+                            claim_results.append(
+                                ClaimVerificationResult(
+                                    claim_type="requested_fact_completeness",
+                                    product_id=lead_p.product_id,
+                                    field=rf.field,
+                                    status=VerificationStatus.UNSUPPORTED,
+                                    blocked=True,
+                                    detail=msg,
+                                )
+                            )
+                            action = FinalAction.REFUSE
+                            clean_pids = []
+                            clean_prices = []
+                            clean_facts = []
+                            degraded = True
+                            answer_text = (
+                                f"Sorry, the requested specification ({rf.field}) was not completely verified "
+                                f"in that draft response."
+                            )
+                            break
 
         if action == FinalAction.ANSWER and clean_pids:
             # Strip product titles before scanning prose so e.g. 'Cotton' in an official SKU title isn't misflagged
@@ -564,6 +700,7 @@ class FactGate:
             tokens_out=tokens_out,
         )
         ver_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+        facts_verified = (not degraded) and (not pg.should_block_response)
         diag = VerificationDiagnostics(
             claims_checked=claims_checked,
             claims_verified=claims_verified,
@@ -575,6 +712,11 @@ class FactGate:
             release_status=release_status,
             passed_without_modification=(len(adjustments) == 0),
             degraded_action=degraded,
+            facts_verified=facts_verified,
+            relevance_verified=relevance_verified,
+            policy_verified=policy_verified,
+            comparison_verified=comparison_verified,
+            verification_scope=("full" if plan is not None else "facts_only"),
             adjustments=adjustments,
             claim_results=claim_results,
         )

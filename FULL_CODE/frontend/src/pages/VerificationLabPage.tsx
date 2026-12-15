@@ -12,6 +12,8 @@ type ScenarioKey =
   | "wrong_stock"
   | "unsupported_attr"
   | "invalid_policy"
+  | "off_topic_policy"
+  | "wrong_comparison"
   | "budget_violation"
   | "mrp_as_price"
   | "wrong_discount";
@@ -21,7 +23,9 @@ const SCENARIO_LABELS: Record<ScenarioKey, string> = {
   fake_sku: "Fake product ID",
   wrong_stock: "Wrong stock status",
   unsupported_attr: "Unsupported attribute",
-  invalid_policy: "Incorrect policy citation",
+  invalid_policy: "Non-existent policy citation (99.9)",
+  off_topic_policy: "Off-topic policy citation (1.1 on shipping)",
+  wrong_comparison: "Contradicted comparison direction",
   budget_violation: "Budget violation",
   mrp_as_price: "MRP presented as selling price",
   wrong_discount: "Incorrect discount arithmetic",
@@ -90,6 +94,24 @@ export default function VerificationLabPage() {
         citedPids = [];
         citedSecs = ["99.9"];
         statedPrices = [];
+        convQueries = ["What is the return window?"];
+        break;
+      case "off_topic_policy":
+        answerText = "Returns take 7 days per Policy 1.1.";
+        citedPids = [];
+        citedSecs = ["1.1"];
+        statedPrices = [];
+        convQueries = ["Is shipping free for ₹499?"];
+        break;
+      case "wrong_comparison":
+        answerText = "SKU-PUNR8JFD is cheaper than SKU-JRA5EIMA.";
+        citedPids = ["SKU-PUNR8JFD", "SKU-JRA5EIMA"];
+        citedSecs = [];
+        statedPrices = [
+          { product_id: "SKU-PUNR8JFD", price_inr: 679 },
+          { product_id: "SKU-JRA5EIMA", price_inr: 549 },
+        ];
+        convQueries = ["Which is cheaper, SKU-PUNR8JFD or SKU-JRA5EIMA?"];
         break;
       case "budget_violation": {
         const strictBudget = Math.max(10, p.price_inr - 100);
@@ -221,7 +243,7 @@ export default function VerificationLabPage() {
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
               <h2 className="font-display text-base font-semibold">2. FactGate Verification Outcome</h2>
-              {result && <FactGateBadge status={result.diagnostics.release_status} />}
+              {result && <FactGateBadge verification={result.diagnostics} status={result.diagnostics.release_status} />}
             </div>
 
             {!result ? (

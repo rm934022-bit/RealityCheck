@@ -79,11 +79,11 @@ export default function EvaluationPage() {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-6">
         <div>
           <p className="font-mono-code text-xs uppercase tracking-wider text-[var(--accent)]">
-            EvalLab · Run {summary.run_id} · Commit {summary.git_commit}
+            EvalLab · Stored Benchmark Artifact · Run {summary.run_id} · Commit {summary.git_commit}
           </p>
           <h1 className="mt-1 font-display text-3xl font-bold">Evaluation & Robustness Dashboard</h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Official development benchmark (`n=40`) is strictly separated from developer-authored synthetic suites. Hidden test scores are never accessed.
+            Stored historical benchmark artifact (Timestamp: {summary.timestamp_utc ?? "recorded"}). Official development benchmark (`n=40`) is strictly separated from synthetic and frozen held-out suites; hidden test answers are never accessed.
           </p>
         </div>
       </div>

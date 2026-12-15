@@ -140,7 +140,7 @@ EXPRESSION_GROUPS: dict[str, ExpressionPatternGroup] = {
         description="Requests discount amount or percentage (discount_inr)",
         patterns=_c(
             r"\b(?:kitna\s+discount|kya\s+discount|discount\s+kitna|kitni\s+chhoot|kitna\s+off|how\s+much\s+(?:discount|off))\b",
-            r"(?<!highest\s)(?<!biggest\s)(?<!zyada\s)\bdiscount\b(?!\s+items?)",
+            r"(?<!highest\s)(?<!biggest\s)(?<!zyada\s)\bdiscount\b(?!\s+(?:items?|codes?|vouchers?|coupons?))",
         ),
     ),
     "stock_fact_inquiry": ExpressionPatternGroup(
@@ -148,7 +148,8 @@ EXPRESSION_GROUPS: dict[str, ExpressionPatternGroup] = {
         description="Factual stock check on a product (does NOT exclude out_of_stock products)",
         patterns=_c(
             r"\b(?:stock\s+m(?:e|ein)\s+hai|in\s+stock\s*\?|is\s+[\w\s\-'’]+\s+(?:in\s+stock|available)|check\s+(?:if\s+)?[\w\s\-'’]+\s+(?:is\s+)?(?:in\s+stock|available)|available\s+hai(?:\s+kya)?)\b",
-            r"\b(?:check\s+stock|stock\s+status|availability\s+of|out\s+of\s+stock\s+hai|milega\s+kya|can\s+i\s+order|orderable|stock\s*\??$)\b",
+            r"\b(?:check\s+stock|stock\s+status|availability\s+of|out\s+of\s+stock\s+hai|can\s+(?:i|we)\s+(?:order|buy|purchase)|orderable|stock\s*\??$)\b",
+            r"(?:stock|available|\bSKU-[A-Z0-9]{4,}\b).*?\bmilega\s+kya\b",
         ),
     ),
     "mandatory_availability_filter": ExpressionPatternGroup(
@@ -168,13 +169,14 @@ EXPRESSION_GROUPS: dict[str, ExpressionPatternGroup] = {
             r"^\s*(?:show|list|find|display)\b",
             r"\b(?:dikhao|dikha\s+do|dikhana|show\s+me|show\s+all|list\s+all|find\s+me|options\s+for|some\s+options)\b",
             r"\b(?:chahiye|need\s+(?:a|an|some)|looking\s+for|want\s+to\s+buy|search\s+for|got\s+any|do\s+you\s+(?:have|sell|carry))\b",
+            r"(?<!stock\s)\b(?:milega|milegi|milte)\s+kya\b",
         ),
     ),
     "recommendation_cue": ExpressionPatternGroup(
         name="recommendation_cue",
         description="Requests suggestions or recommendations",
         patterns=_c(
-            r"\b(?:recommend|suggest|suggestion|best\s+option\s+for|good\s+for|kaunsa\s+lena\s+chahiye|suggest\s+karo)\b",
+            r"\b(?:recommend|suggest|suggestion|best\s+option\s+for|good\s+for|kauns[ai]\s+(?:lena\s+chahiye|behtar|bhetar)|suggest\s+karo)\b",
         ),
     ),
     "mandatory_marker": ExpressionPatternGroup(
@@ -198,8 +200,9 @@ EXPRESSION_GROUPS: dict[str, ExpressionPatternGroup] = {
         patterns=_c(
             r"\b(?:compare|comparison|versus|vs\.?|difference\s+between|diff\s+between|farak\s+kya|kya\s+farak|antar\s+kya)\b",
             r"\b(?:which\s+(?:one\s+)?is\s+(?:cheaper|costlier|more\s+expensive|better|lighter|heavier|bigger|smaller|higher\s+rated))\b",
+            r"\b(?:which\s+(?:[\w\-]+\s+){0,3}(?:weighs?\s+(?:less|more)|costs?\s+(?:less|more)|is\s+(?:cheaper|lighter|heavier|better)))\b",
             r"\b(?:which\s+(?:one\s+)?has\s+(?:more|less|longer|shorter|higher|lower|bigger|smaller|better))\b",
-            r"\b(?:kaunsa\s+(?:sasta|mehenga|mehnga|better|accha|acha|bada|chota|halka|bhari|bhaari))\b",
+            r"\b(?:kauns[ai]\s+(?:sasta|mehenga|mehnga|better|behtar|bhetar|accha|acha|bada|chota|halka|bhari|bhaari))\b",
             r"\b(?:in\s+dono\s+m(?:e|ein)|between\s+the\s+two)\b",
         ),
     ),
@@ -232,6 +235,7 @@ EXPRESSION_GROUPS: dict[str, ExpressionPatternGroup] = {
             r"\b(?:the\s+cheaper\s+one|the\s+costlier\s+one|same\s+brand|same\s+model|same\s+colour)\b",
             r"\b(?:aur\s+sast[aei]|thoda\s+sast[aei]|budget\s+badha|budget\s+increase|iska|uska|iske|uske|inme|isme|dono|wahi|wohi)\b",
             r"\b(?:its\s+(?:price|mrp|discount|warranty|material|colour|color|size|sizes|stock|weight|capacity|rating|wattage|power))\b",
+            r"\b(?:(?:buy|purchase|order|return|exchange|cancel)\s+(?:this|that|it)|(?:this|that)\s+right\s+now)\b",
             r"\b(?:only\s+\w+\s+now|instead\s+of|ab\s+sirf)\b",
         ),
     ),

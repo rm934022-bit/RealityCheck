@@ -46,8 +46,13 @@ class VerificationDiagnostics(BaseModel):
     constraint_violations_detected: int = 0
     verification_latency_ms: float = 0.0
     release_status: VerificationStatus = VerificationStatus.VERIFIED
+    facts_verified: bool = True
+    relevance_verified: bool = True
+    policy_verified: bool = True
+    comparison_verified: bool = True
+    verification_scope: str = "full"
     passed_without_modification: bool = True
     degraded_action: bool = False
     adjustments: list[str] = Field(default_factory=list)
     claim_results: list[ClaimVerificationResult] = Field(default_factory=list)
-    factgate_version: str = "phase-5-factgate-v1"
+    factgate_version: str = "realitycheck-2.1-factgate-v2"

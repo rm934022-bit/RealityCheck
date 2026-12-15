@@ -118,6 +118,11 @@ export interface VerificationDiagnostics {
   release_status: VerificationStatus;
   passed_without_modification: boolean;
   degraded_action: boolean;
+  facts_verified?: boolean;
+  relevance_verified?: boolean;
+  policy_verified?: boolean;
+  comparison_verified?: boolean;
+  verification_scope?: "full" | "facts_only";
   adjustments: string[];
   claim_results: ClaimVerificationResult[];
   factgate_version: string;

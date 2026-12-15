@@ -61,7 +61,32 @@ describe("RealityCheck Frontend Components", () => {
 
   it("renders FactGateBadge distinctly for all verification states", () => {
     const { rerender } = render(<FactGateBadge status="VERIFIED" />);
-    expect(screen.getByText("Catalogue verified")).toBeInTheDocument();
+    expect(screen.getByText("Facts & relevance verified")).toBeInTheDocument();
+
+    rerender(
+      <FactGateBadge
+        status="VERIFIED"
+        verification={{
+          claims_checked: 2,
+          claims_verified: 2,
+          claims_repaired: 0,
+          claims_blocked: 0,
+          invalid_citations_detected: 0,
+          constraint_violations_detected: 0,
+          verification_latency_ms: 0.1,
+          release_status: "VERIFIED",
+          passed_without_modification: true,
+          degraded_action: false,
+          facts_verified: true,
+          relevance_verified: false,
+          verification_scope: "facts_only",
+          adjustments: [],
+          claim_results: [],
+          factgate_version: "realitycheck-2.1-factgate-v2",
+        }}
+      />,
+    );
+    expect(screen.getByText("Facts verified · Relevance unverified")).toBeInTheDocument();
 
     rerender(<FactGateBadge status="REPAIRED" />);
     expect(screen.getByText("Repaired by FactGate")).toBeInTheDocument();

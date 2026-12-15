@@ -186,9 +186,11 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Raise return within 30 days for replacement (subject to stock) or full refund; photos may be requested.",
         patterns=_p(
-            r"(?:\b(?:damaged|defective|wrong\s+item|galat\s+item|tuta\s+hua|missing\s+part)\b|(?<!seal )(?<!seal is )\bbroken\s+item\b|\b(?:arrived|came|received|delivered)\s+(?:broken|cracked|damaged|defective|wrong)\b)",
+            r"(?:\b(?:damaged|defective|dented|cracked|scratched|leaking|malfunctioning|wrong\s+item|galat\s+item|tuta\s+hua|missing\s+part)\b"
+            r"|(?<!seal )(?<!seal is )\bbroken\s+item\b"
+            r"|\b(?:arrived|came|received|delivered|mila|aaya|aayi)\s+(?:broken|cracked|dented|scratched|damaged|defective|bent|torn|wrong)\b)",
         ),
-        priority=24,
+        priority=29,
     ),
     PolicyTopicEntry(
         topic_id="size_or_colour_exchange",
@@ -323,7 +325,7 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         condition_notes="₹49 delivery charge on orders below ₹499; free on orders >= ₹499.",
         patterns=_p(
             r"\b(?:delivery\s+charges?|delivery\s+fees?|delivery\s+cost|shipping\s+charges?|shipping\s+fees?|shipping\s+cost|delivery\s+kitna\s+lagta|shipping\s+kitna)\b",
-            r"(?=.*\b(?:delivery|shipping)\b)(?=.*\b(?:charges?|fees?|cost)\b)",
+            r"(?!.*\b(?:cash\s+on\s+delivery|cod)\b)(?=.*\b(?:delivery|shipping)\b)(?=.*\b(?:charges?|fees?|cost)\b)",
         ),
         priority=25,
     ),
@@ -336,9 +338,10 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Metro cities: 2-4 business days; other locations: 4-7 business days.",
         patterns=_p(
-            r"\b(?:delivery\s+time(?:line)?s?|shipping\s+time|delivery\s+speed|how\s+(?:long|fast|many\s+days).*(?:deliver|delivery|shipping|reach)|kitne\s+din\s+m(?:e|ein)\s+(?:deliver|aayega))\b",
+            r"\b(?:delivery\s+time(?:line)?s?|shipping\s+time|delivery\s+speed|how\s+(?:long|fast|many\s+days).*(?:deliver|delivery|shipping|reach)|kitne\s+din\s+(?:m(?:e|ein)\s+(?:deliver|aayega)|lagenge|lagte|lagta))\b",
+            r"(?=.*\b(?:pin\s*codes?|pincodes?)\b)(?=.*\b(?:kitne\s+din|how\s+many\s+days|when|kab|deliver|delivery|shipping|reach)\b)",
         ),
-        priority=24,
+        priority=25,
     ),
     PolicyTopicEntry(
         topic_id="delivery_locations_international",
@@ -403,9 +406,9 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="COD available up to ₹10,000 at serviceable PIN codes with no extra fee; payable by cash or UPI.",
         patterns=_p(
-            r"\b(?:cod|cash\s+on\s+delivery)\b",
+            r"(?!.*\b(?:refund|paisa\s+wapas|money\s+back)\b)\b(?:cod|cash\s+on\s+delivery)\b",
         ),
-        priority=24,
+        priority=26,
     ),
     PolicyTopicEntry(
         topic_id="failed_payment_reversal",
@@ -456,9 +459,9 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="One coupon per order; cannot combine coupons or apply to delivery charges.",
         patterns=_p(
-            r"\b(?:coupons?|promo\s+codes?|combine\s+coupons?)\b",
+            r"\b(?:coupons?|promo\s+codes?|discount\s+codes?|voucher\s+codes?|combine\s+(?:coupons?|codes?))\b",
         ),
-        priority=24,
+        priority=28,
     ),
     PolicyTopicEntry(
         topic_id="no_price_matching",

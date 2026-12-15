@@ -574,7 +574,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         fg = assistant_svc.fact_gate
         return VerificationStatusResponse(
             ready=True,
-            factgate_version="phase-5-factgate-v1",
+            factgate_version="realitycheck-2.1-factgate-v2",
             valid_product_count=len(fg.valid_product_ids),
             valid_policy_section_count=len(fg.valid_policy_sections),
             supported_statuses=[s.value for s in VerificationStatus],
@@ -601,11 +601,15 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             stated_prices=payload.stated_prices,
             stated_facts=payload.stated_facts,
         )
+        # Derive QueryPlan from conversation_queries so FactGate Lab applies full relevance verification parity
+        queries = [q.strip() for q in (payload.conversation_queries or []) if q and q.strip()]
+        derived_plan = assistant_svc._intel_svc.planner.plan(queries[-1]) if queries else None
         record, diag = fg.verify_and_serialize(
             question_id=payload.question_id,
             draft=draft,
-            conversation_queries=payload.conversation_queries,
+            conversation_queries=queries,
             latency_ms=0.0,
+            plan=derived_plan,
             hard_constraints=payload.hard_constraints,
         )
         return FactGateVerifyResponse(record=record, diagnostics=diag)
