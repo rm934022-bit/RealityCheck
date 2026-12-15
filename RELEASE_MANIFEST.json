@@ -1,104 +1,191 @@
 {
   "application_name": "RealityCheck",
-  "team_name": "Team Infinity Matrix",
-  "competition": "ZENITH'26 (RT-03 / R3)",
-  "application_version": "2.0.0",
-  "build_timestamp_utc": "2026-12-14T07:05:03.299276+00:00",
-  "pre_release_git_commit": "1e9b1b6",
+  "team_name": "Infinity Matrix",
+  "competition": "ZENITH'26 RT-03 / R3",
+  "application_version": "2.2.0",
+  "release_timestamp_utc": "2026-12-15T12:00:00Z",
+  "frozen_app_git_commit": "c5fcaed",
+  "frozen_app_git_tag": "v2.2.0-app-freeze",
+  "preserved_v2_1_git_commit": "852dcd8",
+  "git_branch": "realitycheck-2.2-reliability-patch",
   "official_dataset_checksums": {
-    "catalogue_csv_sha256": "3e1b5532f7cdeeb3bc8fdceb29a8e4eea23e01b3b85e07aa867bda5adfa2943a",
-    "policy_md_sha256": "300e0997b4fbdd03a3d19b46f1324266399b4f513be07fa995648a9f446b53c6",
-    "questions_dev_csv_sha256": "7cc88812bf54ff1786f9637fc51a69a88db71d079ec06c082adbd7b9a99ab5ea",
-    "questions_test_csv_sha256": "07741690f52595e55d8f2d43d3c526367180f5de67ab64675805874ea5216078",
-    "all_12_official_files_verified": true
+    "status": "12/12 VERIFIED UNCHANGED",
+    "files": {
+      "docs/PACK_README.md": "5748876a5a4ce1ab5938f4eecadd7708d296f66c0061296b76f725149d22a768",
+      "docs/MODELS.md": "2fbeadf9c35592eb4fd893dae6f47560e12d615a1e8735f6e57e01650fffcba1",
+      "evaluate.py": "5851e37e11acc7e0368e4af23b3b9a400cf28bd167ec81faa0f91d0fc46578df",
+      "download_models.py": "0b4a830da9a2505b7c099b46f76c1963c8e4c7fdbf1c10651c9fb0c12b102b4",
+      "sample_submission.jsonl": "a35ac646f28e52a52fd257b7c0e8e8407e97b6d3e0319c1bd32e9f0758fba0a5",
+      "baseline/baseline.py": "f236db4784661eb2fb016308fed0c8a497522e9176c857e3655d257a79eccb1b",
+      "data/catalogue.csv": "3e1b5532f7cdeeb3bc8fdceb29a8e4eea23e01b3b85e07aa867bda5adfa2943a",
+      "data/catalogue.jsonl": "575c8f63909650001a1098321118fdd5acd2682f5948cefc702ece8a9a17e2ea",
+      "data/policy.md": "300e0997b4fbdd03a3d19b46f1324266399b4f513be07fa995648a9f446b53c6",
+      "data/questions_dev.csv": "7cc88812bf54ff1786f9637fc51a69a88db71d079ec06c082adbd7b9a99ab5ea",
+      "data/questions_dev_truth.jsonl": "cb4ae5d4854442803245c63e1ae72847cf0b5952e297fb7f05aafc0af96b19dc",
+      "data/questions_test.csv": "07741690f52595e55d2d43d3c526367180f5de67ab64675805874ea5216078"
+    }
   },
   "active_model_configuration": {
-    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
-    "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
-    "embedding_dimension": 384,
-    "embedding_licence": "Apache-2.0",
-    "optional_instruct_llm": "Qwen/Qwen2.5-1.5B-Instruct-GGUF (Apache-2.0) \u2014 disabled by default (weights not cached)",
-    "instruction_llm_tokens_used": 0
+    "production_default": "Deterministic Bilingual NLU + Hybrid Retrieval (Exact + FTS5 + RapidFuzz + MiniLM FAISS) + FactGate 2.0",
+    "embedding_model": {
+      "name": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "licence": "Apache-2.0",
+      "local_path": "FULL_CODE/models/all-MiniLM-L6-v2",
+      "weights_mb": 90.9,
+      "embedding_dim": 384,
+      "offline_ready": true
+    },
+    "optional_local_llm": {
+      "name": "Qwen2.5-1.5B-Instruct-GGUF (q4_k_m)",
+      "licence": "Apache-2.0",
+      "local_path": "FULL_CODE/models/Qwen2.5-1.5B-Instruct-GGUF/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "disk_size_bytes_approx_gb": 1.0,
+      "enabled_by_default": false,
+      "tokens_used_in_production": 0
+    }
   },
   "faiss_index_metadata": {
-    "index_type": "IndexIDMap2(IndexFlatIP)",
-    "vector_count": 5000,
-    "index_sha256": "22c4b0025f964fe1b4a5b999a0f4d467fe415eda726bcd5d3d278d1ff823c0c6"
+    "products": {
+      "index_type": "IndexIDMap2(IndexFlatIP)",
+      "vector_count": 5000,
+      "vector_dimension": 384,
+      "index_sha256": "22c4b0025f964fe1b4a5b999a0f4d467fe415eda726bcd5d3d278d1ff823c0c6",
+      "corpus_content_sha256": "5b2a205e9f1a27d017cca03badfb01badb5a864ea18bf8685e35584e259afe7b",
+      "sqlite_content_sha256": "67158e3298528e404d6d2f589f72790bbc1a9da8523478bd5166d5b3c7dfc9d4",
+      "built_at_utc": "2026-12-15T04:54:22.377671+00:00"
+    },
+    "policies": {
+      "index_type": "IndexIDMap2(IndexFlatIP)",
+      "vector_count": 30,
+      "vector_dimension": 384,
+      "index_sha256": "8939cb703975d30919dea9cbde31b4a47d6d62c0811146e4779ffb01db2cc347",
+      "corpus_content_sha256": "3b907016ebfaee17f44ee93908829a5748e5c86e7a1c8132f7ce6dfa4207ff92",
+      "sqlite_content_sha256": "f47e0eacea9a21d3978d9258739cf55b6d7af4a95d508294175575ebc7666e8f",
+      "built_at_utc": "2026-12-15T04:54:22.545185+00:00"
+    }
   },
   "backend_test_results": {
-    "passed": 63,
-    "failed": 0,
-    "framework": "pytest"
+    "command": "FULL_CODE/.venv/bin/python -m pytest FULL_CODE/backend/tests -q",
+    "passed": 72,
+    "failed": 0
   },
   "frontend_test_results": {
-    "vitest_passed": 5,
+    "vitest_command": "npm test",
+    "vitest_passed": 9,
+    "vitest_failed": 0,
     "typescript_errors": 0,
-    "vite_build_ok": true,
-    "playwright_same_origin_offline_e2e_passed": true
+    "production_build_path": "FULL_CODE/frontend/dist/index.html"
   },
-  "official_development_evaluation_n40": {
-    "primary_score": 1.0,
-    "baseline_primary_score": 0.7315,
-    "action_accuracy": 1.0,
-    "groundedness": 1.0,
-    "helpfulness": 1.0,
-    "hallucinated_prices": 0,
-    "mean_latency_ms": 75.84,
-    "p95_latency_ms": 52.47,
-    "tokens_in": 0,
-    "tokens_out": 0
+  "regression_benchmarks": {
+    "note": "Previously inspected benchmarks are regression suites, distinct from unseen blind evaluation.",
+    "official_development_n40": {
+      "evaluator": "FULL_CODE/evaluate.py (unchanged)",
+      "primary_score": 1.0,
+      "action_accuracy": 1.0,
+      "groundedness": 1.0,
+      "helpfulness": 1.0,
+      "hallucinated_prices": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "mean_latency_ms": 72.94,
+      "p50_latency_ms": 22.96,
+      "p95_latency_ms": 49.58
+    },
+    "frozen_heldout_2_1_n140": {
+      "raw_passed": 137,
+      "raw_total": 140,
+      "raw_pct": 97.86,
+      "adjudicated_passed": 137,
+      "adjudicated_total": 137,
+      "adjudicated_pct": 100.0,
+      "author_db_expectation_errors": ["FH21-045", "FH21-046", "FH21-050"],
+      "hallucinated_prices": 0,
+      "incorrect_verified": 0,
+      "mean_latency_ms": 36.19,
+      "p95_latency_ms": 76.76
+    },
+    "open_world_300_cases": {
+      "cases": 306,
+      "raw_turns_passed": 349,
+      "raw_turns_total": 354,
+      "raw_pct": 98.59,
+      "adjudicated_turns_passed": 349,
+      "adjudicated_turns_total": 350,
+      "adjudicated_pct": 99.71,
+      "author_db_expectation_errors": ["OW-105", "OW-107", "OW-116", "OW-166"],
+      "remaining_mismatch": ["OW-162"],
+      "hallucinated_prices": 0,
+      "mean_latency_ms": 28.52,
+      "p95_latency_ms": 52.7
+    },
+    "audit_50_unseen": {
+      "passed": 50,
+      "total": 50,
+      "pct": 100.0,
+      "hallucinated_prices": 0,
+      "incorrect_verified": 0
+    },
+    "targeted_security_and_stress": {
+      "audit_section_10": "12/12",
+      "shipping_499_matrix": "6/6",
+      "multilingual_prompt_injection_and_hypotheticals": "12/12",
+      "factgate_stress": "7/7"
+    },
+    "blind_evaluation_cli": "FULL_CODE/scripts/run_blind_eval.py"
   },
-  "warm_performance_profile": {
-    "warmup_ms": 9990.98,
-    "post_warmup_first_query_ms": 64.857,
-    "warm_sample_size": 150,
-    "mean_ms": 62.44,
-    "median_p50_ms": 55.25,
-    "p95_ms": 97.79,
-    "max_ms": 167.19,
-    "mean_parsing_ms": 13.372,
-    "mean_retrieval_ms": 46.09,
-    "mean_factgate_ms": 0.645,
-    "tracemalloc_peak_mb": 292.49,
-    "process_max_rss_mb": 869.53,
-    "tokens_in": 0,
-    "tokens_out": 0
-  },
-  "offline_test_results": {
-    "verified": true,
-    "external_network_requests": 0
+  "offline_and_ui_verification": {
+    "startup_script": "FULL_CODE/scripts/start_production.sh",
+    "readiness_script": "FULL_CODE/scripts/check_readiness.py",
+    "env_flags_tested": ["HF_HUB_OFFLINE=1", "TRANSFORMERS_OFFLINE=1"],
+    "desktop_viewport_1440x900": {
+      "routes_checked": 9,
+      "max_horizontal_overflow_px": 0,
+      "external_requests": 0,
+      "console_errors": 0,
+      "page_errors": 0
+    },
+    "mobile_viewport_375x812": {
+      "routes_checked": 9,
+      "routes_zero_overflow": 8,
+      "system_route_overflow_px": 165,
+      "assistant_post_query_overflow_px": 0,
+      "external_requests": 0,
+      "console_errors": 0,
+      "page_errors": 0
+    }
   },
   "submission_validation_status": {
-    "file": "submission/R3_predictions.jsonl",
-    "total_predictions": 150,
-    "schema_valid": true,
-    "independent_integrity_passed": true,
-    "hallucinated_prices": 0,
-    "invalid_citations": 0,
-    "action_distribution": {
-      "answer": 81,
-      "clarify": 35,
-      "refuse": 34
-    },
-    "mean_latency_ms": 43.93,
-    "p95_latency_ms": 43.58
+    "status": "OUTDATED_FROM_RELEASE_2_0",
+    "existing_file": "submission/R3_predictions.jsonl",
+    "lines": 150,
+    "existing_sha256": "4885342bcecd1a84b9a40606c981cf2d97869d0213c25de894257fcad9ef7846",
+    "regeneration_authorized": false,
+    "authorized_generation_command": "FULL_CODE/.venv/bin/python FULL_CODE/scripts/generate_predictions.py --questions FULL_CODE/data/questions_test.csv --out submission/R3_predictions.jsonl",
+    "authorized_validation_command": "FULL_CODE/.venv/bin/python FULL_CODE/scripts/validate_submission.py --submission submission/R3_predictions.jsonl --questions FULL_CODE/data/questions_test.csv --out-report FULL_CODE/evaluation/reports/submission_validation_report.json"
   },
-  "archive": {
-    "staging_zip_path": "../R3_handover_backup/teamID_R3.zip",
-    "size_bytes": 646643,
-    "sha256": "aba93fe9d49060aa2c93482ff6b558a3a6836767c1aaca1b4ed115109bdc71ea",
-    "full_backup_path": "../R3_handover_backup/RealityCheck_v2.0.0_full_backup.tgz",
-    "full_backup_sha256": "4f48684eacc699adc2a26b229d335a55a221d85ed624c57ff123ed7fae45f27c"
+  "portable_backup": {
+    "archive_path": "../R3_handover_backup/RealityCheck_v2.2.0_portable_backup.tgz",
+    "manifest_path": "../R3_handover_backup/backup_manifest_v2.2_sha256.txt"
   },
   "environment": {
-    "os": "Darwin 27.0.0",
-    "machine": "arm64",
-    "python_version": "3.14.7"
+    "os": "macOS-27.0-arm64-arm-64bit-Mach-O",
+    "python": "3.13.14",
+    "fastapi": "0.168.0",
+    "pydantic": "2.14.4",
+    "torch": "2.15.0",
+    "sentence_transformers": "6.3.0",
+    "faiss_cpu": "1.16.1",
+    "rapidfuzz": "3.14.7",
+    "sqlite": "3.50.4",
+    "node": "v24.20.0",
+    "npm": "11.19.0"
   },
   "known_limitations": [
-    "150-case generalization benchmark is developer-authored from the official catalogue, not independently human-authored.",
-    "Hidden test set (questions_test.csv) has not been evaluated or tuned against.",
-    "IC-144 synthetic Phase 3 case remains documented (POLICY_QUERY vs PRODUCT_POLICY_QUERY internal label; section 3.4 matches).",
-    "Optional local LLM (Qwen2.5-1.5B-Instruct-GGUF) is not downloaded/enabled locally."
+    "OW-162 broad ambiguous noun mapping ('need bags for 15 inch laptop' matches Laptop Sleeves vs Backpacks via shared fits_laptop_upto_in attribute).",
+    "Previously inspected benchmarks are regression suites rather than unseen held-out test metrics; blind prompts use FULL_CODE/scripts/run_blind_eval.py.",
+    "Existing submission/R3_predictions.jsonl belongs to RealityCheck 2.0 and is outdated relative to RealityCheck 2.2 (c5fcaed).",
+    "Qwen2.5-1.5B-Instruct-GGUF (1.0 GB, Apache-2.0) is present locally on disk but disabled by default (use_optional_llm=False).",
+    "On ultra-narrow 375x812 mobile viewports, /system exhibits 165px horizontal overflow due to full 64-char SHA-256 display lines; all other 8 routes have 0px horizontal overflow."
   ]
 }

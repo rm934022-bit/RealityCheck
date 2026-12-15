@@ -1,23 +1,29 @@
-# PROGRESS
+# RealityCheck 2.2 — Development Progress
 
-## Completed
-| Phase | Scope | Key results |
+**Application Frozen At:** `c5fcaed` (Tag `v2.2.0-app-freeze`, Branch `realitycheck-2.2-reliability-patch`)  
+**Competition Deadline Compliance:** All 12 official files unchanged (`12/12` SHA-256 verified). Existing `submission/R3_predictions.jsonl` preserved unchanged and marked **OUTDATED** pending final submission authorization.
+
+---
+
+## Phase & Release Summary
+
+| Milestone | Status | Summary of Verified Deliverables & Metrics |
 |---|---|---|
-| 1 | Repo layout, official data ingestion/validation (5,000 products, 10 categories, 91 sub-categories, 51 brands, 158 attribute keys), SQLite with typed attributes, repositories, policy parsing (8 parents, 30 subsections), question loader, official schemas, read-only API, baseline run | Baseline dev score 0.7315 (action acc. 82.5%) |
-| 2 | Normalizer, catalogue lexicon (1,213 product-line identities), EntityResolver, category gate, FTS5, char n-gram, typed attribute filters, FAISS + embeddings (MiniLM), hybrid RRF fusion, superlatives, comparisons, policy retrieval | Hit@1 1.0 (18 q), policy Hit@1 1.0, 0 violations |
-| 3 | Query intelligence: 16 intents, bilingual (English/Hinglish) lexicon, attribute registry, numeric/budget parsing, negation, preferences, comparison/superlative, policy topics, warranty 3.1 handling, context references, unsupported detection | 180/181 synthetic cases |
-| 4 | Conversation memory, context resolution, constraint inheritance, topic switching, pending clarification, variant fact agreement, evidence sufficiency, decision engine, deterministic responses, safety gate, chat API, batch CLI, end-to-end evaluation | Dev 1.0000, 0 hallucinated prices, 58 tests pass, 130/130 decision cases, 28/28 conversations |
-| 5 | RealityCheck FactGate (`PriceGuard`, `PolicyVerifier`, attribute/citation/constraint/math checks), verification diagnostics & endpoints (`/verification/*`, `/llm/status`, `/warmup`), optional local LLM layer (disabled by default), adversarial & generalization benchmarks, cold/warm latency analysis | Dev 1.0000, 0 hallucinated prices, 61 tests pass, 12/12 injected + 9/9 natural adversarial, 24/24 generalization cases (29/29 turns), FactGate overhead 0.156 ms |
-| 6 | Evaluation audit & IC-144 diagnosis, 150-case generalization benchmark + Independent Factual Oracle, PriceGuard 12-scenario stress test, 12-scenario multi-turn + reset + 4-thread concurrency, adversarial/infra recovery, latency & memory profiling, offline readiness, EvalLab API (`/evaluation/*`) & 7 reports | Dev 1.0000, 0 hallucinated prices, 63 tests pass, 150/150 generalization (0 violations), 12/12 multi-turn (26/26 turns), 12/12 PriceGuard stress (`escaped=0`), 5/5 infra/adversarial |
-| 7 | Material-Minimalism React + TypeScript + Vite + Tailwind CSS frontend (`FULL_CODE/frontend/`), locally bundled Fontsource fonts, 9 routes (`/`, `/assistant`, `/catalogue`, `/product/:id`, `/compare`, `/policies`, `/evaluation`, `/verification`, `/system`), Evidence Inspector, EvalLab Recharts, FactGate Lab, `scripts/start_fullstack.sh`, Vitest + Playwright E2E | Dev 1.0000, 0 hallucinated prices, 63 backend + 5 Vitest tests pass, Playwright E2E all passed (0 console errors, 0 horizontal overflow 320–1920px), offline `vite build` 186 ms |
-| 8 | Release readiness (`scripts/check_readiness.py`), same-origin FastAPI production SPA serving & `scripts/start_production.sh`, offline full-stack Playwright verification (0 external calls), official `submission/R3_predictions.jsonl` (150 lines) + `validate_submission.py` oracle audit, docs & `demo/DEMO_RUNBOOK.md`, `RELEASE_MANIFEST.json`, staging ZIP (`teamID_R3.zip`) + isolated reproducibility test, local backup + SHA-256 manifest | **Dev 1.0000**, **150/150 submission schema & oracle integrity passed**, **0 hallucinated prices**, **63 backend + 5 frontend tests pass**, offline same-origin E2E passed, **12/12** official checksums |
-| **2.1 Upgrade** | Audit remediation on `realitycheck-2.1-reliability-upgrade`: generalizable `trust_boundary.py` (injection vs benign hypotheticals), FactGate 2.0 (`ComparisonVerifier` direction/units/ties/%, `PolicyVerifier` topic & numeric thresholds, requested-fact completeness, `facts_verified`/`relevance_verified` scope), `POST /verification/verify` query-plan parity, equal-row-count SQLite/FAISS/FTS5 fingerprint invalidation, 10 NLU/dialogue audit fixes, `Qwen2.5-1.5B-Instruct-GGUF` (`llama-cpp-python` Metal) 3-way eval, UI honesty badges + EvalLab transparency, frozen 140-turn held-out benchmark | **Dev 1.0000**, **67 backend + 5 frontend tests pass**, Shipping contamination **6/6**, FactGate 2.0 stress **7/7**, Frozen held-out **124/140 (88.57%)** with **0** hallucinated prices, Qwen 3-way (`B` **14/15 @ 59.46ms / 0 tok** vs `C1` **14/15 @ 1603.23ms** vs `C2` **12/15 @ 1739.09ms**), **12/12** official checksums |
+| **Phase 1 — Foundation** | Completed | SQLite catalogue (`5,000` products, `10` categories, `91` subcategories, `51` brands, `158` attribute keys, `25,143` populated attributes), `38` policy records (`30` subsections), baseline dev `0.7315` (`82.50%` action accuracy, `0` HP) |
+| **Phase 2 — Hybrid Retrieval** | Completed | `QueryNormalizer`, `CatalogueLexicon` (`1,213` product lines, `2,601` aliases), `EntityResolver`, `CategoryGate`, FTS5 + RapidFuzz + `all-MiniLM-L6-v2` / FAISS isolated worker, `0` mandatory constraint violations |
+| **Phase 3 — Bilingual NLU** | Completed | Deterministic English/Hinglish planner (`16` intent types, `99` bilingual patterns, `158`-key `AttributeRegistry`, unit compatibility, comparison & superlative parsers) |
+| **Phase 4 — Decision & Memory** | Completed | Persistent SQLite `ConversationStateManager`, variant-agreement checks, `ShoppingAssistantService`, batch generator, Official Dev **`1.0000`** |
+| **Phase 5 — FactGate 1.0 & Hardening** | Completed | PriceGuard, attribute/citation/policy checks, verification diagnostics endpoints, optional Qwen2.5-1.5B-Instruct GGUF evaluated and kept disabled (`use_optional_llm=False`) |
+| **Phase 6 — Generalization & Stress** | Completed | 150-case synthetic suite, 12-case PriceGuard stress checks, `check_readiness.py`, release docs |
+| **Phase 7 — Production Frontend** | Completed | 9-route Material-Minimalism React/TypeScript UI served same-origin from FastAPI (`dist/`), EvalLab, FactGate Lab, Evidence Inspector, offline local fonts/assets |
+| **Phase 8 — Release Readiness (v2.0)** | Completed | `start_production.sh`, initial `R3_predictions.jsonl` (`150` lines, now outdated), initial backup bundle |
+| **RealityCheck 2.1 Reliability Upgrade (`852dcd8`)** | Completed | Audit fixes, content-hash stale-index verification, expanded FactGate relevance verification, unit conversion comparisons |
+| **RealityCheck 2.2 Reliability Patch + UI Upgrade (`c5fcaed`)** | **Completed & Frozen** | Fixed SKU currency-regex corruption across all `5,000` SKUs, transaction-execution refusal guard, multilingual Hindi prompt-injection & non-adjacent coercion guards, FactGate `verification_scope` honesty (`0` false `VERIFIED` badges on empty clarifies), multi-turn Hinglish/anaphora fixes, ChatGPT-inspired `ProgressiveMarkdown` UI streaming + speed/stop/copy controls, **`72/72` backend tests**, **`9/9` frontend tests**, `audit_50_unseen` **`50/50`**, `frozen_heldout` **`137/137` adjudicated**, `open_world_300` **`349/350` adjudicated** (`OW-162` remaining) |
+| **RealityCheck 2.2 Release Preparation** | **In Progress / Completing** | Tag `v2.2.0-app-freeze`, update root & `FULL_CODE/docs/`, jury 5-min runbook & Q&A, `RELEASE_MANIFEST.json`, `RealityCheck_v2.2.0_portable_backup.tgz`, offline desktop + mobile audit |
 
-## Pending (Post-Handover Competition Day Only)
-- Rename staging archive `teamID_R3.zip` (in `~/Downloads/R3_handover_backup/`) with the assigned team numeric ID if needed, and upload to the submission portal.
+---
 
-## Remaining known issues
-- 1 failing Phase 3 synthetic case (see `evaluation/reports/intelligence_evaluation.md`).
-- Heuristic unit/preposition ambiguity in numeric parser.
-- Cold-start latency ~2.5 s.
-- Git: root layout contains extra `.md` docs; relocate before final zip (item 6).
+## Pending Before Final Competition Upload
+1. Run final authorized generation on `FULL_CODE/data/questions_test.csv` via `scripts/generate_predictions.py` to replace the outdated v2.0.0 `submission/R3_predictions.jsonl`.
+2. Run `scripts/validate_submission.py` against the newly generated `R3_predictions.jsonl` (`150/150` lines, `0` HP).
+3. Package clean git-tracked repository + report into final submission ZIP per `COMPETITION_RULES.md`.

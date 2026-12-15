@@ -1,18 +1,36 @@
-# Offline Setup & Model Licences — RealityCheck 2.0
+# Offline Setup & Model Assets — RealityCheck 2.2
 
-## Initial One-Time Online Setup
-1. Install Python packages (`FULL_CODE/requirements.txt`) and Node packages (`FULL_CODE/frontend/package.json` via `npm ci`), then run `npm run build`.
-2. Download pinned embedding model once while online: `cd FULL_CODE && python download_models.py --set small` (caches `sentence-transformers/all-MiniLM-L6-v2` into `models/all-MiniLM-L6-v2/`).
+**Frozen App Checkpoint:** `c5fcaed`  
+**Runtime Network Requirement:** **Zero (`0` external network requests during runtime)**.  
+**Installation Requirement:** Initial virtual environment creation (`pip install` / `npm ci`) requires package cache/network once on a clean machine; after setup, `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` operate 100% air-gapped.
 
-## Runtime Offline Execution (Zero Network Required)
-- Set `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`.
-- All frontend assets (`Plus Jakarta Sans`, `Inter`, `JetBrains Mono` via Fontsource, Lucide SVG icons, custom SVG illustrations, Tailwind CSS, Recharts bundle) are compiled into `FULL_CODE/frontend/dist/`. Zero remote CDN requests are made.
-- Verified with Playwright network interception aborting all non-localhost requests (`0` external requests).
+---
 
-## Model & Licence Inventory
-| Component | Identifier / Revision | Licence | Local Path & Size | Status & Role |
+## 1. Offline Models & Licences
+
+| Asset | Purpose | Licence | Location & Disk Size | Status in Production |
 |---|---|---|---|---|
-| **Embedding Model (Active)** | `sentence-transformers/all-MiniLM-L6-v2` @ `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` | **Apache-2.0** | `models/all-MiniLM-L6-v2` (~87 MB total; weights 90.9 MB) | Active on CPU (`384`-d) for FAISS hybrid semantic retrieval |
-| **Instruction LLM (Optional)** | `Qwen/Qwen2.5-1.5B-Instruct-GGUF` @ `91cad51170dc346986eccefdc2dd33a9da36ead9` | **Apache-2.0** | Not cached (`models/` excludes GGUF) | **Disabled by default (`available=False`)**; production uses 0-token deterministic reasoning + FactGate |
+| **`all-MiniLM-L6-v2`** | 384-d semantic product & policy embeddings | Apache-2.0 | `FULL_CODE/models/all-MiniLM-L6-v2` (`90.9 MB` `model.safetensors`, rev `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`) | **Active** (runs inside isolated FAISS subprocess worker) |
+| **`Qwen2.5-1.5B-Instruct-GGUF`** (`q4_k_m`) | Optional local instruction LLM | Apache-2.0 | `FULL_CODE/models/Qwen2.5-1.5B-Instruct-GGUF/qwen2.5-1.5b-instruct-q4_k_m.gguf` (`1.0 GB`) | **Disabled by default** (`use_optional_llm=False`, `0` tokens) |
 
-Notice: Fact-finding, filtering, superlatives, decisions, and FactGate verification are deterministic (`tokens_in=0`, `tokens_out=0`).
+---
+
+## 2. Offline Databases & Search Indexes
+- `FULL_CODE/storage/realitycheck.db` — Authoritative SQLite store (`5,000` products, `38` policy rows / `30` subsections, `catalogue_sha256` checked at startup).
+- `FULL_CODE/storage/indexes/products.faiss` — `5,000` vectors (`7.4 MB`, SHA-256 `22c4b0025f964fe1b4a5b999a0f4d467fe415eda726bcd5d3d278d1ff823c0c6`, verified via `corpus_content_sha256` & `sqlite_content_sha256`).
+- `FULL_CODE/storage/indexes/fts5_search.db` — SQLite FTS5 lexical index (`4.0 MB`).
+- `FULL_CODE/storage/indexes/policies.faiss` — Policy vector index (`45 KB`).
+
+---
+
+## 3. Offline Frontend Assets
+All fonts (locally hosted fonts in `FULL_CODE/frontend/public/`), Lucide icons, Vite-bundled React UI (`FULL_CODE/frontend/dist/`), and charts (Recharts) are bundled locally. Confirmed `0` external requests (`google-fonts`, CDNs, etc.) across all 9 routes in offline Chromium verification.
+
+---
+
+## 4. Verification Command
+
+```bash
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 RC_OFFLINE_ONLY=1 \
+  FULL_CODE/.venv/bin/python FULL_CODE/scripts/check_readiness.py --prestart
+```
