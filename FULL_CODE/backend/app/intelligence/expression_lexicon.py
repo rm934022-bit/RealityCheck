@@ -124,7 +124,7 @@ EXPRESSION_GROUPS: dict[str, ExpressionPatternGroup] = {
         patterns=_c(
             r"\b(?:kitne\s+k[aei]|kitna\s+price|kya\s+price|kya\s+rate|kya\s+daam|daam\s+kya|keemat|kimat)\b",
             r"\b(?:how\s+much(?!\s+(?:discount|off|warranty|weight|capacity|power|wattage|time|days))|what\s+is\s+the\s+(?:price|cost|rate)|price\s+of|cost\s+of|selling\s+price)\b",
-            r"\b(?:price|rate|cost|daam)\s*\??$",
+            r"\b(?:price|rate|cost|daam|kimat|keemat)\s*\??$",
             r"\b(?:price|rate|daam)\s+(?:kya|batao|bata|tell)\b",
         ),
     ),
@@ -148,7 +148,7 @@ EXPRESSION_GROUPS: dict[str, ExpressionPatternGroup] = {
         description="Factual stock check on a product (does NOT exclude out_of_stock products)",
         patterns=_c(
             r"\b(?:stock\s+m(?:e|ein)\s+hai|in\s+stock\s*\?|is\s+[\w\s\-'’]+\s+(?:in\s+stock|available)|check\s+(?:if\s+)?[\w\s\-'’]+\s+(?:is\s+)?(?:in\s+stock|available)|available\s+hai(?:\s+kya)?)\b",
-            r"\b(?:check\s+stock|stock\s+status|availability\s+of|out\s+of\s+stock\s+hai|milega\s+kya|stock\s*\??$)\b",
+            r"\b(?:check\s+stock|stock\s+status|availability\s+of|out\s+of\s+stock\s+hai|milega\s+kya|can\s+i\s+order|orderable|stock\s*\??$)\b",
         ),
     ),
     "mandatory_availability_filter": ExpressionPatternGroup(
@@ -167,7 +167,7 @@ EXPRESSION_GROUPS: dict[str, ExpressionPatternGroup] = {
         patterns=_c(
             r"^\s*(?:show|list|find|display)\b",
             r"\b(?:dikhao|dikha\s+do|dikhana|show\s+me|show\s+all|list\s+all|find\s+me|options\s+for|some\s+options)\b",
-            r"\b(?:chahiye|need\s+a|looking\s+for|want\s+to\s+buy|search\s+for)\b",
+            r"\b(?:chahiye|need\s+(?:a|an|some)|looking\s+for|want\s+to\s+buy|search\s+for|got\s+any|do\s+you\s+(?:have|sell|carry))\b",
         ),
     ),
     "recommendation_cue": ExpressionPatternGroup(
@@ -208,6 +208,7 @@ EXPRESSION_GROUPS: dict[str, ExpressionPatternGroup] = {
         description="Superlative ranking across an eligible product pool",
         patterns=_c(
             r"\b(?:cheapest|lowest\s+price|least\s+expensive|most\s+affordable|sabse\s+sast[aei]|sabse\s+kam\s+(?:price|daam))\b",
+            r"(?<!not\s)\b(?:cheap|affordable|budget[\s\-]?friendly|inexpensive|economical)\b(?!\s+quality)",
             r"\b(?:most\s+expensive|costliest|highest\s+price|sabse\s+meh(?:e)?ng[aei]|sabse\s+zyada\s+(?:price|daam))\b",
             r"\b(?:highest\s+rated|top\s+rated|best\s+rated|sabse\s+acch[ai]\s+rating)\b",
             r"\b(?:highest\s+discount|biggest\s+discount|maximum\s+discount|sabse\s+zyada\s+discount)\b",

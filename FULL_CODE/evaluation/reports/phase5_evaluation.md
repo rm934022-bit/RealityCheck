@@ -5,11 +5,11 @@
 - **Part B (Natural End-to-End Adversarial Queries):** 9/9 passed
 
 ## 2. Independent Generalization Benchmark (`generalization_cases.jsonl`)
-- **Mode B (Deterministic + FactGate):** 24/24 cases (100.00%), 29/29 turns (100.00%), mean latency 26.75 ms, mean FactGate overhead 0.156 ms, tokens 0/0
+- **Mode B (Deterministic + FactGate):** 24/24 cases (100.00%), 29/29 turns (100.00%), mean latency 27.53 ms, mean FactGate overhead 0.165 ms, tokens 0/0
 - **Mode C (FactGate + Optional Local LLM):** LLM available=False (`Qwen/Qwen2.5-1.5B-Instruct-GGUF`, Apache-2.0); 24/24 cases, tokens 0/0
 
 ## 3. Cold-Start vs Warm-Start Latency
-- **Cold first query (unwarmed):** 1983.84 ms
-- **Explicit `warmup()` duration:** 24.577 ms
-- **Post-warmup first query:** 26.055 ms
-- **Warm queries mean:** 23.91 ms
+- **Cold first query (unwarmed):** 2058.73 ms
+- **Explicit `warmup()` duration:** 24.328 ms
+- **Post-warmup first query:** 25.911 ms
+- **Warm queries mean:** 24.54 ms

@@ -76,10 +76,15 @@ class ComparisonParser:
                 same_field_nums.setdefault(ne.mapped_field, []).append(ne)
         multi_num_fields = {k: v for k, v in same_field_nums.items() if len({x.value for x in v}) >= 2}
 
-        # Context comparison ("compare both of them", "in dono me kaunsa sasta hai")
-        is_context_dual = bool(
-            re.search(r"\b(?:both|these\s+two|dono|between\s+them)\b", normalized_query)
-        ) and has_comp_cue
+        # Context comparison ("compare both of them", "in dono me kaunsa sasta hai", or "Which is cheaper?" right after a 2-item comparison)
+        has_two_prior = (
+            previous_state is not None
+            and len(previous_state.candidate_product_ids or previous_state.active_product_ids) == 2
+        )
+        is_context_dual = has_comp_cue and (
+            bool(re.search(r"\b(?:both|these\s+two|dono|between\s+them)\b", normalized_query))
+            or (has_two_prior and len(skus) < 2 and len(lines) < 2 and len(brands) < 2)
+        )
 
         # Distinguish genuine comparison from disjunctive browse ("show black or blue backpacks")
         is_actual_comparison = False

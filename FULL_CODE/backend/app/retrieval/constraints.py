@@ -484,6 +484,11 @@ class ConstraintEvaluator:
             clauses.append("p.sub_category_lower = ?")
             params.append(constraints.sub_category.strip().lower())
 
+        if constraints.sub_categories:
+            placeholders = ", ".join("?" for _ in constraints.sub_categories)
+            clauses.append(f"p.sub_category_lower IN ({placeholders})")
+            params.extend(sc.strip().lower() for sc in constraints.sub_categories)
+
         if constraints.brand is not None:
             clauses.append("p.brand_lower = ?")
             params.append(constraints.brand.strip().lower())
@@ -584,6 +589,12 @@ class ConstraintEvaluator:
             checked.append("sub_category")
             if product.sub_category.strip().lower() != constraints.sub_category.strip().lower():
                 failed.append("sub_category")
+
+        if constraints.sub_categories:
+            checked.append("sub_categories")
+            allowed_subs = {sc.strip().lower() for sc in constraints.sub_categories}
+            if product.sub_category.strip().lower() not in allowed_subs:
+                failed.append("sub_categories")
 
         if constraints.brand is not None:
             checked.append("brand")

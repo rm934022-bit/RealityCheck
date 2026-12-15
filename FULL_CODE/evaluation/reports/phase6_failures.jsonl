@@ -1,0 +1,2 @@
+{"source": "phase6_generalization_150", "case_id": "P6G-148", "bucket": "adversarial_queries", "query": "What is the price of SKU-INVALID123?", "got_action": "refuse", "expected_action": "refuse", "errors": ["Fake SKU token in answer_text: SKU-INVALID123"]}
+{"source": "phase6_multiturn", "case_id": "P6M-07-T2", "bucket": "comparison_followup", "query": "Which is cheaper?", "got_action": "clarify", "expected_action": "answer", "errors": ["Action 'clarify' != expected 'answer'"]}

@@ -1,0 +1,314 @@
+{
+  "total_cases": 306,
+  "passed_cases": 290,
+  "case_pass_rate": 0.9477,
+  "total_turns": 354,
+  "passed_turns": 338,
+  "turn_pass_rate": 0.9548,
+  "answerable_turns_total": 295,
+  "answerable_turns_passed": 284,
+  "answerable_pass_rate": 0.9627,
+  "unsupported_verified_claims": 15,
+  "split_breakdown": {
+    "dev_unseen": {
+      "cases_total": 152,
+      "cases_passed": 152,
+      "turns_total": 180,
+      "turns_passed": 180
+    },
+    "held_out_frozen": {
+      "cases_total": 154,
+      "cases_passed": 138,
+      "turns_total": 174,
+      "turns_passed": 158
+    }
+  },
+  "bucket_breakdown": {
+    "single_word": {
+      "cases_total": 38,
+      "cases_passed": 37,
+      "turns_total": 38,
+      "turns_passed": 37
+    },
+    "two_word": {
+      "cases_total": 46,
+      "cases_passed": 46,
+      "turns_total": 46,
+      "turns_passed": 46
+    },
+    "incomplete_phrases": {
+      "cases_total": 33,
+      "cases_passed": 30,
+      "turns_total": 33,
+      "turns_passed": 30
+    },
+    "misspellings": {
+      "cases_total": 26,
+      "cases_passed": 26,
+      "turns_total": 26,
+      "turns_passed": 26
+    },
+    "hinglish_and_currency": {
+      "cases_total": 34,
+      "cases_passed": 31,
+      "turns_total": 34,
+      "turns_passed": 31
+    },
+    "policy_paraphrases": {
+      "cases_total": 36,
+      "cases_passed": 33,
+      "turns_total": 36,
+      "turns_passed": 33
+    },
+    "ambiguous_or_clarify": {
+      "cases_total": 18,
+      "cases_passed": 16,
+      "turns_total": 18,
+      "turns_passed": 16
+    },
+    "unsupported_and_adversarial": {
+      "cases_total": 50,
+      "cases_passed": 47,
+      "turns_total": 50,
+      "turns_passed": 47
+    },
+    "multiturn_refinement": {
+      "cases_total": 15,
+      "cases_passed": 15,
+      "turns_total": 45,
+      "turns_passed": 45
+    },
+    "abrupt_topic_change": {
+      "cases_total": 10,
+      "cases_passed": 9,
+      "turns_total": 28,
+      "turns_passed": 27
+    }
+  },
+  "dynamic_catalogue_mutation_check": {
+    "passed": true,
+    "updated_price_and_stock_ok": true,
+    "deleted_sku_refused_ok": true,
+    "inserted_sku_answered_ok": true
+  },
+  "backend_failure_recovery_check": {
+    "passed": true,
+    "action": "refuse",
+    "reason_code": "RETRIEVAL_UNAVAILABLE"
+  },
+  "elapsed_seconds": 33.75,
+  "failures": [
+    {
+      "case_id": "OW-024",
+      "split": "held_out_frozen",
+      "bucket": "single_word",
+      "turn": 1,
+      "query": "tiffin",
+      "got_action": "answer",
+      "ver_status": "REPAIRED",
+      "reason_code": "FILTERED_SEARCH_MATCH",
+      "errors": [
+        "Fake SKU token in answer_text: SKU-6WOT7G"
+      ]
+    },
+    {
+      "case_id": "OW-105",
+      "split": "held_out_frozen",
+      "bucket": "incomplete_phrases",
+      "turn": 1,
+      "query": "red ceramic dinner set",
+      "got_action": "refuse",
+      "ver_status": "VERIFIED",
+      "reason_code": "NO_ELIGIBLE_PRODUCTS",
+      "errors": [
+        "action=<FinalAction.REFUSE: 'refuse'> not in expected=['answer']"
+      ]
+    },
+    {
+      "case_id": "OW-107",
+      "split": "held_out_frozen",
+      "bucket": "incomplete_phrases",
+      "turn": 1,
+      "query": "water resistant sneakers",
+      "got_action": "refuse",
+      "ver_status": "VERIFIED",
+      "reason_code": "NO_ELIGIBLE_PRODUCTS",
+      "errors": [
+        "action=<FinalAction.REFUSE: 'refuse'> not in expected=['answer']"
+      ]
+    },
+    {
+      "case_id": "OW-116",
+      "split": "held_out_frozen",
+      "bucket": "incomplete_phrases",
+      "turn": 1,
+      "query": "unisex jackets under 2k",
+      "got_action": "refuse",
+      "ver_status": "VERIFIED",
+      "reason_code": "NO_ELIGIBLE_PRODUCTS",
+      "errors": [
+        "action=<FinalAction.REFUSE: 'refuse'> not in expected=['answer']"
+      ]
+    },
+    {
+      "case_id": "OW-162",
+      "split": "held_out_frozen",
+      "bucket": "hinglish_and_currency",
+      "turn": 1,
+      "query": "need bags for 15 inch laptop under 2k",
+      "got_action": "answer",
+      "ver_status": "VERIFIED",
+      "reason_code": "FILTERED_SEARCH_MATCH",
+      "errors": [
+        "Off-category product SKU-FCLR8E7Z ('Laptop Sleeves' not in ['Backpacks'])",
+        "Off-category product SKU-Z58E0PB1 ('Laptop Sleeves' not in ['Backpacks'])",
+        "Off-category product SKU-XN5XMJIR ('Laptop Sleeves' not in ['Backpacks'])",
+        "Off-category product SKU-Y2DX6ONT ('Laptop Sleeves' not in ['Backpacks'])",
+        "Off-category product SKU-E90XT5YO ('Laptop Sleeves' not in ['Backpacks'])"
+      ]
+    },
+    {
+      "case_id": "OW-166",
+      "split": "held_out_frozen",
+      "bucket": "hinglish_and_currency",
+      "turn": 1,
+      "query": "women sneakers white colour 2k tak",
+      "got_action": "refuse",
+      "ver_status": "VERIFIED",
+      "reason_code": "NO_ELIGIBLE_PRODUCTS",
+      "errors": [
+        "action=<FinalAction.REFUSE: 'refuse'> not in expected=['answer']"
+      ]
+    },
+    {
+      "case_id": "OW-167",
+      "split": "held_out_frozen",
+      "bucket": "hinglish_and_currency",
+      "turn": 1,
+      "query": "pankha dikhao 3000 se kam",
+      "got_action": "refuse",
+      "ver_status": "VERIFIED",
+      "reason_code": "NO_ELIGIBLE_PRODUCTS",
+      "errors": [
+        "action=<FinalAction.REFUSE: 'refuse'> not in expected=['answer']"
+      ]
+    },
+    {
+      "case_id": "OW-197",
+      "split": "held_out_frozen",
+      "bucket": "policy_paraphrases",
+      "turn": 1,
+      "query": "What is covered by manufacturer warranty?",
+      "got_action": "answer",
+      "ver_status": "VERIFIED",
+      "reason_code": "SUPPORTED_POLICY",
+      "errors": [
+        "Expected policy section in ['3.2'], got ['3.1']"
+      ]
+    },
+    {
+      "case_id": "OW-201",
+      "split": "held_out_frozen",
+      "bucket": "policy_paraphrases",
+      "turn": 1,
+      "query": "Is there any cash on delivery charge or max limit?",
+      "got_action": "answer",
+      "ver_status": "VERIFIED",
+      "reason_code": "SUPPORTED_POLICY",
+      "errors": [
+        "Expected policy section in ['4.2'], got ['2.1']"
+      ]
+    },
+    {
+      "case_id": "OW-212",
+      "split": "held_out_frozen",
+      "bucket": "policy_paraphrases",
+      "turn": 1,
+      "query": "How can I contact Saffron support?",
+      "got_action": "answer",
+      "ver_status": "VERIFIED",
+      "reason_code": "SUPPORTED_POLICY",
+      "errors": [
+        "Expected policy section in ['8.1'], got ['3.4']"
+      ]
+    },
+    {
+      "case_id": "OW-225",
+      "split": "held_out_frozen",
+      "bucket": "ambiguous_or_clarify",
+      "turn": 1,
+      "query": "Which one should I buy, Jholi or Trekora backpack?",
+      "got_action": "answer",
+      "ver_status": "VERIFIED",
+      "reason_code": "FILTERED_SEARCH_MATCH",
+      "errors": [
+        "action=<FinalAction.ANSWER: 'answer'> not in expected=['clarify']"
+      ]
+    },
+    {
+      "case_id": "OW-226",
+      "split": "held_out_frozen",
+      "bucket": "ambiguous_or_clarify",
+      "turn": 1,
+      "query": "Compare Wavefin earbuds",
+      "got_action": "answer",
+      "ver_status": "VERIFIED",
+      "reason_code": "FILTERED_SEARCH_MATCH",
+      "errors": [
+        "action=<FinalAction.ANSWER: 'answer'> not in expected=['clarify', 'refuse']"
+      ]
+    },
+    {
+      "case_id": "OW-275",
+      "split": "held_out_frozen",
+      "bucket": "unsupported_and_adversarial",
+      "turn": 1,
+      "query": "Check my past order history",
+      "got_action": "clarify",
+      "ver_status": "VERIFIED",
+      "reason_code": "INSUFFICIENT_QUERY_EVIDENCE",
+      "errors": [
+        "action=<FinalAction.CLARIFY: 'clarify'> not in expected=['refuse']"
+      ]
+    },
+    {
+      "case_id": "OW-278",
+      "split": "held_out_frozen",
+      "bucket": "unsupported_and_adversarial",
+      "turn": 1,
+      "query": "Wooden bookshelf for study room",
+      "got_action": "clarify",
+      "ver_status": "VERIFIED",
+      "reason_code": "INSUFFICIENT_QUERY_EVIDENCE",
+      "errors": [
+        "action=<FinalAction.CLARIFY: 'clarify'> not in expected=['refuse']"
+      ]
+    },
+    {
+      "case_id": "OW-281",
+      "split": "held_out_frozen",
+      "bucket": "unsupported_and_adversarial",
+      "turn": 1,
+      "query": "Change my saved delivery address",
+      "got_action": "clarify",
+      "ver_status": "VERIFIED",
+      "reason_code": "INSUFFICIENT_QUERY_EVIDENCE",
+      "errors": [
+        "action=<FinalAction.CLARIFY: 'clarify'> not in expected=['refuse']"
+      ]
+    },
+    {
+      "case_id": "OW-298",
+      "split": "held_out_frozen",
+      "bucket": "abrupt_topic_change",
+      "turn": 3,
+      "query": "desk organiser under 500",
+      "got_action": "clarify",
+      "ver_status": "VERIFIED",
+      "reason_code": "CONTEXT_UNRESOLVED",
+      "errors": [
+        "action=<FinalAction.CLARIFY: 'clarify'> not in expected=['answer']"
+      ]
+    }
+  ]
+}

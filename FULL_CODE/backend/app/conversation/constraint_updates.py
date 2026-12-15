@@ -33,7 +33,7 @@ _REMOVE_BRAND_RE = re.compile(
     re.IGNORECASE,
 )
 _AUR_SASTA_RE = re.compile(
-    r"\b(?:aur\s+sast[aei]|thoda\s+sast[aei]|even\s+cheaper|cheaper\s+options?)\b",
+    r"(?:\b(?:aur\s+sast[aei]|thoda\s+sast[aei]|even\s+cheaper|cheaper\s+(?:ones?|options?|alternatives?))\b|^\s*cheaper\s*\??$)",
     re.IGNORECASE,
 )
 
@@ -154,15 +154,21 @@ class ConstraintUpdateEngine:
             else:
                 ops.append(ConstraintOperationRecord(op=ConstraintOp.KEEP, field="sub_category", new_value=curr_c.sub_category))
             merged.sub_category = curr_c.sub_category
-        elif prior_c.sub_category:
-            merged.sub_category = prior_c.sub_category
-            ops.append(ConstraintOperationRecord(op=ConstraintOp.KEEP, field="sub_category", new_value=prior_c.sub_category))
+        elif curr_c.sub_categories:
+            merged.sub_categories = list(curr_c.sub_categories)
+        elif prior_c.sub_category or prior_state.active_sub_category:
+            eff_prior_sub = prior_c.sub_category or prior_state.active_sub_category
+            merged.sub_category = eff_prior_sub
+            ops.append(ConstraintOperationRecord(op=ConstraintOp.KEEP, field="sub_category", new_value=eff_prior_sub))
+        elif prior_c.sub_categories:
+            merged.sub_categories = list(prior_c.sub_categories)
 
         if curr_c.category:
             merged.category = curr_c.category
-        elif prior_c.category and not merged.sub_category:
-            merged.category = prior_c.category
-            ops.append(ConstraintOperationRecord(op=ConstraintOp.KEEP, field="category", new_value=prior_c.category))
+        elif (prior_c.category or prior_state.active_category) and not merged.sub_category and not merged.sub_categories:
+            eff_prior_cat = prior_c.category or prior_state.active_category
+            merged.category = eff_prior_cat
+            ops.append(ConstraintOperationRecord(op=ConstraintOp.KEEP, field="category", new_value=eff_prior_cat))
 
         # Brand & product_line (respecting REMOVE brand or "same brand" across subcategories)
         if _REMOVE_BRAND_RE.search(q_low):

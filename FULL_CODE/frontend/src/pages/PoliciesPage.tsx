@@ -37,8 +37,12 @@ export default function PoliciesPage() {
         <div>
           <h1 className="font-display text-3xl font-bold">Official Store Policies</h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Saffron Retail Group (`policy.md`) · {polQ.data?.parent_section_count ?? 8} sections,{" "}
-            {polQ.data?.subsection_count ?? 30} subsections
+            Saffron Retail Group (`policy.md`) ·{" "}
+            {polQ.data
+              ? `${polQ.data.parent_section_count} sections, ${polQ.data.subsection_count} subsections`
+              : polQ.isError
+                ? "Policy index unavailable"
+                : "Loading policy sections…"}
           </p>
         </div>
 

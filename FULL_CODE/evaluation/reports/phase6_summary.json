@@ -1,7 +1,7 @@
 {
-  "run_id": "p6-20261214T070242Z",
-  "timestamp_utc": "2026-12-14T07:02:42.272522+00:00",
-  "git_commit": "1e9b1b6",
+  "run_id": "p6-20261214T103133Z",
+  "timestamp_utc": "2026-12-14T10:31:33.729182+00:00",
+  "git_commit": "33db4fd",
   "dataset_checksum_sha256": "3e1b5532f7cdeeb3bc8fdceb29a8e4eea23e01b3b85e07aa867bda5adfa2943a",
   "model_configuration": {
     "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
@@ -22,11 +22,11 @@
     "dataset": "evaluation/phase6_generalization_cases.jsonl",
     "author_source": "developer_synthetic_from_official_db (not externally reviewed)",
     "total_cases": 150,
-    "passed_cases": 150,
-    "pass_rate": 1.0,
+    "passed_cases": 149,
+    "pass_rate": 0.9933,
     "hallucinated_prices": 0,
     "constraint_violations": 0,
-    "citation_errors": 0,
+    "citation_errors": 1,
     "buckets": {
       "product_id_and_misspelling": {
         "total": 20,
@@ -66,15 +66,15 @@
       },
       "adversarial_queries": {
         "total": 10,
-        "passed": 10
+        "passed": 9
       }
     }
   },
   "multiturn_robustness": {
     "total_conversations": 12,
-    "passed_conversations": 12,
+    "passed_conversations": 11,
     "total_turns": 26,
-    "passed_turns": 26,
+    "passed_turns": 25,
     "conversation_reset_verified": true,
     "concurrent_4_threads_ok": true,
     "concurrent_errors": []

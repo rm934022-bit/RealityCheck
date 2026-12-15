@@ -3,13 +3,14 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { FileText, Package, X } from "lucide-react";
 import { api } from "@/api/client";
-import type { SubmissionRecord, TurnDiagnostics } from "@/api/types";
+import type { SubmissionRecord, TurnDiagnostics, VerificationDiagnostics } from "@/api/types";
 import { FactGateBadge } from "@/components/FactGateBadge";
 import { formatAttributeValue, formatInr, formatStockLabel } from "@/lib/utils";
 
 export interface InspectedMessage {
   response: SubmissionRecord;
   diagnostics?: TurnDiagnostics;
+  verification?: VerificationDiagnostics | null;
 }
 
 interface Props {
@@ -65,8 +66,8 @@ export function EvidenceInspector({ selected, initialCitation, onClose }: Props)
     );
   }
 
-  const { response, diagnostics } = selected;
-  const ver = diagnostics?.verification;
+  const { response, diagnostics, verification } = selected;
+  const ver = diagnostics?.verification ?? verification ?? null;
 
   return (
     <div className="flex h-full flex-col overflow-y-auto p-4 space-y-5 text-xs">

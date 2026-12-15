@@ -20,7 +20,8 @@ _ORDINAL_MAP: tuple[tuple[re.Pattern[str], int], ...] = (
 )
 
 _SINGULAR_PRONOUN_RE = re.compile(
-    r"\b(?:this\s+one|that\s+one|iska|iske|iski|uska|uske|uski|isme|usme|wahi|wohi|ye\s+wal[aei]|wo\s+wal[aei]|is\s+it|its\s+(?:price|mrp|discount|warranty|material|colour|color|size|sizes|stock|weight|capacity|rating|wattage|power))\b",
+    r"(?:\b(?:this\s+one|that\s+one|iska|iske|iski|uska|uske|uski|isme|usme|wahi|wohi|ye\s+wal[aei]|wo\s+wal[aei]|is\s+it|does\s+it|has\s+it|will\s+it|its\s+(?:price|mrp|discount|warranty|material|colour|color|size|sizes|stock|weight|capacity|rating|wattage|power))\b"
+    r"|\b(?:order|buy|return|exchange|cancel|check|deliver|ship)\s+it\b)",
     re.IGNORECASE,
 )
 _DUAL_PLURAL_PRONOUN_RE = re.compile(
@@ -28,9 +29,16 @@ _DUAL_PLURAL_PRONOUN_RE = re.compile(
     re.IGNORECASE,
 )
 _RELATIVE_PRICE_RE = re.compile(
-    r"\b(?:the\s+cheaper\s+one|the\s+costlier\s+one|sast[aei]\s+wal[aei]|meh(?:e)?ng[aei]\s+wal[aei]|aur\s+sast[aei]|even\s+cheaper)\b",
+    r"(?:\b(?:the\s+cheaper\s+one|the\s+costlier\s+one|aur\s+sast[aei]|even\s+cheaper|cheaper\s+(?:ones?|options?|alternatives?))\b"
+    r"|(?<!sabse\s)\b(?:sast[aei]\s+wal[aei]|meh(?:e)?ng[aei]\s+wal[aei])\b"
+    r"|^\s*cheaper\s*\??$)",
     re.IGNORECASE,
 )
+_PAGINATION_MORE_RE = re.compile(
+    r"^(?:show\s+more|more(?:\s+(?:options?|results?|products?|items?|ones?))?|next(?:\s+page)?|any\s+other\s+(?:options?|ones?)|other\s+options?|aur\s+(?:dikhao|batao|options?))\s*\??$",
+    re.IGNORECASE,
+)
+_SHOW_OR_SWAP_RE = re.compile(r"\b(?:show|dikhao|instead|more|other|another|cheaper|even\s+cheaper)\b", re.IGNORECASE)
 _SAME_BRAND_TYPE_RE = re.compile(
     r"\b(?:same\s+brand|same\s+model|same\s+company|usi\s+brand\s+ka)\b",
     re.IGNORECASE,
@@ -67,6 +75,7 @@ class ContextReferenceParser:
         category_gate: CategoryGateSignal,
         previous_state: PreviousConversationState | None,
         has_policy_topic: bool = False,
+        has_refinement_signals: bool = False,
     ) -> ContextParseOutcome:
         refs: list[ContextReference] = []
         merged = current_constraints.model_copy(deep=True)
@@ -219,18 +228,37 @@ class ContextReferenceParser:
                 sub_category=previous_state.prior_sub_category,
             )
 
-            # Elliptical variant refinement ("lavender wali", "TPE wali 600 ke andar", or "Is it in stock?" on 1 active SKU)
+            # 8. Contextual refinement / pagination ("lavender wali", "TPE wali 600 ke andar", "more", "in stock?")
+            # Require genuine refinement/pagination/clarification evidence — NEVER blindly swallow unrelated queries!
             has_curr_head_noun = bool(category_gate.matched_sub_categories or category_gate.matched_categories)
-            if not has_curr_head_noun and not has_explicit_entity and not refs and not has_policy_topic:
+            is_pagination_more = bool(_PAGINATION_MORE_RE.search(normalized_query))
+            if (
+                not has_curr_head_noun
+                and not has_explicit_entity
+                and not refs
+                and not has_policy_topic
+                and category_gate.status != "unsupported_type"
+                and (
+                    previous_state.awaiting_clarification
+                    or current_constraints.has_hard_constraints
+                    or has_refinement_signals
+                    or is_pagination_more
+                )
+            ):
                 refs.append(
                     ContextReference(
                         reference_type="variant_refinement",
-                        matched_span=normalized_query,
+                        matched_span=("pagination_more" if is_pagination_more else normalized_query),
                         resolved_product_ids=candidates,
                         is_unresolved=False,
                     )
                 )
-                if len(active_ids) == 1 and merged.exact_product_id is None:
+                if (
+                    len(active_ids) == 1
+                    and merged.exact_product_id is None
+                    and not is_pagination_more
+                    and not _SHOW_OR_SWAP_RE.search(normalized_query)
+                ):
                     merged.exact_product_id = active_ids[0]
 
             # Inherit taxonomy & brand/line if current turn didn't specify a new category/entity

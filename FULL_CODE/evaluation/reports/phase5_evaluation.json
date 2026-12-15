@@ -1,10 +1,10 @@
 {
   "cold_vs_warm_latency": {
-    "cold_first_query_ms": 1983.84,
-    "explicit_warmup_ms": 24.577,
-    "post_warmup_first_query_ms": 26.055,
-    "warm_queries_mean_ms": 23.91,
-    "warm_queries_p95_ms": 26.34,
+    "cold_first_query_ms": 2058.73,
+    "explicit_warmup_ms": 24.328,
+    "post_warmup_first_query_ms": 25.911,
+    "warm_queries_mean_ms": 24.54,
+    "warm_queries_p95_ms": 26.54,
     "reason_mean_exceeded_p95_in_phase4": "Lazy model loading + FAISS worker subprocess spawn ran on Query 1 (~1830 ms), pulling the 40-query mean (67.66 ms) above the 95th percentile (47.94 ms); warmup() eliminates this cold-start spike from customer requests."
   },
   "adversarial_injected_errors": {
@@ -141,8 +141,8 @@
       "total_turns": 29,
       "passed_turns": 29,
       "turn_pass_rate": 1.0,
-      "mean_latency_ms": 26.75,
-      "mean_verification_ms": 0.156,
+      "mean_latency_ms": 27.53,
+      "mean_verification_ms": 0.165,
       "tokens_in": 0,
       "tokens_out": 0,
       "failures": []
@@ -154,7 +154,7 @@
       "total_turns": 29,
       "passed_turns": 29,
       "turn_pass_rate": 1.0,
-      "mean_latency_ms": 26.67,
+      "mean_latency_ms": 26.97,
       "mean_verification_ms": 0.155,
       "tokens_in": 0,
       "tokens_out": 0,

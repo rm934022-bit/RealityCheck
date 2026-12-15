@@ -49,13 +49,15 @@ class TopicSwitchDetector:
                 return TopicTransitionType.PRODUCT_DEPENDENT_POLICY_QUESTION
             return TopicTransitionType.INDEPENDENT_POLICY_QUESTION
 
-        # 2. Pending clarification short reply
+        # 2. Pending clarification short reply (unless user explicitly requests a new search / filter modification)
         if prior_state.pending_clarification is not None:
             new_subs = set(plan.category_gate.matched_sub_categories)
             prior_sub = prior_state.active_sub_category
             # Unless the customer explicitly named a completely different product subcategory or SKU outside candidates
             if new_subs and prior_sub and prior_sub not in new_subs:
                 return TopicTransitionType.NEW_PRODUCT_SEARCH
+            if re.search(r"\b(?:show|dikhao|instead|aur\s+sast[aei]|more)\b", plan.normalized_query, re.IGNORECASE):
+                return TopicTransitionType.REQUIREMENT_MODIFICATION
             return TopicTransitionType.CANDIDATE_SELECTION
 
         # 3. Explicit candidate selection via ordinal, pronoun, or relative price ("first one", "iska", "cheaper one")

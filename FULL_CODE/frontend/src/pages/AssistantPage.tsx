@@ -11,7 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { api, ApiError } from "@/api/client";
-import type { AssistantTurnResult, FinalAction } from "@/api/types";
+import type { AssistantTurnResult, FinalAction, VerificationDiagnostics } from "@/api/types";
 import { EvidenceInspector, type InspectedMessage } from "@/components/EvidenceInspector";
 import { FactGateBadge } from "@/components/FactGateBadge";
 import { useUIStore } from "@/store/useUIStore";
@@ -21,6 +21,7 @@ interface ChatTurnItem {
   userQuery: string;
   response: AssistantTurnResult["response"];
   diagnostics?: AssistantTurnResult["diagnostics"];
+  verification?: VerificationDiagnostics | null;
   pendingClarification?: AssistantTurnResult["state"]["pending_clarification"];
 }
 
@@ -56,43 +57,67 @@ export default function AssistantPage() {
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const consumedUrlQueryRef = useRef<string | null>(null);
+  const skipHistoryFetchForCidRef = useRef<string | null>(null);
 
   const activeSession = sessions.find((s) => s.conversationId === activeConversationId) ?? null;
 
-  // Load persisted messages when switching to an existing saved session
+  // Load persisted messages when switching to an existing saved session or reloading
   useEffect(() => {
     if (!activeSession) {
       setMessages([]);
       setSelectedTurn(null);
       return;
     }
+    if (skipHistoryFetchForCidRef.current === activeSession.conversationId) {
+      skipHistoryFetchForCidRef.current = null;
+      return;
+    }
     const ctrl = new AbortController();
     api
       .getConversationMessages(activeSession.conversationId, activeSession.sessionToken, ctrl.signal)
       .then((res) => {
-        const mapped: ChatTurnItem[] = res.messages.map((m) => ({
-          turn: m.turn,
-          userQuery: m.user_query,
-          response: {
-            question_id: m.question_id,
-            action: m.action,
-            answer_text: m.answer_text,
-            cited_product_ids: m.cited_product_ids,
-            cited_policy_sections: m.cited_policy_sections,
-            stated_prices: m.stated_prices,
-            stated_facts: m.stated_facts,
-            latency_ms: m.latency_ms,
-            tokens_in: m.tokens_in,
-            tokens_out: m.tokens_out,
-          },
-        }));
-        setMessages(mapped);
-        if (mapped.length > 0) {
-          const last = mapped[mapped.length - 1];
-          setSelectedTurn((prev) =>
-            prev?.response.question_id === last.response.question_id ? prev : { response: last.response },
-          );
-        }
+        setMessages((prev) => {
+          const prevByQid = new Map(prev.map((p) => [p.response.question_id, p]));
+          const mapped: ChatTurnItem[] = res.messages.map((m) => {
+            const existing = prevByQid.get(m.question_id);
+            return {
+              turn: m.turn,
+              userQuery: m.user_query,
+              response: {
+                question_id: m.question_id,
+                action: m.action,
+                answer_text: m.answer_text,
+                cited_product_ids: m.cited_product_ids,
+                cited_policy_sections: m.cited_policy_sections,
+                stated_prices: m.stated_prices,
+                stated_facts: m.stated_facts,
+                latency_ms: m.latency_ms,
+                tokens_in: m.tokens_in,
+                tokens_out: m.tokens_out,
+              },
+              diagnostics: existing?.diagnostics,
+              verification: existing?.diagnostics?.verification ?? existing?.verification ?? m.verification ?? null,
+              pendingClarification: existing?.pendingClarification,
+            };
+          });
+          if (mapped.length > 0) {
+            const last = mapped[mapped.length - 1];
+            setSelectedTurn((cur) =>
+              cur?.response.question_id === last.response.question_id
+                ? {
+                    response: last.response,
+                    diagnostics: cur.diagnostics ?? last.diagnostics,
+                    verification: cur.verification ?? last.verification,
+                  }
+                : {
+                    response: last.response,
+                    diagnostics: last.diagnostics,
+                    verification: last.verification,
+                  },
+            );
+          }
+          return mapped;
+        });
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -136,6 +161,7 @@ export default function AssistantPage() {
         ctrl.signal,
       );
 
+      skipHistoryFetchForCidRef.current = res.conversation_id;
       upsertSession({
         conversationId: res.conversation_id,
         sessionToken: tok,
@@ -148,10 +174,15 @@ export default function AssistantPage() {
         userQuery: query,
         response: res.response,
         diagnostics: res.diagnostics,
+        verification: res.diagnostics.verification,
         pendingClarification: res.state.pending_clarification,
       };
       setMessages((prev) => (forceNewConversation ? [item] : [...prev, item]));
-      setSelectedTurn({ response: res.response, diagnostics: res.diagnostics });
+      setSelectedTurn({
+        response: res.response,
+        diagnostics: res.diagnostics,
+        verification: res.diagnostics.verification,
+      });
       setSelectedCitation(null);
       setInput("");
     } catch (err) {
@@ -333,7 +364,11 @@ export default function AssistantPage() {
                   {/* Assistant Grounded Response */}
                   <div
                     onClick={() => {
-                      setSelectedTurn({ response: m.response, diagnostics: m.diagnostics });
+                      setSelectedTurn({
+                        response: m.response,
+                        diagnostics: m.diagnostics,
+                        verification: m.verification,
+                      });
                       setSelectedCitation(null);
                     }}
                     className={`cursor-pointer rounded-2xl border bg-[var(--bg-card)] p-4 transition-colors ${
@@ -348,7 +383,7 @@ export default function AssistantPage() {
                           {actionLabel(m.response.action)}
                         </span>
                         <FactGateBadge
-                          status={m.diagnostics?.verification.release_status ?? "UNAVAILABLE"}
+                          status={m.diagnostics?.verification.release_status ?? m.verification?.release_status ?? "UNAVAILABLE"}
                           compact
                         />
                       </div>
@@ -389,7 +424,11 @@ export default function AssistantPage() {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setSelectedTurn({ response: m.response, diagnostics: m.diagnostics });
+                              setSelectedTurn({
+                                response: m.response,
+                                diagnostics: m.diagnostics,
+                                verification: m.verification,
+                              });
                               setSelectedCitation({ kind: "product", id: pid });
                               setInspectorOpen(true);
                             }}
@@ -404,7 +443,11 @@ export default function AssistantPage() {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setSelectedTurn({ response: m.response, diagnostics: m.diagnostics });
+                              setSelectedTurn({
+                                response: m.response,
+                                diagnostics: m.diagnostics,
+                                verification: m.verification,
+                              });
                               setSelectedCitation({ kind: "policy", id: sec });
                               setInspectorOpen(true);
                             }}

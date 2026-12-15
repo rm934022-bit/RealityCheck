@@ -96,7 +96,13 @@ export default function HomePage() {
                 to="/catalogue"
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-primary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:decoration-[var(--accent)]"
               >
-                Explore Catalogue ({categoriesQ.data?.total_products?.toLocaleString("en-IN") ?? "5,000"} products)
+                Explore Catalogue (
+                {categoriesQ.data
+                  ? `${categoriesQ.data.total_products.toLocaleString("en-IN")} products`
+                  : categoriesQ.isError
+                    ? "catalogue unavailable"
+                    : "loading…"}
+                )
               </Link>
               <Link
                 to="/verification"

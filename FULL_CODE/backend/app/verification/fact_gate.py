@@ -6,8 +6,7 @@ import re
 import time
 
 from app.core.config import MAX_CITED_PRODUCTS
-from app.decision.variant_fact_agreement import extract_authoritative_field
-from app.intelligence.contracts import QueryPlan
+from app.intelligence.contracts import QueryIntent, QueryPlan
 from app.repositories.policy_repository import PolicyRepository
 from app.repositories.product_repository import ProductRepository
 from app.response.response_builder import ComposedDraftResponse
@@ -25,6 +24,12 @@ from app.verification.policy_verifier import PolicyVerifier
 from app.verification.price_guard import PriceGuard
 
 _FAKE_SKU_IN_TEXT_RE = re.compile(r"\b(SKU-[A-Z0-9]{4,16})\b")
+_POLICY_RELEVANCE_CUE_RE = re.compile(
+    r"\b(?:return|returned|returning|swap|exchange|refund|restocking|delivery\s+charges?|shipping\s+(?:charges?|fees?|free)|"
+    r"cash\s+on\s+delivery|cancel(?:lation)?|before\s+dispatch|after\s+dispatch|warranty\s+cover)\b",
+    re.IGNORECASE,
+)
+_BROWSE_PREFIX_RE = re.compile(r"\b(?:show|list|find|dikhao|options|under|below|cheapest)\b", re.IGNORECASE)
 
 
 class FactGate:
@@ -66,6 +71,8 @@ class FactGate:
         is_product_clarification: bool = False,
     ) -> tuple[SubmissionRecord, VerificationDiagnostics]:
         t0 = time.perf_counter()
+        from app.decision.variant_fact_agreement import extract_authoritative_field
+
         claim_results: list[ClaimVerificationResult] = []
         adjustments: list[str] = []
         claims_checked = claims_verified = claims_repaired = claims_blocked = 0
@@ -188,24 +195,25 @@ class FactGate:
                 )
                 adjustments.append("FactGate blocked response after all cited products failed mandatory constraints.")
 
-        # 5. Strip any stray fake SKU tokens in answer_text
-        for m in _FAKE_SKU_IN_TEXT_RE.finditer(answer_text):
-            sku_tok = m.group(1)
-            if sku_tok not in self._valid_pids:
-                invalid_citations += 1
-                claims_blocked += 1
-                msg = f"FactGate stripped ungrounded/fake SKU token {sku_tok!r} from answer_text."
-                adjustments.append(msg)
-                answer_text = answer_text.replace(sku_tok, "[unavailable item]")
-                claim_results.append(
-                    ClaimVerificationResult(
-                        claim_type="free_text_sku",
-                        product_id=sku_tok,
-                        status=VerificationStatus.INVALID_CITATION,
-                        blocked=True,
-                        detail=msg,
+        # 5. Strip any stray fake SKU tokens in answer_text (preserve queried non-existent SKU on legitimate REFUSE)
+        if action != FinalAction.REFUSE:
+            for m in _FAKE_SKU_IN_TEXT_RE.finditer(answer_text):
+                sku_tok = m.group(1)
+                if sku_tok not in self._valid_pids:
+                    invalid_citations += 1
+                    claims_blocked += 1
+                    msg = f"FactGate stripped ungrounded/fake SKU token {sku_tok!r} from answer_text."
+                    adjustments.append(msg)
+                    answer_text = answer_text.replace(sku_tok, "[unavailable item]")
+                    claim_results.append(
+                        ClaimVerificationResult(
+                            claim_type="free_text_sku",
+                            product_id=sku_tok,
+                            status=VerificationStatus.INVALID_CITATION,
+                            blocked=True,
+                            detail=msg,
+                        )
                     )
-                )
 
         # 6. Policy citation & Policy 3.1 warranty verification
         pol_res = self._policy_verifier.verify(
@@ -339,6 +347,192 @@ class FactGate:
             degraded = True
             answer_text = "Sorry, I could not verify the exact price for that item from our catalogue."
             adjustments.append("FactGate blocked response due to unresolvable PriceGuard failure.")
+
+        # 8.5 Query-to-answer relevance, category alignment, and ungrounded prose attribute guard
+        if action == FinalAction.ANSWER and plan is not None:
+            is_policy_intent = (
+                plan.primary_intent in (QueryIntent.POLICY_QUERY, QueryIntent.PRODUCT_POLICY_QUERY)
+                or bool(plan.policy_topics)
+                or (
+                    bool(_POLICY_RELEVANCE_CUE_RE.search(plan.normalized_query))
+                    and not _BROWSE_PREFIX_RE.search(plan.normalized_query)
+                    and not clean_secs
+                    and bool(clean_pids)
+                )
+            )
+            if is_policy_intent and not clean_secs:
+                claims_checked += 1
+                claims_blocked += 1
+                constraint_violations += 1
+                msg = "FactGate blocked policy response lacking cited policy sections."
+                adjustments.append(msg)
+                claim_results.append(
+                    ClaimVerificationResult(
+                        claim_type="query_relevance",
+                        status=VerificationStatus.CONSTRAINT_VIOLATION,
+                        blocked=True,
+                        detail=msg,
+                    )
+                )
+                action = FinalAction.REFUSE
+                clean_pids = []
+                clean_prices = []
+                clean_facts = []
+                degraded = True
+                answer_text = "Sorry, I could not verify the applicable store policy section for that request."
+            elif plan.category_gate.status == "unsupported_type" and clean_pids:
+                claims_checked += 1
+                claims_blocked += 1
+                constraint_violations += 1
+                msg = "FactGate blocked product recommendations for an unsupported product category."
+                adjustments.append(msg)
+                claim_results.append(
+                    ClaimVerificationResult(
+                        claim_type="query_relevance",
+                        status=VerificationStatus.CONSTRAINT_VIOLATION,
+                        blocked=True,
+                        detail=msg,
+                    )
+                )
+                action = FinalAction.REFUSE
+                clean_pids = []
+                clean_prices = []
+                clean_facts = []
+                degraded = True
+                answer_text = "Sorry, Saffron Retail Group does not sell that product category."
+            elif (
+                clean_pids
+                and plan.category_gate.matched_sub_categories
+                and not is_policy_intent
+                and plan.hard_constraints.exact_product_id is None
+                and plan.hard_constraints.product_line is None
+            ):
+                allowed_subs = {sc.strip().lower() for sc in plan.category_gate.matched_sub_categories}
+                rel_kept: list[str] = []
+                for pid in clean_pids:
+                    prod = cited_by_id.get(pid)
+                    if prod is not None and prod.sub_category.strip().lower() in allowed_subs:
+                        rel_kept.append(pid)
+                    else:
+                        claims_checked += 1
+                        claims_blocked += 1
+                        constraint_violations += 1
+                        msg = f"FactGate removed off-category product {pid} ({prod.sub_category if prod else 'unknown'})."
+                        adjustments.append(msg)
+                        claim_results.append(
+                            ClaimVerificationResult(
+                                claim_type="query_relevance",
+                                product_id=pid,
+                                status=VerificationStatus.CONSTRAINT_VIOLATION,
+                                blocked=True,
+                                detail=msg,
+                            )
+                        )
+                if len(rel_kept) != len(clean_pids):
+                    clean_pids = rel_kept
+                    cited_by_id = {pid: cited_by_id[pid] for pid in clean_pids if pid in cited_by_id}
+                    clean_prices = [sp for sp in clean_prices if sp.product_id in cited_by_id]
+                    clean_facts = [sf for sf in clean_facts if sf.product_id in cited_by_id]
+                    if not clean_pids and not clean_secs:
+                        action = FinalAction.REFUSE
+                        degraded = True
+                        answer_text = "Sorry, no catalogue products matched your requested product category."
+
+        if action == FinalAction.ANSWER and clean_pids:
+            # Strip product titles before scanning prose so e.g. 'Cotton' in an official SKU title isn't misflagged
+            prose_scan = answer_text
+            for prod in cited_by_id.values():
+                if prod.title:
+                    prose_scan = prose_scan.replace(prod.title, " ")
+            prose_low = prose_scan.lower()
+
+            # Safeguard 1: Saffron Retail never certifies 'waterproof' (only water_resistant)
+            for wm in re.finditer(r"\bwaterproof\b", prose_low):
+                prefix_ctx = prose_low[max(0, wm.start() - 36) : wm.start()]
+                if not re.search(
+                    r"\b(?:not|no|never|without|neither|nor|rather\s+than|than|does\s+not|doesn't|lacks?|instead\s+of)\s*$",
+                    prefix_ctx.strip(),
+                ):
+                    claims_checked += 1
+                    claims_blocked += 1
+                    msg = "FactGate blocked ungrounded affirmative 'waterproof' claim in response text."
+                    adjustments.append(msg)
+                    claim_results.append(
+                        ClaimVerificationResult(
+                            claim_type="prose_attribute",
+                            field="waterproof",
+                            status=VerificationStatus.UNSUPPORTED,
+                            blocked=True,
+                            detail=msg,
+                        )
+                    )
+                    action = FinalAction.REFUSE
+                    clean_pids = []
+                    clean_prices = []
+                    clean_facts = []
+                    degraded = True
+                    answer_text = "Sorry, I cannot verify a waterproof certification claim; please check water resistance details only."
+                    break
+
+            # Safeguard 2: Single-product ungrounded material/boolean prose assertions
+            if action == FinalAction.ANSWER and len(clean_pids) == 1:
+                lead = cited_by_id.get(clean_pids[0])
+                if lead is not None:
+                    prose_attr_checks: tuple[tuple[str, str, str], ...] = (
+                        (r"\bcotton\s+blend\b", "material", "cotton blend"),
+                        (r"(?<!no )(?<!not )\bcotton\b(?!\s+blend)", "material", "cotton"),
+                        (r"\bstainless\s+steel\b", "material", "stainless steel"),
+                        (r"\bbpa[\s\-]?free\b", "bpa_free", "true"),
+                        (r"\bdishwasher[\s\-]?safe\b", "dishwasher_safe", "true"),
+                        (r"\bmicrowave[\s\-]?safe\b", "microwave_safe", "true"),
+                        (r"\binduction[\s\-]?compatible\b", "induction_compatible", "true"),
+                    )
+                    for pat, attr_k, exp_str in prose_attr_checks:
+                        m_pa = re.search(pat, prose_low)
+                        if not m_pa:
+                            continue
+                        prefix_ctx = prose_low[max(0, m_pa.start() - 28) : m_pa.start()]
+                        if re.search(r"\b(?:not|no|never|without|doesn't|does\s+not|lacks?)\b", prefix_ctx):
+                            continue
+                        # Check authoritative attribute value (and sibling material keys)
+                        keys_to_try = (
+                            [attr_k, "upper_material", "sole_material", "blade_material", "handle_material", "plate_material"]
+                            if attr_k == "material"
+                            else [attr_k]
+                        )
+                        auth_vals: list[object] = []
+                        for tk in keys_to_try:
+                            pres, av = extract_authoritative_field(lead, tk)
+                            if pres and av is not None:
+                                auth_vals.append(av)
+                        matched_auth = any(str(av).strip().lower() == exp_str for av in auth_vals)
+                        if not matched_auth:
+                            claims_checked += 1
+                            claims_blocked += 1
+                            msg = (
+                                f"FactGate blocked ungrounded/contradicted prose claim {m_pa.group(0)!r} "
+                                f"against authoritative {lead.product_id} attributes ({auth_vals or 'missing'})."
+                            )
+                            adjustments.append(msg)
+                            claim_results.append(
+                                ClaimVerificationResult(
+                                    claim_type="prose_attribute",
+                                    product_id=lead.product_id,
+                                    field=attr_k,
+                                    status=(VerificationStatus.CONTRADICTED if auth_vals else VerificationStatus.UNSUPPORTED),
+                                    blocked=True,
+                                    detail=msg,
+                                )
+                            )
+                            action = FinalAction.REFUSE
+                            clean_pids = []
+                            clean_prices = []
+                            clean_facts = []
+                            degraded = True
+                            answer_text = (
+                                f"Sorry, I could not verify that attribute claim for {lead.product_id} against the official catalogue."
+                            )
+                            break
 
         # 9. Clarification candidate count sanity check
         if action == FinalAction.CLARIFY and is_product_clarification and len(clean_pids) < 2:

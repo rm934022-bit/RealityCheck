@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import time
+from typing import Callable
 
 from app.intelligence.ambiguity_detector import AmbiguityDetector
 from app.intelligence.attribute_mapper import AttributeMapper
@@ -32,6 +33,7 @@ from app.intelligence.policy_topic_registry import PolicyTopicRegistry
 from app.intelligence.preference_parser import PreferenceParser
 from app.intelligence.superlative_parser import SuperlativeParser
 from app.retrieval.category_gate import CategoryGate
+from app.retrieval.contracts import PolicyRetrievalResult
 from app.retrieval.entity_resolver import EntityResolver
 from app.retrieval.lexicon import CatalogueLexicon
 from app.retrieval.normalizer import CONVERSATIONAL_STOPWORDS, NEGATION_TOKENS, QueryNormalizer
@@ -59,6 +61,7 @@ class QueryPlanner:
         lexicon: CatalogueLexicon,
         attribute_registry: AttributeRegistry,
         policy_registry: PolicyTopicRegistry | None = None,
+        policy_search_fn: Callable[[str], PolicyRetrievalResult] | None = None,
     ) -> None:
         self._lexicon = lexicon
         self._attr_registry = attribute_registry
@@ -74,7 +77,7 @@ class QueryPlanner:
         self._attribute_mapper = AttributeMapper(self._lexicon, self._attr_registry)
         self._comparison_parser = ComparisonParser(self._lexicon)
         self._superlative_parser = SuperlativeParser(self._attr_registry)
-        self._policy_parser = PolicyIntentParser(self._pol_registry)
+        self._policy_parser = PolicyIntentParser(self._pol_registry, policy_search_fn=policy_search_fn)
         self._context_parser = ContextReferenceParser()
         self._unsupported_detector = UnsupportedRequestDetector()
         self._intent_classifier = IntentClassifier()
@@ -131,6 +134,7 @@ class QueryPlanner:
             normalized_query=norm.normalized_query,
             resolved_entities=resolved_entities,
             category_gate=cat_gate,
+            previous_state=previous_state,
         )
         has_product_entity = any(
             e.entity_type in ("product_id", "brand", "product_line") for e in resolved_entities
@@ -171,6 +175,13 @@ class QueryPlanner:
         )
 
         # 8. Context reference detection & prior-state constraint inheritance
+        has_refine_sigs = bool(
+            attr_outcome.requested_facts
+            or neg_outcome.exclusions
+            or pref_outcome.soft_preferences
+            or attr_outcome.hard_constraints.has_hard_constraints
+            or preliminary_comp_cue
+        )
         ctx_outcome = self._context_parser.parse_and_merge(
             normalized_query=norm.normalized_query,
             current_constraints=attr_outcome.hard_constraints,
@@ -178,6 +189,7 @@ class QueryPlanner:
             category_gate=cat_gate,
             previous_state=previous_state,
             has_policy_topic=bool(pol_outcome.topics),
+            has_refinement_signals=has_refine_sigs,
         )
         effective_constraints = ctx_outcome.merged_constraints
         requested_facts = list(attr_outcome.requested_facts)

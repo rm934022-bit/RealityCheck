@@ -180,6 +180,10 @@ class AttributeMapper:
         if not is_policy_only:
             if active_sub:
                 constraints.sub_category = active_sub
+            elif len(category_gate.matched_sub_categories) > 1:
+                constraints.sub_categories = list(category_gate.matched_sub_categories)
+                if active_cat:
+                    constraints.category = active_cat
             elif active_cat and not category_gate.matched_sub_categories:
                 constraints.category = active_cat
 
@@ -382,6 +386,24 @@ class AttributeMapper:
             if re.search(r"\b(?:colours?|colors?|rang)\b", q) and not colour_ents:
                 _add_fact("colour", span="colour")
 
+        # Fallback filter mapping when user refines browse results with 'waterproof ones' -> water_resistant=True
+        if (
+            not is_policy_only
+            and "water_resistant" not in existing_constraint_keys
+            and not is_polar_question
+            and not any(f.field == "water_resistant" for f in facts)
+            and re.search(r"\bwaterproof\s+(?:ones?|options?|items?|products?|backpacks?|bags?|shoes?|sneakers?|speakers?|earbuds?)\b", q)
+        ):
+            constraints.attribute_constraints.append(
+                AttributeConstraint(
+                    key="water_resistant",
+                    op="eq",
+                    value=True,
+                    source_span="waterproof->water_resistant",
+                )
+            )
+            existing_constraint_keys.add("water_resistant")
+
         # 5. Bed size & Gender constraints on applicable categories
         if active_sub == "Bedsheets" and "bed_size" not in existing_constraint_keys:
             bm = _BED_SIZE_RE.search(q)
@@ -455,10 +477,15 @@ class AttributeMapper:
                     alt_keys = same_unit_alts
 
                 if target_field not in existing_constraint_keys:
+                    attr_op = (
+                        "gte"
+                        if target_field == "fits_laptop_upto_in" and not re.search(r"\bexact(?:ly)?\b", q)
+                        else "eq"
+                    )
                     constraints.attribute_constraints.append(
                         AttributeConstraint(
                             key=target_field,
-                            op="eq",
+                            op=attr_op,
                             value=eff_val,
                             alternative_keys=alt_keys,
                             source_span=num_exp.raw_span,

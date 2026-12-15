@@ -34,8 +34,16 @@ class PolicyAnswerComposer:
                         f"In the catalogue, {lead.title} ({lead.product_id}, ₹{lead.price_inr}) lists a brand warranty of {wval} months."
                     )
                 else:
+                    delivery_note = ""
+                    if any(s.section_id == "2.1" for s in sections):
+                        delivery_note = (
+                            f" At ₹{lead.price_inr}, shipping is free (≥ ₹499)."
+                            if lead.price_inr >= 499
+                            else f" At ₹{lead.price_inr} (below ₹499), a ₹49 delivery charge applies."
+                        )
                     parts.append(
-                        f"Referenced product: {lead.title} ({lead.product_id}, ₹{lead.price_inr}, category: {lead.sub_category})."
+                        f"Referenced product: {lead.title} ({lead.product_id}, ₹{lead.price_inr}, "
+                        f"stock: {lead.stock_status.value}, category: {lead.sub_category}).{delivery_note}"
                     )
 
         return " ".join(parts)

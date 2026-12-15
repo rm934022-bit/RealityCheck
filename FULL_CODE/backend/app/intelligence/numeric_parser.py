@@ -21,7 +21,14 @@ _MEASUREMENT_TAIL_GUARD = (
 
 _NUM_TOKEN = r"([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k(?![a-z]))?"
 _CUR_PREFIX = r"(?:₹|₨|\brs\.?\s*|\binr\s*)"
-_CUR_SUFFIX = r"(?:\s*(?:/-|rs\.?\b|inr\b|rupees?\b|rupaye\b|rupaiye\b))"
+_CUR_SUFFIX = r"(?:\s*(?:/-|rs\.?\b|inr\b|rupees?\b|rupaye\b|rupaiye\b|bucks?\b))"
+
+_POLICY_ORDER_VALUE_CONTEXT_RE = re.compile(
+    r"\b(?:shipping|delivery|cod|cash\s+on\s+delivery|order\s+(?:worth|value|total|above|below|under|of)|cart\s+(?:worth|value|total)|bill|coupon|discount\s+code)\b",
+    re.IGNORECASE,
+)
+_BARE_K_BUDGET_RE = re.compile(r"\b([0-9]+(?:\.[0-9]+)?)\s*(k)\b" + _MEASUREMENT_TAIL_GUARD, re.IGNORECASE)
+_BARE_INT_BUDGET_RE = re.compile(r"(?<![A-Za-z0-9\-₹.,])\b([1-9][0-9]{2,4})\b" + _MEASUREMENT_TAIL_GUARD)
 
 # Budget patterns enforcing strict (<, >) vs inclusive (<=, >=, between) boundaries (Section 8)
 _BETWEEN_BUDGET_RE = re.compile(
@@ -493,5 +500,47 @@ class NumericExpressionParser:
                     operator="eq",
                 )
             )
+
+        # 9. Bare numeric budget shorthand ('backpack 1500', 'earbuds 2k') when no policy/order context exists
+        has_existing_budget = any(
+            r.role in (NumericRole.PRICE_BUDGET, NumericRole.EXACT_PRICE) for r in results
+        )
+        if not has_existing_budget and not _POLICY_ORDER_VALUE_CONTEXT_RE.search(clean):
+            for km in _BARE_K_BUDGET_RE.finditer(clean):
+                if not _claim(km.start(), km.end()):
+                    continue
+                val = _parse_num(km.group(1), km.group(2))
+                if val >= 100:
+                    results.append(
+                        ParsedNumericExpression(
+                            raw_span=km.group(0).strip(),
+                            value=val,
+                            raw_unit="INR",
+                            canonical_unit="inr",
+                            role=NumericRole.PRICE_BUDGET,
+                            mapped_field="price_inr",
+                            operator="lte",
+                            boundary_uncertain=True,
+                        )
+                    )
+            if not any(r.role == NumericRole.PRICE_BUDGET for r in results):
+                has_explicit_sku = bool(re.search(r"\bSKU-[A-Z0-9]{4,}\b", clean, re.IGNORECASE))
+                if not has_explicit_sku:
+                    for bm in _BARE_INT_BUDGET_RE.finditer(clean):
+                        val = _parse_num(bm.group(1), None)
+                        if 100 <= val <= 100000 and _claim(bm.start(), bm.end()):
+                            results.append(
+                                ParsedNumericExpression(
+                                    raw_span=bm.group(0).strip(),
+                                    value=val,
+                                    raw_unit="INR",
+                                    canonical_unit="inr",
+                                    role=NumericRole.PRICE_BUDGET,
+                                    mapped_field="price_inr",
+                                    operator="lte",
+                                    boundary_uncertain=True,
+                                )
+                            )
+                            break
 
         return results

@@ -187,9 +187,11 @@ export interface ConversationTurnMessage {
   stated_prices: StatedPrice[];
   stated_facts: StatedFact[];
   reason_code: string | null;
+  topic_transition?: string;
   latency_ms: number;
   tokens_in: number;
   tokens_out: number;
+  verification?: VerificationDiagnostics | null;
 }
 
 export interface ConversationMessagesResponse {

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from app.conversation.clarification_manager import ClarificationManager
+if TYPE_CHECKING:
+    from app.conversation.clarification_manager import ClarificationManager
+
 from app.decision.contracts import PerFactVariantStatus, VariantAgreementReport
 from app.intelligence.contracts import ExclusionConstraint, QueryPlan, RequestedFact
 from app.repositories.product_repository import ProductRepository
@@ -67,6 +69,8 @@ class VariantFactAgreementEngine:
         product_repo: ProductRepository,
         clarification_manager: ClarificationManager | None = None,
     ) -> None:
+        from app.conversation.clarification_manager import ClarificationManager
+
         self._product_repo = product_repo
         self._clarification_mgr = clarification_manager or ClarificationManager()
 

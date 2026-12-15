@@ -47,14 +47,15 @@ export default function VerificationLabPage() {
   const handleRun = (e: FormEvent) => {
     e.preventDefault();
     const p = prodQ.data;
-    const targetSku = p?.product_id ?? sku.trim().toUpperCase();
+    if (!p) return;
+    const targetSku = p.product_id;
     const numVal = Number(customValue) || 9999;
 
     let action: FinalAction = "answer";
     let answerText = `${targetSku} costs ₹${numVal}.`;
     let citedPids = [targetSku];
     let citedSecs: string[] = [];
-    let statedPrices = p ? [{ product_id: targetSku, price_inr: p.price_inr }] : [];
+    let statedPrices = [{ product_id: targetSku, price_inr: p.price_inr }];
     let statedFacts: Array<{ product_id: string; field: string; value: unknown }> = [];
     let convQueries = [`Tell me about ${targetSku}`];
     let hardConstraints: Record<string, unknown> | null = null;
@@ -75,7 +76,7 @@ export default function VerificationLabPage() {
           {
             product_id: targetSku,
             field: "stock_status",
-            value: p?.stock_status === "in_stock" ? "out_of_stock" : "in_stock",
+            value: p.stock_status === "in_stock" ? "out_of_stock" : "in_stock",
           },
         ];
         break;
@@ -90,14 +91,16 @@ export default function VerificationLabPage() {
         citedSecs = ["99.9"];
         statedPrices = [];
         break;
-      case "budget_violation":
-        answerText = `Recommended: ${targetSku} (₹${p?.price_inr ?? 549}).`;
-        hardConstraints = { max_price_inr: Math.max(10, (p?.price_inr ?? 549) - 100), max_price_inclusive: false };
-        convQueries = [`Show products under ₹${Math.max(10, (p?.price_inr ?? 549) - 100)}`];
+      case "budget_violation": {
+        const strictBudget = Math.max(10, p.price_inr - 100);
+        answerText = `Recommended: ${targetSku} (₹${p.price_inr}).`;
+        hardConstraints = { max_price_inr: strictBudget, max_price_inclusive: false };
+        convQueries = [`Show products under ₹${strictBudget}`];
         break;
+      }
       case "mrp_as_price":
-        answerText = `${targetSku} costs ₹${p?.mrp_inr ?? 1099}.`;
-        statedPrices = [{ product_id: targetSku, price_inr: p?.mrp_inr ?? 1099 }];
+        answerText = `${targetSku} costs ₹${p.mrp_inr}.`;
+        statedPrices = [{ product_id: targetSku, price_inr: p.mrp_inr }];
         break;
       case "wrong_discount":
         answerText = `${targetSku} discount is ₹999.`;
@@ -186,12 +189,17 @@ export default function VerificationLabPage() {
 
             <button
               type="submit"
-              disabled={verifyMut.isPending}
+              disabled={verifyMut.isPending || !prodQ.data}
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               {verifyMut.isPending ? "Running FactGate…" : "Run FactGate Verification"}
             </button>
+            {prodQ.isError && (
+              <p className="text-xs text-[var(--danger)]">
+                Unable to load authoritative SKU record from backend. Check connection or SKU ID.
+              </p>
+            )}
           </form>
 
           {prodQ.data && (

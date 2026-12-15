@@ -9,7 +9,8 @@ from app.intelligence.attribute_registry import AttributeRegistry
 from app.retrieval.contracts import SuperlativeSpec
 
 _CHEAPEST_RE = re.compile(
-    r"\b(?:cheapest|lowest\s+price|least\s+expensive|most\s+affordable|sabse\s+sast[aei]|sabse\s+kam\s+(?:price|daam|rate))\b",
+    r"(?:(?<!not\s)\b(?:cheap|affordable|budget[\s\-]?friendly|inexpensive|economical)\b(?!\s+quality)|"
+    r"\b(?:cheapest|lowest\s+price|least\s+expensive|most\s+affordable|sabse\s+sast[aei]|sabse\s+kam\s+(?:price|daam|rate))\b)",
     re.IGNORECASE,
 )
 _COSTLIEST_RE = re.compile(

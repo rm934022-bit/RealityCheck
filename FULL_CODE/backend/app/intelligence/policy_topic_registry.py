@@ -145,7 +145,7 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Excludes physical/liquid damage, misuse, unauthorised repairs, wear & tear, and consumables (gaskets, filters, batteries).",
         patterns=_p(
-            r"(?=.*\bwarranty\b)(?=.*\b(?:not\s+cover|does\s+not\s+cover|water\s+damage|liquid|physical\s+damage|dropped|tuta|consumables?|gasket)\b)",
+            r"(?=.*\bwarranty\b)(?=.*\b(?:not\s+cover|does\s+not\s+cover|water\s+damage|liquid|spills?|accidental(?:\s+damage)?|physical\s+damage|dropped|tuta|crack(?:ed)?|consumables?|gasket)\b)",
         ),
         priority=25,
     ),
@@ -172,6 +172,7 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         condition_notes="Brand warranty applies only if catalogue entry lists warranty_months; absent warranty_months means no brand warranty (30-day return still applies).",
         patterns=_p(
             r"\b(?:which\s+products\s+carry\s+(?:a\s+)?warranty|warranty\s+policy|brand\s+warranty\s+policy)\b",
+            r"^\s*(?:any\s+)?warranty\s*(?:available|hai|hoga)?\s*\??$",
         ),
         priority=16,
     ),
@@ -185,7 +186,7 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Raise return within 30 days for replacement (subject to stock) or full refund; photos may be requested.",
         patterns=_p(
-            r"(?:\b(?:damaged|defective|wrong\s+item|galat\s+item|tuta\s+hua|missing\s+part)\b|(?<!seal )(?<!seal is )\bbroken\s+item\b)",
+            r"(?:\b(?:damaged|defective|wrong\s+item|galat\s+item|tuta\s+hua|missing\s+part)\b|(?<!seal )(?<!seal is )\bbroken\s+item\b|\b(?:arrived|came|received|delivered)\s+(?:broken|cracked|damaged|defective|wrong)\b)",
         ),
         priority=24,
     ),
@@ -199,6 +200,7 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         condition_notes="Apparel and footwear exchangeable for different size/colour of same product within 30 days (or full refund if out of stock).",
         patterns=_p(
             r"\b(?:exchange|size\s+chota|size\s+bada|different\s+size|different\s+colour|size\s+change|badal\s+sakte)\b",
+            r"(?=.*\b(?:swap|exchange|replace)\b)(?=.*\b(?:size|larger|smaller|bigger|colou?r)\b)",
         ),
         priority=24,
     ),
@@ -212,6 +214,7 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         condition_notes="Free doorstep pickup; no restocking fee.",
         patterns=_p(
             r"\b(?:restocking\s+fee|return\s+charge|return\s+fee|pickup\s+charge|free\s+returns?|return\s+shipping\s+cost)\b",
+            r"(?=.*\b(?:return|returning|wapas)\b)(?=.*\b(?:extra\s+(?:fee|charge)|fee|cost|charge|deduct)\b)",
         ),
         priority=24,
     ),
@@ -224,9 +227,9 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Unused, unwashed, original tags/labels/packaging/free gifts; footwear requires original shoebox.",
         patterns=_p(
-            r"(?=.*\b(?:return|wapas)\b)(?=.*\b(?:tags?|washed|unwashed|shoebox|original\s+box|packaging|worn|free\s+gift)\b)",
+            r"(?=.*\b(?:return|returns|returning|returned|wapas)\b)(?=.*\b(?:condition|tags?|washed|unwashed|shoebox|original\s+box|packaging|worn|free\s+gift)\b)",
         ),
-        priority=23,
+        priority=25,
     ),
     PolicyTopicEntry(
         topic_id="how_to_start_return",
@@ -237,9 +240,9 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Start from My Orders; pickup usually scheduled within 2 business days.",
         patterns=_p(
-            r"\b(?:how\s+to\s+(?:start|initiate|raise)\s+a\s+return|return\s+kaise\s+kare|return\s+process)\b",
+            r"\b(?:how\s+to|where\s+(?:do\s+i|can\s+i|to))\s+(?:start|initiate|raise|request|file)\s+(?:a\s+)?return\b|\b(?:return\s+kaise\s+kare|return\s+process)\b",
         ),
-        priority=22,
+        priority=25,
     ),
     PolicyTopicEntry(
         topic_id="refund_processing_timeline",
@@ -276,7 +279,7 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Most products returnable within 30 days of delivery; exceptions in Section 6.",
         patterns=_p(
-            r"\b(?:return\s+window|return\s+policy|return\s+days|return\s+period|how\s+many\s+days.*return|within\s+how\s+many\s+days.*return|kitne\s+din.*(?:return|wapas))\b",
+            r"\b(?:return\s+window|return\s+policy|return\s+days|return\s+period|(?:how\s+many\s+days|how\s+long|within\s+how\s+many\s+days).*return|kitne\s+din.*(?:return|wapas))\b",
         ),
         priority=19,
     ),
@@ -289,7 +292,8 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Most products are eligible for return within 30 days unless restricted by Section 6 hygiene rules.",
         patterns=_p(
-            r"(?:\b(?:can\s+i\s+return|can\s+we\s+return|returnable|eligible\s+for\s+return|return\s+allowed)\b"
+            r"(?:\b(?:can\s+i\s+return|can\s+we\s+return|returnable|return\s+possible|eligible\s+for\s+return|return\s+allowed)\b"
+            r"|^\s*(?:returns?|return\s+possible|wapas)\s*\??$"
             r"|(?=.*\b(?:return|wapas)\b)(?=.*\b(?:kar\s+sakt[aei]|ho\s+sakt[aei]|ho\s+jayeg[ai]|hog[ai])\b))",
         ),
         priority=17,
@@ -304,7 +308,8 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Free delivery on orders >= ₹499.",
         patterns=_p(
-            r"\b(?:free\s+delivery|free\s+shipping)\b",
+            r"\b(?:free\s+delivery|free\s+shipping|(?:shipping|delivery)\s+(?:is\s+)?free)\b",
+            r"(?=.*\b(?:shipping|delivery|deliver)\b)(?=.*\b(?:free|499|order\s+worth|cart\s+worth|minimum\s+order)\b)",
         ),
         priority=25,
     ),
@@ -318,6 +323,7 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         condition_notes="₹49 delivery charge on orders below ₹499; free on orders >= ₹499.",
         patterns=_p(
             r"\b(?:delivery\s+charges?|delivery\s+fees?|delivery\s+cost|shipping\s+charges?|shipping\s+fees?|shipping\s+cost|delivery\s+kitna\s+lagta|shipping\s+kitna)\b",
+            r"(?=.*\b(?:delivery|shipping)\b)(?=.*\b(?:charges?|fees?|cost)\b)",
         ),
         priority=25,
     ),
@@ -330,7 +336,7 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Metro cities: 2-4 business days; other locations: 4-7 business days.",
         patterns=_p(
-            r"\b(?:delivery\s+time(?:line)?s?|shipping\s+time|how\s+(?:long|many\s+days).*(?:deliver|delivery|reach)|kitne\s+din\s+m(?:e|ein)\s+(?:deliver|aayega))\b",
+            r"\b(?:delivery\s+time(?:line)?s?|shipping\s+time|delivery\s+speed|how\s+(?:long|fast|many\s+days).*(?:deliver|delivery|shipping|reach)|kitne\s+din\s+m(?:e|ein)\s+(?:deliver|aayega))\b",
         ),
         priority=24,
     ),
@@ -343,7 +349,7 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Deliver only within India to serviceable PIN codes; no international shipping.",
         patterns=_p(
-            r"\b(?:international\s+(?:shipping|delivery)|ship\s+outside\s+india|deliver\s+outside\s+india|deliver\s+to\s+(?:usa|uk|dubai|abroad)|serviceable\s+pin\s*codes?)\b",
+            r"\b(?:international\s+(?:shipping|delivery)|(?:ship|deliver)\s+(?:across|all\s+over|everywhere\s+in|anywhere\s+in)\s+india|ship\s+outside\s+india|deliver\s+outside\s+india|deliver\s+to\s+(?:usa|uk|dubai|abroad)|serviceable\s+pin\s*codes?)\b",
         ),
         priority=25,
     ),
@@ -370,6 +376,7 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         condition_notes="Out-of-stock items cannot be ordered; no pre-orders or back-orders; low stock means few units left.",
         patterns=_p(
             r"\b(?:pre[\s\-]?orders?|back[\s\-]?orders?|can\s+i\s+order\s+out\s+of\s+stock)\b",
+            r"(?=.*\blow\s+stock\b)(?=.*\b(?:mean|means|meaning|what|kya|explain)\b)",
         ),
         priority=23,
     ),

@@ -153,6 +153,10 @@ class EvidenceSufficiencyAnalyzer:
                 or bool(plan.hard_constraints.attribute_constraints)
             )
         )
+        has_pagination_ref = any(
+            r.reference_type == "variant_refinement" and r.matched_span == "pagination_more"
+            for r in plan.context_references
+        )
         is_browse = (
             (
                 plan.primary_intent in (QueryIntent.PRODUCT_SEARCH, QueryIntent.PRODUCT_RECOMMENDATION)
@@ -160,6 +164,7 @@ class EvidenceSufficiencyAnalyzer:
                 or QueryIntent.PRODUCT_RECOMMENDATION in all_intents
                 or is_followup_filter_refinement
                 or has_filter_browse_shape
+                or has_pagination_ref
             )
             and not is_comp
             and not is_sup

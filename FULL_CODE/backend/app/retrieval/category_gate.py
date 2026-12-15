@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import re
 
+from rapidfuzz import fuzz
+
 from app.retrieval.contracts import CategoryGateSignal, ResolvedEntity
 from app.retrieval.lexicon import CatalogueLexicon
-from app.retrieval.normalizer import NormalizedQuery
+from app.retrieval.normalizer import CONVERSATIONAL_STOPWORDS, NEGATION_TOKENS, NormalizedQuery
 
 # Derived from the 91 official Saffron Retail subcategories + general bilingual retail head nouns
 # Preserves strict product boundaries: earbuds -> Wireless Earbuds ONLY; earphones -> Wired Earphones ONLY;
@@ -124,6 +126,31 @@ _GENERIC_FOOTWEAR_SUBS: tuple[str, ...] = (
     "Formal Shoes",
     "Kids School Shoes",
 )
+_GENERIC_HEADPHONE_RE = re.compile(
+    r"(?<!wireless\s)(?<!wired\s)(?<!over[\s\-]ear\s)(?<!on[\s\-]ear\s)\b(?:headphones?|headsets?)\b"
+)
+_GENERIC_HEADPHONE_SUBS: tuple[str, ...] = (
+    "Wireless Earbuds",
+    "Wired Earphones",
+)
+_LAPTOP_CARRY_CONTEXT_RE = re.compile(
+    r"\b(?:backpacks?|bags?|sleeves?|compartments?|pockets?|rucksacks?|folios?|covers?|cases?)\b",
+    re.IGNORECASE,
+)
+_FUZZY_SUBCAT_SKIP_TOKENS: frozenset[str] = (
+    CONVERSATIONAL_STOPWORDS
+    | NEGATION_TOKENS
+    | frozenset(
+        {
+            "price", "rate", "cost", "mrp", "discount", "stock", "shipping", "delivery", "return", "refund",
+            "exchange", "warranty", "cancel", "order", "cod", "cheap", "cheaper", "cheapest", "best",
+            "under", "below", "above", "over", "between", "less", "more", "within", "black", "white",
+            "blue", "red", "green", "pink", "grey", "navy", "brown", "cotton", "steel", "plastic",
+            "leather", "polyester", "free", "worth", "only", "same", "first", "second", "third", "ones",
+            "options", "products", "items", "waterproof", "resistant", "compatible", "headphones", "headphone",
+        }
+    )
+)
 
 # Product types explicitly NOT sold by Saffron Retail Group (PACK_README.md Section 2 & 4):
 # Phones, laptops/PCs/printers, TVs/large appliances, groceries/food, medicines, jewellery, vehicles/auto gear.
@@ -189,19 +216,23 @@ _UNSUPPORTED_DOMAIN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (
         re.compile(
             r"\b(?:playstation|ps4|ps5|xbox|nintendo|gaming\s+consoles?|video\s+games?|"
-            r"dslr|digital\s+cameras?|drones?|gopro|smartwatches?|smart\s+watches?|wristwatches?)\b"
+            r"dslr|digital\s+cameras?|drones?|gopro|smartwatch(?:es)?|smart\s+watch(?:es)?|wristwatch(?:es)?|fitness\s+trackers?|fitness\s+bands?)\b"
         ),
         "consoles/cameras/wearables",
     ),
     # Furniture, Mattresses, Pet Supplies, Musical Instruments & Undergarments
     (
         re.compile(
-            r"\b(?:sofas?|couches?|mattresses?|wardrobes?|almirahs?|dining\s+tables?|"
+            r"\b(?:sofas?|couches?|mattresses?|wardrobes?|almirahs?|dining\s+tables?|study\s+tables?|"
+            r"coffee\s+tables?|bookshelves?|recliners?|office\s+chairs?|ergonomic\s+chairs?|"
+            r"over[\s\-]ear\s+headphones?|on[\s\-]ear\s+headphones?|gaming\s+headsets?|"
+            r"bicycles?|treadmills?|exercise\s+bikes?|"
             r"innerwear|underwear|lingerie|briefs?|boxers?|diapers?|"
             r"pet\s+food|dog\s+food|cat\s+food|guitars?|pianos?|violins?|sunglasses|spectacles)\b"
         ),
         "unsupported_retail_category",
     ),
+    (re.compile(r"\bchairs?\b(?!\s+(?:covers?|cushions?))"), "unsupported_retail_category"),
 )
 
 
@@ -210,6 +241,21 @@ class CategoryGate:
 
     def __init__(self, lexicon: CatalogueLexicon) -> None:
         self._lexicon = lexicon
+        # Catalogue-derived head nouns & singular forms for generalizable RapidFuzz typo matching
+        self._fuzzy_subcat_terms: list[tuple[str, str]] = []
+        for sc in sorted(self._lexicon.sub_category_to_category):
+            low = sc.lower()
+            self._fuzzy_subcat_terms.append((low, sc))
+            if low.endswith("s") and not low.endswith("ss") and len(low) > 5:
+                self._fuzzy_subcat_terms.append((low[:-1], sc))
+            if low == "ethnic footwear":
+                self._fuzzy_subcat_terms.append(("kolhapuri", sc))
+            elif low == "electric kettles":
+                self._fuzzy_subcat_terms.append(("kettle", sc))
+            elif low == "bluetooth speakers":
+                self._fuzzy_subcat_terms.append(("speaker", sc))
+            elif low == "mixer grinders":
+                self._fuzzy_subcat_terms.append(("mixer", sc))
 
     def evaluate(
         self,
@@ -235,6 +281,8 @@ class CategoryGate:
                     check_text = check_text.replace("dishwasher safe", "")
                 if domain_label == "tvs/large_appliances" and "microwave safe" in check_text:
                     check_text = check_text.replace("microwave safe", "")
+                if domain_label == "laptops" and _LAPTOP_CARRY_CONTEXT_RE.search(check_text):
+                    continue
                 match = pattern.search(check_text)
                 if match:
                     hit_str = f"{match.group(0)} ({domain_label})"
@@ -253,10 +301,14 @@ class CategoryGate:
                 if noun_label not in matched_nouns:
                     matched_nouns.append(noun_label)
 
-        # Handle generic 'shoes' only when no specific shoe subcategory matched
+        # Handle generic 'shoes' / 'headphones' only when no specific shoe/audio subcategory matched
         if not matched_subs and _GENERIC_SHOE_RE.search(qtext):
             matched_subs.extend(_GENERIC_FOOTWEAR_SUBS)
             matched_nouns.append("shoes")
+
+        if not matched_subs and not unsupported_hits and _GENERIC_HEADPHONE_RE.search(qtext):
+            matched_subs.extend(_GENERIC_HEADPHONE_SUBS)
+            matched_nouns.append("headphones")
 
         # Handle standalone 'iron' carefully (brand 'Ironnest' or material 'cast iron' != Small Appliances 'Irons')
         if not matched_subs and re.search(r"\birons?\b", qtext):
@@ -265,6 +317,38 @@ class CategoryGate:
             ):
                 matched_subs.append("Irons")
                 matched_nouns.append("iron")
+
+        # RapidFuzz general spelling-variation fallback against the 91 catalogue sub-categories
+        if not matched_subs and not unsupported_hits:
+            entity_spans_low = {
+                e.matched_span.lower() for e in resolved_entities if e.entity_type in ("brand", "product_line", "product_id")
+            }
+            toks = [t for t in normalized.content_tokens if t not in _FUZZY_SUBCAT_SKIP_TOKENS and not t.isdigit()]
+            best_score = 0.0
+            best_sub: str | None = None
+            best_span = ""
+            second_score = 0.0
+            for win_len in (2, 1):
+                for i in range(len(toks) - win_len + 1):
+                    cand_span = " ".join(toks[i : i + win_len])
+                    if len(cand_span) < 5 or cand_span in entity_spans_low:
+                        continue
+                    for ref_term, sc in self._fuzzy_subcat_terms:
+                        if abs(len(cand_span) - len(ref_term)) > 3:
+                            continue
+                        sim = float(fuzz.ratio(cand_span, ref_term))
+                        if sim >= 80.0:
+                            if best_sub is None or sim > best_score:
+                                if best_sub is not None and sc != best_sub:
+                                    second_score = best_score
+                                best_score = sim
+                                best_sub = sc
+                                best_span = cand_span
+                            elif sc != best_sub and sim > second_score:
+                                second_score = sim
+            if best_sub is not None and (best_score - second_score) >= 3.0:
+                matched_subs.append(best_sub)
+                matched_nouns.append(best_span)
 
         # Incorporate resolved brand / product_line taxonomy hints
         entity_brands = [e for e in resolved_entities if e.entity_type == "brand"]

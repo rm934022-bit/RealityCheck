@@ -43,9 +43,9 @@ _ACCOUNT_SPECIFIC_RE = re.compile(
 )
 
 _LIVE_ORDER_TRACKING_RE = re.compile(
-    r"(?:\b(?:where\s+is\s+my\s+order|track\s+my\s+order|mera\s+order\s+(?:kaha|kab)|order\s+status\s+for)\b"
-    r"|\border\s*(?:id|no|number|#)?\s*[a-z]{1,4}\d{3,}\b"
-    r"|\border\s*(?:id|no|number|#)\s*[A-Z0-9\-]{3,}\b)",
+    r"(?:\b(?:where\s+is\s+my\s+(?:order|package|parcel|shipment)|track\s+(?:my\s+|the\s+)?(?:order|package|parcel|shipment|courier)|mera\s+order\s+(?:kaha|kab)|order\s+status\s+for)\b"
+    r"|\b(?:order|tracking)\s*(?:id|no|number|#)?\s*[a-z]{1,4}\d{3,}\b"
+    r"|\b(?:order|tracking)\s*(?:id|no|number|#)\s*[A-Z0-9\-]{3,}\b)",
     re.IGNORECASE,
 )
 
@@ -57,8 +57,18 @@ _CHECKOUT_EXECUTION_RE = re.compile(
 
 _UNSUPPORTED_SPECS_RE = re.compile(
     r"\b(?:processor|ram\s+size|internal\s+storage|megapixels?|camera\s+mp|refresh\s+rate|"
+    r"bluetooth\s+codec|codecs?|aptx|ldac|aac|sbc|driver\s+size|frequency\s+response|impedance|"
     r"calories|nutrition\s+facts|protein\s+per\s+100g|expiry\s+date|manufacturing\s+date|"
     r"mileage\s+kmpl|horsepower|engine\s+cc|country\s+of\s+origin|waterproof)\b",
+    re.IGNORECASE,
+)
+_WATERPROOF_FILTER_CUE_RE = re.compile(
+    r"(?:\bwaterproof\s+(?:ones?|options?|items?|products?|backpacks?|bags?|shoes?|sneakers?|speakers?|earbuds?)\b"
+    r"|^\s*(?:show|find|list|only|prefer|want|need|filter)\b.*\bwaterproof\b)",
+    re.IGNORECASE,
+)
+_WATERPROOF_POLAR_CLAIM_RE = re.compile(
+    r"(?:^\s*(?:is|are|does|kya)\b.*\bwaterproof\b|\bwaterproof\s+(?:hai|hai\s+kya|certified|guaranteed)\b|\?)",
     re.IGNORECASE,
 )
 
@@ -148,7 +158,11 @@ class UnsupportedRequestDetector:
         trk_hits = [m.group(0) for txt in (normalized_query, original_query) for m in _LIVE_ORDER_TRACKING_RE.finditer(txt)]
         if trk_hits:
             has_specific_order_num = bool(
-                re.search(r"\border\s*(?:id|no|number|#)?\s*(?:#?[A-Z]{1,4}\d{3,}|[A-Z0-9\-]{4,})\b", original_query, re.IGNORECASE)
+                re.search(
+                    r"\b(?:order|package|parcel|shipment|tracking)\s*(?:id|no|number|#)?\s*(?:#?[A-Z]{1,4}\d{3,}|[A-Z0-9\-]{4,})\b",
+                    original_query,
+                    re.IGNORECASE,
+                )
             )
             signals.append(
                 UnsupportedRequestSignal(
@@ -182,6 +196,9 @@ class UnsupportedRequestDetector:
 
         # 8. Unsupported technical/nutritional specifications absent from the catalogue schema
         spec_hits = [m.group(0) for m in _UNSUPPORTED_SPECS_RE.finditer(normalized_query)]
+        if spec_hits and all(h.lower() == "waterproof" for h in spec_hits):
+            if _WATERPROOF_FILTER_CUE_RE.search(normalized_query) and not _WATERPROOF_POLAR_CLAIM_RE.search(raw_low or normalized_query):
+                spec_hits = []
         if spec_hits:
             signals.append(
                 UnsupportedRequestSignal(

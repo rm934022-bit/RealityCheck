@@ -170,10 +170,29 @@ class PolicyDecisionHelper:
 
         if has_named_sku_or_line and relevant_products:
             selected_prods = relevant_products[: min(len(relevant_products), 3)]
+            req_f_names = {rf.field for rf in plan.requested_facts}
+            sel_sids = {s.section_id for s in selected_sections}
+            # Include explicitly requested commercial facts (or price when Section 2.1 delivery threshold applies)
+            if len(selected_prods) == 1:
+                lead = selected_prods[0]
+                if "price_inr" in req_f_names or "2.1" in sel_sids:
+                    supported_facts.append(
+                        SupportedFactItem(product_id=lead.product_id, field="price_inr", value=lead.price_inr)
+                    )
+                if "stock_status" in req_f_names:
+                    supported_facts.append(
+                        SupportedFactItem(
+                            product_id=lead.product_id,
+                            field="stock_status",
+                            value=lead.stock_status.value,
+                        )
+                    )
+                if "mrp_inr" in req_f_names:
+                    supported_facts.append(
+                        SupportedFactItem(product_id=lead.product_id, field="mrp_inr", value=lead.mrp_inr)
+                    )
             # If warranty was also checked on this product, attach warranty_months or Policy 3.1 flag
-            if any(s.section_id == "3.1" for s in selected_sections) or any(
-                rf.field == "warranty_months" for rf in plan.requested_facts
-            ):
+            if "3.1" in sel_sids or "warranty_months" in req_f_names:
                 if variant_report.requires_policy_3_1_warranty_citation:
                     req_warranty_3_1 = True
                 else:

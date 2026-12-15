@@ -76,6 +76,7 @@ class ProductConstraints(BaseModel):
     exact_title: str | None = None
     category: str | None = None
     sub_category: str | None = None
+    sub_categories: list[str] = Field(default_factory=list)
     brand: str | None = None
     product_line: str | None = None
 
@@ -101,6 +102,7 @@ class ProductConstraints(BaseModel):
                 self.exact_title is not None,
                 self.category is not None,
                 self.sub_category is not None,
+                bool(self.sub_categories),
                 self.brand is not None,
                 self.product_line is not None,
                 self.min_price_inr is not None,

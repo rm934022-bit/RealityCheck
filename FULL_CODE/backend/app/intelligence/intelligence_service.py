@@ -117,10 +117,14 @@ class IntelligenceService:
             if self._planner is None:
                 attr_reg: AttributeRegistry = get_cached_attribute_registry(self._db_path)
                 pol_reg = PolicyTopicRegistry()
+                r_svc = self._retrieval_svc
                 self._planner = QueryPlanner(
                     lexicon=self._retrieval_svc.product_engine.lexicon,
                     attribute_registry=attr_reg,
                     policy_registry=pol_reg,
+                    policy_search_fn=lambda q_text: r_svc.retrieve_policies(
+                        PolicyRetrievalQuery(query=q_text, limit=3, mode="hybrid")
+                    ),
                 )
             return self._planner, self._retrieval_svc
 

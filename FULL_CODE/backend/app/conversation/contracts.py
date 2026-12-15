@@ -14,6 +14,7 @@ from app.intelligence.contracts import (
 )
 from app.retrieval.contracts import ProductConstraints
 from app.schemas.submission import FinalAction, StatedFact, StatedPrice
+from app.schemas.verification import VerificationDiagnostics
 
 
 class ConstraintOp(str, Enum):
@@ -120,6 +121,9 @@ class ConversationTurnMessage(BaseModel):
     reason_code: str
     topic_transition: TopicTransitionType
     latency_ms: float = Field(ge=0.0)
+    tokens_in: int = 0
+    tokens_out: int = 0
+    verification: VerificationDiagnostics | None = None
     created_at_utc: str
 
 

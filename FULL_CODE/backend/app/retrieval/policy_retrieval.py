@@ -131,7 +131,7 @@ _TOPIC_RULES: tuple[_TopicRule, ...] = (
         "warranty_exclusions",
         ("3.3",),
         re.compile(
-            r"(?=.*\bwarranty\b)(?=.*\b(?:water\s+damage|liquid|physical\s+damage|dropped|tuta|battery|consumable|cover\s+not|not\s+cover)\b)"
+            r"(?=.*\bwarranty\b)(?=.*\b(?:water\s+damage|liquid|spills?|accidental(?:\s+damage)?|physical\s+damage|dropped|tuta|crack(?:ed)?|battery|consumable|cover\s+not|not\s+cover)\b)"
         ),
         priority_weight=1.35,
     ),
@@ -200,13 +200,16 @@ _TOPIC_RULES: tuple[_TopicRule, ...] = (
     _TopicRule(
         "international_or_pincode_delivery",
         ("2.3",),
-        re.compile(r"\b(?:international|outside\s+india|abroad|usa|dubai|uk|pin\s*code|serviceable)\b"),
+        re.compile(r"\b(?:international|outside\s+india|across\s+india|abroad|usa|dubai|uk|pin\s*code|serviceable)\b"),
         priority_weight=1.4,
     ),
     _TopicRule(
         "free_delivery_charges",
         ("2.1",),
-        re.compile(r"\b(?:free\s+delivery|free\s+shipping|delivery\s+charge|delivery\s+fee|shipping\s+charge|shipping\s+cost)\b"),
+        re.compile(
+            r"(?:\b(?:free\s+delivery|free\s+shipping|(?:shipping|delivery)\s+(?:is\s+)?free|delivery\s+charge|delivery\s+fee|shipping\s+charge|shipping\s+fee|shipping\s+cost)\b"
+            r"|(?=.*\b(?:shipping|delivery)\b)(?=.*\b(?:free|499|order\s+worth|charges?|fees?)\b))"
+        ),
         priority_weight=1.4,
     ),
     _TopicRule(

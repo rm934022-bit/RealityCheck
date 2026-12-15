@@ -24,6 +24,7 @@ from app.repositories.product_repository import ProductRepository
 from app.retrieval.contracts import ProductConstraints
 from app.schemas.api import ProductOut
 from app.schemas.submission import SubmissionRecord
+from app.schemas.verification import VerificationDiagnostics
 
 
 @dataclass
@@ -192,6 +193,7 @@ class ConversationStateManager:
         displayed_product_ids: list[str],
         pending_clarification: PendingClarification | None,
         comparison_target_ids: list[str],
+        verification: VerificationDiagnostics | None = None,
         session_token: str | None = None,
     ) -> ConversationState:
         """Persist updated ConversationState and turn log atomically."""
@@ -293,6 +295,9 @@ class ConversationStateManager:
             reason_code=reason_code,
             topic_transition=transition,
             latency_ms=record.latency_ms,
+            tokens_in=record.tokens_in,
+            tokens_out=record.tokens_out,
+            verification=verification,
             created_at_utc=now,
         )
         return self._repo.save_turn(

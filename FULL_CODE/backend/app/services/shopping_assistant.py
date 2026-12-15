@@ -467,6 +467,15 @@ class ShoppingAssistantService:
             plan=plan,
             retrieval=product_result,
         )
+        is_pagination_more = any(
+            r.reference_type == "variant_refinement" and r.matched_span == "pagination_more"
+            for r in plan.context_references
+        )
+        if is_pagination_more and prior_state.displayed_product_ids and relevant_products:
+            seen_ids = set(prior_state.displayed_product_ids)
+            unseen_prods = [p for p in relevant_products if p.product_id not in seen_ids]
+            if unseen_prods:
+                relevant_products = unseen_prods
         sufficiency = self._sufficiency_analyzer.analyze(
             plan=plan,
             resolved_context=prepared.resolved_context,
@@ -585,6 +594,7 @@ class ShoppingAssistantService:
             displayed_product_ids=list(record.cited_product_ids),
             pending_clarification=pending_clar,
             comparison_target_ids=comp_ids,
+            verification=ver_diag,
             session_token=effective_token,
         )
 
@@ -797,10 +807,14 @@ class ShoppingAssistantService:
             )
             return product_result, policy_result
 
+        is_pagination = any(
+            r.reference_type == "variant_refinement" and r.matched_span == "pagination_more"
+            for r in plan.context_references
+        )
         product_result = retrieval_svc.retrieve_products(
             RetrievalQuery(
                 query=plan.original_query,
-                limit=25,
+                limit=(50 if is_pagination else 25),
                 mode=retrieval_mode,
                 auto_extract_constraints=False,
                 constraints=plan.hard_constraints,
