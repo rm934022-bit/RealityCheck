@@ -10,7 +10,8 @@ from app.retrieval.contracts import SuperlativeSpec
 
 _CHEAPEST_RE = re.compile(
     r"(?:(?<!not\s)\b(?:cheap|affordable|budget[\s\-]?friendly|inexpensive|economical)\b(?!\s+quality)|"
-    r"\b(?:cheapest|lowest\s+price|least\s+expensive|most\s+affordable|sabse\s+sast[aei]|sabse\s+kam\s+(?:price|daam|rate))\b)",
+    r"\b(?:cheapest|lowest\s+price|least\s+expensive|most\s+affordable|sabse\s+sast[aei]|sabse\s+kam\s+(?:price|daam|rate))\b|"
+    r"\b(?:sast[aei]\s+wal[aei]\s+(?:dikhao|chahiye)|(?:dikhao|show|find)\s+[\w\s\-]*\bsast[aei]\s+wal[aei])\b)",
     re.IGNORECASE,
 )
 _COSTLIEST_RE = re.compile(

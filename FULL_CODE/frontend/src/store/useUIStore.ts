@@ -8,10 +8,25 @@ export interface SavedSession {
   updatedAt: string;
 }
 
+export type ResponseSpeed = "normal" | "fast" | "instant";
+
+export interface ToastNotice {
+  id: number;
+  message: string;
+  tone: "info" | "success" | "warning";
+}
+
 interface UIState {
   theme: "light" | "dark";
   toggleTheme: () => void;
   setTheme: (theme: "light" | "dark") => void;
+
+  responseSpeed: ResponseSpeed;
+  setResponseSpeed: (speed: ResponseSpeed) => void;
+
+  toast: ToastNotice | null;
+  showToast: (message: string, tone?: ToastNotice["tone"]) => void;
+  clearToast: () => void;
 
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
@@ -37,6 +52,13 @@ export const useUIStore = create<UIState>()(
       theme: "light",
       toggleTheme: () => set((s) => ({ theme: s.theme === "light" ? "dark" : "light" })),
       setTheme: (theme) => set({ theme }),
+
+      responseSpeed: "normal",
+      setResponseSpeed: (responseSpeed) => set({ responseSpeed }),
+
+      toast: null,
+      showToast: (message, tone = "info") => set({ toast: { id: Date.now(), message, tone } }),
+      clearToast: () => set({ toast: null }),
 
       sidebarOpen: true,
       setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
@@ -77,6 +99,7 @@ export const useUIStore = create<UIState>()(
       name: "realitycheck-ui-v1",
       partialize: (s) => ({
         theme: s.theme,
+        responseSpeed: s.responseSpeed,
         compareIds: s.compareIds,
         sessions: s.sessions,
         activeConversationId: s.activeConversationId,

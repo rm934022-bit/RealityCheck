@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from app.conversation.clarification_manager import ClarificationManager
 from app.conversation.contracts import (
     ClarificationOption,
@@ -116,6 +118,24 @@ class DecisionEngine:
                 rule_trace=trace,
             )
 
+        # 4b. Explicit reset / start-over commands clear filters cleanly without misclassifying as category search
+        if re.search(
+            r"^\s*(?:start\s+over|new\s+search|reset\s+(?:filters?|search|conversation)|forget\s+previous|naya\s+search)\s*\.?\s*$",
+            plan.normalized_query,
+            re.IGNORECASE,
+        ):
+            trace.append("explicit_search_reset_clarify")
+            return DecisionResult(
+                action=FinalAction.CLARIFY,
+                reason_code=DecisionReasonCode.INSUFFICIENT_QUERY_EVIDENCE,
+                clarification_prompt_hint=(
+                    "Your previous filters and search context have been cleared. "
+                    "What product, category, or store policy would you like to check next?"
+                ),
+                applicable_constraints=plan.hard_constraints,
+                rule_trace=trace,
+            )
+
         # 5. Pure greeting / zero-evidence unknown query
         if (
             plan.primary_intent == QueryIntent.UNKNOWN
@@ -202,6 +222,29 @@ class DecisionEngine:
                 plan=plan,
                 product_retrieval=product_retrieval,
                 trace=trace,
+            )
+
+        # 10b. Single-target or incomplete comparison cue ("Compare Wavefin earbuds") with >=2 distinct matching options
+        if (
+            plan.comparison is None
+            and re.search(r"\b(?:compare|comparison|difference\s+between|farak\s+kya|kya\s+farak)\b", plan.normalized_query, re.IGNORECASE)
+            and len(relevant_products) >= 2
+        ):
+            cands = relevant_products[: min(len(relevant_products), 8)]
+            opts = self._build_clarification_options(cands)
+            trace.append(f"ambiguous_comparison_targets_clarify={len(cands)}")
+            return DecisionResult(
+                action=FinalAction.CLARIFY,
+                reason_code=DecisionReasonCode.COMPARISON_TARGET_AMBIGUOUS,
+                selected_products=cands,
+                selected_product_ids=[p.product_id for p in cands],
+                facts_requested=req_fact_names,
+                clarification_options=opts,
+                clarification_prompt_hint=(
+                    "Which specific products or SKUs would you like to compare, and on which attribute (price, rating, weight, capacity, or warranty)?"
+                ),
+                applicable_constraints=plan.hard_constraints,
+                rule_trace=trace,
             )
 
         # 11. Zero eligible products matching all mandatory constraints (Section 15, 16 & PACK_README 6.3)

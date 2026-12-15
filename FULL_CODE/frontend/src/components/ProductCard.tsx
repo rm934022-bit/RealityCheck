@@ -13,7 +13,7 @@ interface Props {
 
 export function ProductCard({ product, layout = "grid", onInspectEvidence }: Props) {
   const navigate = useNavigate();
-  const { compareIds, addCompareId, removeCompareId } = useUIStore();
+  const { compareIds, addCompareId, removeCompareId, showToast } = useUIStore();
   const inCompare = compareIds.includes(product.product_id);
 
   const stockColor =
@@ -26,8 +26,12 @@ export function ProductCard({ product, layout = "grid", onInspectEvidence }: Pro
   const handleToggleCompare = () => {
     if (inCompare) {
       removeCompareId(product.product_id);
+      showToast(`Removed ${product.product_id} from compare`, "info");
+    } else if (compareIds.length >= 4) {
+      showToast("Compare limit reached (max 4 SKUs)", "warning");
     } else {
       addCompareId(product.product_id);
+      showToast(`Added ${product.product_id} to compare`, "success");
     }
   };
 
@@ -37,7 +41,7 @@ export function ProductCard({ product, layout = "grid", onInspectEvidence }: Pro
 
   return (
     <article
-      className={`rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 transition-colors hover:border-[var(--border-strong)] ${
+      className={`rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-sm ${
         layout === "list" ? "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" : "flex flex-col gap-3"
       }`}
     >

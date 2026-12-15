@@ -9,6 +9,41 @@ from app.schemas.api import ProductOut
 from app.schemas.submission import StatedPrice
 
 _DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+# Immutable product identifier span pattern (must NEVER be altered by currency/budget regexes)
+_SKU_IDENT_RE = re.compile(r"\bSKU-[A-Z0-9]{4,16}\b", re.IGNORECASE)
+_INDEX_ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+
+def _alpha_token(idx: int) -> str:
+    """Encode an integer index without digits or 'RS'/'INR' substrings so regexes never match inside placeholders."""
+    out: list[str] = []
+    n = idx
+    for _ in range(4):
+        out.append(_INDEX_ALPHA[n % 26])
+        n //= 26
+    return "".join(out)
+
+
+def mask_product_identifiers(text: str) -> tuple[str, dict[str, str]]:
+    """Replace complete product identifiers (e.g. SKU-RS6WOT7G, SKU-4CTINR8P) with safe inert tokens."""
+    mapping: dict[str, str] = {}
+
+    def _sub(m: re.Match[str]) -> str:
+        tok = f"__SKUTOK_{_alpha_token(len(mapping))}__"
+        mapping[tok] = m.group(0)
+        return tok
+
+    masked = _SKU_IDENT_RE.sub(_sub, text or "")
+    return masked, mapping
+
+
+def restore_product_identifiers(text: str, mapping: dict[str, str]) -> str:
+    """Restore original product identifiers verbatim after currency processing."""
+    out = text
+    for tok, orig in mapping.items():
+        out = out.replace(tok, orig)
+    return out
+
 
 # Exact rupee-amount and shopper-number patterns aligned with official R3 rupee rules
 _CURRENCY_RE = re.compile(
@@ -31,7 +66,8 @@ def _parse_amount(num_s: str, k_s: str | None) -> float:
 def extract_conversation_budget_numbers(conversation_queries: list[str]) -> set[float]:
     nums: set[float] = set()
     for txt in conversation_queries:
-        norm = unicodedata.normalize("NFKC", txt or "").translate(_DEVANAGARI_DIGITS)
+        masked, _ = mask_product_identifiers(txt or "")
+        norm = unicodedata.normalize("NFKC", masked).translate(_DEVANAGARI_DIGITS)
         for m in _SHOPPER_NUM_RE.finditer(norm):
             if m.group(3):
                 continue
@@ -45,7 +81,8 @@ def extract_conversation_budget_numbers(conversation_queries: list[str]) -> set[
 
 def extract_free_text_rupee_amounts(text: str) -> list[float]:
     out: list[float] = []
-    norm = unicodedata.normalize("NFKC", text or "").translate(_DEVANAGARI_DIGITS)
+    masked, _ = mask_product_identifiers(text or "")
+    norm = unicodedata.normalize("NFKC", masked).translate(_DEVANAGARI_DIGITS)
     for m in _CURRENCY_RE.finditer(norm):
         if m.group(1):
             out.append(_parse_amount(m.group(1), m.group(2)))
@@ -102,7 +139,8 @@ class PriceValidator:
                 allowed |= {pr, mrp, mrp - pr}
 
         # 3. Inspect free-text rupee amounts in answer_text and neutralize any ungrounded currency token
-        norm_text = unicodedata.normalize("NFKC", answer_text or "").translate(_DEVANAGARI_DIGITS)
+        masked_text, sku_map = mask_product_identifiers(answer_text or "")
+        norm_text = unicodedata.normalize("NFKC", masked_text).translate(_DEVANAGARI_DIGITS)
 
         def _check_currency_match(m: re.Match[str]) -> str:
             amt = _parse_amount(m.group(1), m.group(2)) if m.group(1) else _parse_amount(m.group(3), m.group(4))
@@ -112,7 +150,8 @@ class PriceValidator:
             raw_num = (m.group(1) or m.group(3) or "").strip()
             return raw_num
 
-        safe_text = _CURRENCY_RE.sub(_check_currency_match, norm_text) if extract_free_text_rupee_amounts(norm_text) else answer_text
-        if adjustments and safe_text != norm_text:
-            return safe_text, clean_prices, adjustments
+        if extract_free_text_rupee_amounts(answer_text or ""):
+            safe_masked = _CURRENCY_RE.sub(_check_currency_match, norm_text)
+            if adjustments and safe_masked != norm_text:
+                return restore_product_identifiers(safe_masked, sku_map), clean_prices, adjustments
         return answer_text, clean_prices, adjustments

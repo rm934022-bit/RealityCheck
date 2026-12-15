@@ -1,11 +1,14 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Layout } from "@/components/Layout";
 import { FactGateBadge } from "@/components/FactGateBadge";
 import { ProductCard } from "@/components/ProductCard";
 import { EvidenceInspector } from "@/components/EvidenceInspector";
+import { ProgressiveMarkdown } from "@/components/ProgressiveMarkdown";
+import { CitationPill } from "@/components/CitationPopover";
+import { ToastHost } from "@/components/ToastHost";
 import CataloguePage from "@/pages/CataloguePage";
 import { useUIStore } from "@/store/useUIStore";
 import type { ProductOut } from "@/api/types";
@@ -172,5 +175,97 @@ describe("RealityCheck Frontend Components", () => {
     expect(screen.getByText("Verified")).toBeInTheDocument();
     expect(screen.getByText("3 / 3")).toBeInTheDocument();
     expect(screen.getByText("SKU-JRA5EIMA.warranty_months")).toBeInTheDocument();
+  });
+
+  it("renders ProgressiveMarkdown immediately for historical turns, instant mode, and reduced motion", () => {
+    const verifiedText = "**SKU-JRA5EIMA** costs **₹549** (MRP ₹1,099).\n\n- Stock: In Stock\n- Warranty: 6 months";
+    const onComplete = vi.fn();
+
+    const { rerender } = render(
+      <ProgressiveMarkdown text={verifiedText} animate={false} speed="normal" onRevealComplete={onComplete} />,
+    );
+    expect(screen.getByText("SKU-JRA5EIMA")).toBeInTheDocument();
+    expect(screen.getByText(/₹549/)).toBeInTheDocument();
+    expect(screen.getByText(/Warranty: 6 months/)).toBeInTheDocument();
+    expect(document.querySelector(".rc-cursor")).toBeNull();
+
+    // Fast/instant live mode must also reveal exact verified copy immediately
+    rerender(<ProgressiveMarkdown text={verifiedText} animate={true} speed="instant" />);
+    expect(screen.getByText("SKU-JRA5EIMA")).toBeInTheDocument();
+    expect(screen.getByText(/₹549/)).toBeInTheDocument();
+
+    // Simulate OS prefers-reduced-motion: reduce
+    vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+      matches: query.includes("prefers-reduced-motion"),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    rerender(<ProgressiveMarkdown text={verifiedText} animate={true} speed="normal" />);
+    expect(screen.getByText(/Warranty: 6 months/)).toBeInTheDocument();
+    expect(document.querySelector(".rc-cursor")).toBeNull();
+  });
+
+  it("supports pausing and skipping progressive reveal without losing verified text", () => {
+    const longText =
+      "Verified grounded summary for **SKU-JRA5EIMA** priced at ₹549 with genuine manufacturer warranty and local fulfilment coverage across India.";
+    const onComplete = vi.fn();
+
+    const { rerender } = render(
+      <ProgressiveMarkdown
+        text={longText}
+        animate={true}
+        speed="normal"
+        paused={true}
+        revealedComplete={false}
+        onRevealComplete={onComplete}
+      />,
+    );
+    // Paused right after start should hold without calling onRevealComplete
+    expect(onComplete).not.toHaveBeenCalled();
+
+    // Skipping via "Show complete response" (revealedComplete=true) must immediately show 100% of verified facts
+    rerender(
+      <ProgressiveMarkdown
+        text={longText}
+        animate={true}
+        speed="normal"
+        paused={false}
+        revealedComplete={true}
+        onRevealComplete={onComplete}
+      />,
+    );
+    expect(screen.getByText(/local fulfilment coverage across India/)).toBeInTheDocument();
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(document.querySelector(".rc-cursor")).toBeNull();
+  });
+
+  it("updates responseSpeed preference and shows/clears toast notices via ToastHost", () => {
+    useUIStore.setState({ responseSpeed: "normal", toast: null });
+    render(<ToastHost />);
+
+    act(() => {
+      useUIStore.getState().setResponseSpeed("fast");
+      useUIStore.getState().showToast("Response copied to clipboard", "success");
+    });
+    expect(useUIStore.getState().responseSpeed).toBe("fast");
+    expect(useUIStore.getState().toast?.message).toBe("Response copied to clipboard");
+    expect(screen.getByRole("status")).toHaveTextContent("Response copied to clipboard");
+  });
+
+  it("renders CitationPill and reveals Evidence Inspector on click", () => {
+    const onInspect = vi.fn();
+    renderWithProviders(
+      <CitationPill kind="product" id="SKU-JRA5EIMA" active={false} onInspect={onInspect} />,
+    );
+    const pill = screen.getByRole("button", { name: "SKU-JRA5EIMA" });
+    fireEvent.mouseEnter(pill);
+    expect(screen.getByText(/Click to inspect authoritative record for SKU-JRA5EIMA/i)).toBeInTheDocument();
+    fireEvent.click(pill);
+    expect(onInspect).toHaveBeenCalledTimes(1);
   });
 });

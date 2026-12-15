@@ -291,7 +291,30 @@ export default function CataloguePage() {
 
       {/* Results */}
       {isLoading ? (
-        <p className="py-12 text-center text-sm text-[var(--text-secondary)]">Loading catalogue products…</p>
+        <div
+          aria-label="Loading catalogue products"
+          className={
+            viewMode === "grid"
+              ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+              : "flex flex-col gap-3"
+          }
+        >
+          {Array.from({ length: viewMode === "grid" ? 8 : 5 }).map((_, idx) => (
+            <div
+              key={idx}
+              className={`animate-pulse rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 ${
+                viewMode === "list" ? "flex items-center gap-4" : "space-y-3"
+              }`}
+            >
+              <div className={viewMode === "list" ? "h-20 w-24 shrink-0 rounded-lg bg-[var(--bg-secondary)]" : "h-28 w-full rounded-lg bg-[var(--bg-secondary)]"} />
+              <div className="flex-1 space-y-2">
+                <div className="h-3 w-24 rounded bg-[var(--bg-secondary)]" />
+                <div className="h-4 w-4/5 rounded bg-[var(--bg-secondary)]" />
+                <div className="h-3 w-1/2 rounded bg-[var(--bg-secondary)]" />
+              </div>
+            </div>
+          ))}
+        </div>
       ) : isError ? (
         <p className="py-12 text-center text-sm text-[var(--danger)]">
           Failed to load catalogue products. Ensure the FastAPI backend is running.

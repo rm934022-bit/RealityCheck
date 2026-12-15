@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ShieldAlert, ShieldCheck } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { CheckCircle2, ShieldAlert, ShieldCheck, Wrench } from "lucide-react";
 import { api } from "@/api/client";
 import type { FactGateVerifyResponse, FinalAction } from "@/api/types";
 import { FactGateBadge } from "@/components/FactGateBadge";
+import { cardStaggerContainer, cardStaggerItem, MOTION_EASE } from "@/lib/motion";
 import { formatInr } from "@/lib/utils";
 
 type ScenarioKey =
@@ -251,55 +253,114 @@ export default function VerificationLabPage() {
                 Select a scenario and run FactGate to inspect live backend claim-level verification.
               </p>
             ) : (
-              <div className="space-y-4 text-xs">
-                <div className="grid grid-cols-2 gap-3 rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-3 sm:grid-cols-4 tabular-nums">
-                  <div>
-                    <span className="text-[var(--text-muted)]">Released Action</span>
-                    <p className="font-mono-code font-semibold uppercase">{result.record.action}</p>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`${scenario}-${result.diagnostics.verification_latency_ms}-${result.diagnostics.release_status}`}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2, ease: MOTION_EASE }}
+                  className="space-y-4 text-xs"
+                >
+                  {/* Step-by-step trace driven exclusively by real backend diagnostics */}
+                  <motion.ol
+                    variants={cardStaggerContainer}
+                    initial="hidden"
+                    animate="visible"
+                    className="grid gap-2 sm:grid-cols-3"
+                    aria-label="FactGate verification trace"
+                  >
+                    <motion.li
+                      variants={cardStaggerItem}
+                      className="rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-2.5 space-y-0.5"
+                    >
+                      <span className="font-mono-code text-[10px] uppercase text-[var(--text-muted)]">
+                        1. Authoritative Lookup
+                      </span>
+                      <p className="font-semibold text-[var(--text-primary)]">
+                        {prodQ.data ? `${prodQ.data.product_id} (${formatInr(prodQ.data.price_inr)})` : sku}
+                      </p>
+                    </motion.li>
+                    <motion.li
+                      variants={cardStaggerItem}
+                      className="rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-2.5 space-y-0.5"
+                    >
+                      <span className="font-mono-code text-[10px] uppercase text-[var(--text-muted)]">
+                        2. Claim Verification
+                      </span>
+                      <p className="font-semibold text-[var(--text-primary)] inline-flex items-center gap-1">
+                        {result.diagnostics.release_status === "BLOCKED" ? (
+                          <ShieldAlert className="h-3.5 w-3.5 text-[var(--danger)]" />
+                        ) : result.diagnostics.release_status === "REPAIRED" ? (
+                          <Wrench className="h-3.5 w-3.5 text-[var(--warning)]" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[var(--verified)]" />
+                        )}
+                        {result.diagnostics.release_status}
+                      </p>
+                    </motion.li>
+                    <motion.li
+                      variants={cardStaggerItem}
+                      className="rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-2.5 space-y-0.5"
+                    >
+                      <span className="font-mono-code text-[10px] uppercase text-[var(--text-muted)]">
+                        3. Backend Duration
+                      </span>
+                      <p className="font-semibold text-[var(--text-primary)] tabular-nums">
+                        {result.diagnostics.verification_latency_ms} ms measured
+                      </p>
+                    </motion.li>
+                  </motion.ol>
+
+                  <div className="grid grid-cols-2 gap-3 rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-3 sm:grid-cols-4 tabular-nums">
+                    <div>
+                      <span className="text-[var(--text-muted)]">Released Action</span>
+                      <p className="font-mono-code font-semibold uppercase">{result.record.action}</p>
+                    </div>
+                    <div>
+                      <span className="text-[var(--text-muted)]">Checked / Repaired</span>
+                      <p className="font-semibold">
+                        {result.diagnostics.claims_checked} / {result.diagnostics.claims_repaired}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[var(--text-muted)]">Blocked / Violations</span>
+                      <p className="font-semibold">
+                        {result.diagnostics.claims_blocked} / {result.diagnostics.constraint_violations_detected}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[var(--text-muted)]">Duration</span>
+                      <p className="font-semibold">{result.diagnostics.verification_latency_ms} ms</p>
+                    </div>
                   </div>
+
                   <div>
-                    <span className="text-[var(--text-muted)]">Checked / Repaired</span>
-                    <p className="font-semibold">
-                      {result.diagnostics.claims_checked} / {result.diagnostics.claims_repaired}
+                    <p className="font-semibold text-[var(--text-secondary)]">Safe Released Text</p>
+                    <p className="mt-1 rounded-lg border border-[var(--border)] bg-[var(--bg-main)] p-3 text-sm text-[var(--text-primary)]">
+                      {result.record.answer_text}
                     </p>
                   </div>
-                  <div>
-                    <span className="text-[var(--text-muted)]">Blocked / Violations</span>
-                    <p className="font-semibold">
-                      {result.diagnostics.claims_blocked} / {result.diagnostics.constraint_violations_detected}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[var(--text-muted)]">Duration</span>
-                    <p className="font-semibold">{result.diagnostics.verification_latency_ms} ms</p>
-                  </div>
-                </div>
 
-                <div>
-                  <p className="font-semibold text-[var(--text-secondary)]">Safe Released Text</p>
-                  <p className="mt-1 rounded-lg border border-[var(--border)] bg-[var(--bg-main)] p-3 text-sm text-[var(--text-primary)]">
-                    {result.record.answer_text}
-                  </p>
-                </div>
+                  {result.diagnostics.adjustments.length > 0 && (
+                    <div>
+                      <p className="font-semibold text-[var(--text-secondary)]">Detected Errors & Adjustments</p>
+                      <ul className="mt-1 list-disc pl-5 space-y-1 text-[var(--warning)]">
+                        {result.diagnostics.adjustments.map((adj, i) => (
+                          <li key={i}>{adj}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
-                {result.diagnostics.adjustments.length > 0 && (
                   <div>
-                    <p className="font-semibold text-[var(--text-secondary)]">Detected Errors & Adjustments</p>
-                    <ul className="mt-1 list-disc pl-5 space-y-1 text-[var(--warning)]">
-                      {result.diagnostics.adjustments.map((adj, i) => (
-                        <li key={i}>{adj}</li>
-                      ))}
-                    </ul>
+                    <p className="font-semibold text-[var(--text-secondary)]">Released Structured Payload</p>
+                    <pre className="mt-1 max-h-52 overflow-auto rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-3 font-mono-code text-[11px]">
+                      {JSON.stringify(result.record, null, 2)}
+                    </pre>
                   </div>
-                )}
-
-                <div>
-                  <p className="font-semibold text-[var(--text-secondary)]">Released Structured Payload</p>
-                  <pre className="mt-1 max-h-52 overflow-auto rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-3 font-mono-code text-[11px]">
-                    {JSON.stringify(result.record, null, 2)}
-                  </pre>
-                </div>
-              </div>
+                </motion.div>
+              </AnimatePresence>
             )}
           </div>
         </div>

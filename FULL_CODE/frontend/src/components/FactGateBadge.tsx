@@ -1,5 +1,7 @@
+import { motion } from "motion/react";
 import { AlertTriangle, CheckCircle2, HelpCircle, ShieldAlert, Wrench } from "lucide-react";
 import type { VerificationDiagnostics, VerificationStatus } from "@/api/types";
+import { MOTION_DURATIONS, MOTION_EASE } from "@/lib/motion";
 
 interface Props {
   status?: VerificationStatus | "UNAVAILABLE";
@@ -27,52 +29,85 @@ export function FactGateBadge({ status, verification, compact = false }: Props) 
 
     if (!factsOk) {
       return (
-        <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-2 py-0.5 text-xs font-medium text-[var(--danger)]">
+        <motion.span
+          initial={{ opacity: 0, y: 2 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: MOTION_DURATIONS.message, ease: MOTION_EASE }}
+          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-2 py-0.5 text-xs font-medium text-[var(--danger)]"
+        >
           <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
           Unverified facts
-        </span>
+        </motion.span>
       );
     }
 
     if (!relevanceOk || !policyOk || !compOk) {
       return (
-        <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--warning)]/30 bg-[var(--warning-bg)] px-2 py-0.5 text-xs font-medium text-[var(--warning)]">
+        <motion.span
+          initial={{ opacity: 0, y: 2 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: MOTION_DURATIONS.message, ease: MOTION_EASE }}
+          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--warning)]/30 bg-[var(--warning-bg)] px-2 py-0.5 text-xs font-medium text-[var(--warning)]"
+        >
           <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
           {compact ? "Facts only (relevance unverified)" : "Facts verified · Relevance unverified"}
-        </span>
+        </motion.span>
       );
     }
 
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--verified)]/25 bg-[var(--verified-bg)] px-2 py-0.5 text-xs font-medium text-[var(--verified)]">
+      <motion.span
+        initial={{ opacity: 0, scale: 0.97 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: MOTION_DURATIONS.message, ease: MOTION_EASE }}
+        className="inline-flex items-center gap-1.5 rounded-md border border-[var(--verified)]/25 bg-[var(--verified-bg)] px-2 py-0.5 text-xs font-medium text-[var(--verified)]"
+      >
         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
         {compact ? "Verified" : "Facts & relevance verified"}
-      </span>
+      </motion.span>
     );
   }
 
   if (effectiveStatus === "REPAIRED") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--warning)]/30 bg-[var(--warning-bg)] px-2 py-0.5 text-xs font-medium text-[var(--warning)]">
+      <motion.span
+        initial={{ opacity: 0, y: 2 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: MOTION_DURATIONS.message, ease: MOTION_EASE }}
+        className="inline-flex items-center gap-1.5 rounded-md border border-[var(--warning)]/30 bg-[var(--warning-bg)] px-2 py-0.5 text-xs font-medium text-[var(--warning)]"
+      >
         <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
         Repaired by FactGate
-      </span>
+      </motion.span>
     );
   }
 
   if (effectiveStatus === "UNSUPPORTED") {
+    const scopeLabel =
+      verification?.verification_scope === "insufficient_evidence"
+        ? compact
+          ? "Unverified / Clarifying"
+          : "Clarification · No facts verified"
+        : verification?.verification_scope === "partial_unverified_intent"
+          ? "Partial · Intent unverified"
+          : "Unsupported claim";
     return (
       <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--warning)]/30 bg-[var(--warning-bg)] px-2 py-0.5 text-xs font-medium text-[var(--warning)]">
         <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-        Unsupported claim
+        {scopeLabel}
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-2 py-0.5 text-xs font-medium text-[var(--danger)]">
+    <motion.span
+      initial={{ opacity: 0, y: 2 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: MOTION_DURATIONS.message, ease: MOTION_EASE }}
+      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-2 py-0.5 text-xs font-medium text-[var(--danger)]"
+    >
       <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
       {effectiveStatus === "BLOCKED" ? "Blocked" : effectiveStatus.replace(/_/g, " ")}
-    </span>
+    </motion.span>
   );
 }

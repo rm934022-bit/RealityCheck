@@ -138,6 +138,42 @@ class ConstraintUpdateEngine:
 
         has_same_brand = any(r.reference_type == "same_brand_or_type" for r in plan.context_references)
 
+        # Preserve explicit or contextually resolved single product SKU for factual/policy follow-ups
+        # (never lock onto the prior SKU when the shopper asks to show/switch to another colour, material, or option!)
+        wants_variant_swap = bool(re.search(r"\b(?:show|dikhao|instead|another|other|more)\b", q_low))
+        if curr_c.exact_product_id:
+            merged.exact_product_id = curr_c.exact_product_id
+            ops.append(ConstraintOperationRecord(op=ConstraintOp.KEEP, field="exact_product_id", new_value=curr_c.exact_product_id))
+        elif (
+            not wants_variant_swap
+            and not resolved_context.is_ambiguous_or_unresolved
+            and len(resolved_context.resolved_product_ids) == 1
+            and (
+                transition == TopicTransitionType.PRODUCT_DEPENDENT_POLICY_QUESTION
+                or (
+                    resolved_context.reference_type in ("pronoun_singular", "ordinal_selection")
+                    and not curr_c.attribute_constraints
+                )
+            )
+        ):
+            merged.exact_product_id = resolved_context.resolved_product_ids[0]
+            ops.append(
+                ConstraintOperationRecord(
+                    op=ConstraintOp.KEEP,
+                    field="exact_product_id",
+                    new_value=merged.exact_product_id,
+                    reason=f"Retained contextually resolved SKU ({resolved_context.reference_type}).",
+                )
+            )
+        elif (
+            not wants_variant_swap
+            and transition == TopicTransitionType.PRODUCT_DEPENDENT_POLICY_QUESTION
+            and prior_c.exact_product_id
+            and not (curr_c.brand or curr_c.product_line)
+        ):
+            merged.exact_product_id = prior_c.exact_product_id
+            ops.append(ConstraintOperationRecord(op=ConstraintOp.KEEP, field="exact_product_id", new_value=prior_c.exact_product_id))
+
         # Taxonomy inheritance
         if curr_c.sub_category:
             if prior_c.sub_category and prior_c.sub_category != curr_c.sub_category:

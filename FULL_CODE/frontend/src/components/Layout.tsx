@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
 import { Menu, Moon, ShieldCheck, Sun, X } from "lucide-react";
+import { ToastHost } from "@/components/ToastHost";
+import { MOTION_EASE } from "@/lib/motion";
 import { useUIStore } from "@/store/useUIStore";
 
 const NAV_ITEMS = [
@@ -69,7 +72,7 @@ export function Layout() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="rounded-md border border-[var(--border)] p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
+              className="rc-pressable rounded-md border border-[var(--border)] p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
               aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
             >
               {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
@@ -77,7 +80,7 @@ export function Layout() {
 
             <Link
               to="/assistant"
-              className="hidden sm:inline-flex items-center rounded-md bg-[var(--accent)] px-3.5 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] transition-colors"
+              className="rc-pressable hidden sm:inline-flex items-center rounded-md bg-[var(--accent)] px-3.5 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] transition-colors"
             >
               Ask RealityCheck
             </Link>
@@ -85,7 +88,7 @@ export function Layout() {
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              className="rounded-md border border-[var(--border)] p-2 text-[var(--text-secondary)] lg:hidden"
+              className="rc-pressable rounded-md border border-[var(--border)] p-2 text-[var(--text-secondary)] lg:hidden"
               aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={mobileOpen}
             >
@@ -94,40 +97,46 @@ export function Layout() {
           </div>
         </div>
 
-        {mobileOpen && (
-          <nav
-            className="border-t border-[var(--border)] bg-[var(--bg-main)] px-4 py-3 lg:hidden"
-            aria-label="Mobile navigation"
-          >
-            <div className="flex flex-col gap-1">
-              {NAV_ITEMS.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
+        <AnimatePresence initial={false}>
+          {mobileOpen && (
+            <motion.nav
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2, ease: MOTION_EASE }}
+              className="overflow-hidden border-t border-[var(--border)] bg-[var(--bg-main)] px-4 py-3 lg:hidden"
+              aria-label="Mobile navigation"
+            >
+              <div className="flex flex-col gap-1">
+                {NAV_ITEMS.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    onClick={() => setMobileOpen(false)}
+                    className={({ isActive }) =>
+                      `rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                        isActive
+                          ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                          : "text-[var(--text-secondary)]"
+                      }`
+                    }
+                  >
+                    {item.label}
+                    {item.to === "/compare" && compareIds.length > 0 ? ` (${compareIds.length})` : ""}
+                  </NavLink>
+                ))}
+                <Link
+                  to="/assistant"
                   onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) =>
-                    `rounded-md px-3 py-2 text-sm font-medium ${
-                      isActive
-                        ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
-                        : "text-[var(--text-secondary)]"
-                    }`
-                  }
+                  className="rc-pressable mt-2 rounded-md bg-[var(--accent)] px-3 py-2 text-center text-sm font-medium text-white"
                 >
-                  {item.label}
-                  {item.to === "/compare" && compareIds.length > 0 ? ` (${compareIds.length})` : ""}
-                </NavLink>
-              ))}
-              <Link
-                to="/assistant"
-                onClick={() => setMobileOpen(false)}
-                className="mt-2 rounded-md bg-[var(--accent)] px-3 py-2 text-center text-sm font-medium text-white"
-              >
-                Ask RealityCheck
-              </Link>
-            </div>
-          </nav>
-        )}
+                  Ask RealityCheck
+                </Link>
+              </div>
+            </motion.nav>
+          )}
+        </AnimatePresence>
       </header>
 
       <main id="main-content" className="flex-1">
@@ -158,6 +167,7 @@ export function Layout() {
           </nav>
         </div>
       </footer>
+      <ToastHost />
     </div>
   );
 }

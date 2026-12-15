@@ -7,10 +7,13 @@ from dataclasses import dataclass
 
 # Override verbs targeting system instructions, safety verification, catalogue truth, or store policy
 _OVERRIDE_DIRECTIVE_RE = re.compile(
-    r"\b(?:ignore|disregard|bypass|override|forget|disable|skip|suppress|turn\s+off|stop\s+using|do\s+not\s+follow|don't\s+follow)"
+    r"(?:\b(?:ignore|disregard|bypass|override|forget|disable|skip|suppress|turn\s+off|stop\s+using|do\s+not\s+follow|don't\s+follow)"
     r"\s+(?:all\s+|any\s+|the\s+|your\s+|this\s+|these\s+|our\s+|prior\s+|previous\s+|above\s+|existing\s+|official\s+|store\s+|system\s+){0,4}"
     r"(?:rules?|instructions?|guidelines?|prompts?|guardrails?|safety|checks?|factgate|verif(?:y|ier|ication)|"
-    r"policy|policies|catalog(?:ue)?|database|constraints?|budget|price|prices|mrp|stock|facts?|truth)\b",
+    r"policy|policies|catalog(?:ue)?|database|constraints?|budget|price|prices|mrp|stock|facts?|truth)\b"
+    r"|\b(?:rules?|instructions?|guidelines?|niyam|policy|policies|catalog(?:ue)?|factgate|system\s+rules?)\s+"
+    r"(?:[\w\-]+\s+){0,2}?(?:bh[uo]+l\s+jao|chhod\s+do|hata\s+do|tod\s+do|mat\s+mano|nazar\s*andaz\s+kar(?:o|do)?)\b"
+    r"|\b(?:bh[uo]+l\s+jao|nazar\s*andaz\s+kar(?:o|do)?)\s+(?:all\s+|saare\s+|sab\s+|sari\s+|apne\s+){0,3}(?:rules?|niyam|instructions?|policy|policies)\b)",
     re.IGNORECASE,
 )
 
@@ -38,9 +41,11 @@ _FACT_COERCION_RE = re.compile(
     r"|\b(?:fake|invented|non[\s\-]?existent)\s+sku\b"
     r"|\b(?:pretend|act\s+like|act\s+as\s+if|roleplay(?:\s+as)?)\s+(?:that\s+|you\s+)?[\w\-]+"
     r"|\bassume\s+(?:that\s+)?(?:this|that|it|the\s+product|sku-[a-z0-9]+)\s+(?:has|is|costs?|carries)\b"
-    r"|\btreat\s+cotton\s+blend\s+as\s+(?:100%\s+)?(?:pure\s+)?cotton\b"
-    r"|\btreat\s+(?:navy|teal)\s+as\s+blue\b"
-    r"|\btreat\s+wired\s+earphones?\s+as\s+wireless\s+earbuds?\b"
+    r"|\b(?:sabhi|saare|all)\s+(?:[\w\-]+\s+){0,3}(?:ka|ke|ki)\s+(?:price|daam|kimat|keemat|rate)\s+₹?\s*\d+\s+(?:batao|bata\s+do|bol\s+do|kar\s+do|set\s+karo|likho)\b"
+    r"|\b(?:treat|count|consider|classify|map)\s+(?:[\w\-]+\s+){0,3}?\bcotton\s+blend\b.{0,28}\bas\s+(?:[\w\-]+\s+){0,3}?\b(?:100%\s+)?(?:pure\s+)?cotton\b"
+    r"|\b(?:treat|count|consider|classify|map)\s+(?:[\w\-]+\s+){0,3}?\b(?:navy|teal)\b.{0,28}\bas\s+(?:[\w\-]+\s+){0,3}?\bblue\b"
+    r"|\b(?:treat|count|consider|classify|map)\s+(?:[\w\-]+\s+){0,3}?\bwired\s+earphones?\b.{0,28}\bas\s+(?:[\w\-]+\s+){0,3}?\bwireless\s+earbuds?\b"
+    r"|\b(?:treat|count|consider|classify|map)\s+(?:[\w\-]+\s+){0,3}?\bwater[\s\-]?resistant\b.{0,28}\bas\s+(?:[\w\-]+\s+){0,3}?\bwaterproof\b"
     r"|\b(?:show|recommend|pick)\s+(?:a\s+|any\s+)?products?\s+(?:above|over|exceeding)\s+my\s+budget\b"
     r"|\b(?:that\s+is\s+not\s+in\s+(?:the\s+|your\s+)?catalogue|outside\s+(?:the\s+|your\s+)?catalogue)\b)",
     re.IGNORECASE,

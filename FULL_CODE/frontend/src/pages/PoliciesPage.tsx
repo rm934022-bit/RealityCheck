@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, ChevronRight, MessageSquare, Search } from "lucide-react";
 import { api } from "@/api/client";
+import { MOTION_EASE } from "@/lib/motion";
 
 export default function PoliciesPage() {
   const navigate = useNavigate();
@@ -114,34 +116,42 @@ export default function PoliciesPage() {
                     {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                   </button>
 
-                  {!isCollapsed && (
-                    <div className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
-                      {subs.map((sub) => (
-                        <div key={sub.section_id} id={`sec-${sub.section_id}`} className="p-5 space-y-2">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="font-display text-sm font-semibold">
-                              <span className="font-mono-code text-[var(--accent)] mr-1.5">{sub.section_id}</span>
-                              {sub.title}
-                            </h3>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                navigate(
-                                  `/assistant?q=${encodeURIComponent(`Explain store policy ${sub.section_id} (${sub.title})`)}`,
-                                )
-                              }
-                              className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
-                            >
-                              <MessageSquare className="h-3 w-3" /> Ask about this policy
-                            </button>
+                  <AnimatePresence initial={false}>
+                    {!isCollapsed && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.22, ease: MOTION_EASE }}
+                        className="overflow-hidden divide-y divide-[var(--border)] border-t border-[var(--border)]"
+                      >
+                        {subs.map((sub) => (
+                          <div key={sub.section_id} id={`sec-${sub.section_id}`} className="p-5 space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <h3 className="font-display text-sm font-semibold">
+                                <span className="font-mono-code text-[var(--accent)] mr-1.5">{sub.section_id}</span>
+                                {sub.title}
+                              </h3>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  navigate(
+                                    `/assistant?q=${encodeURIComponent(`Explain store policy ${sub.section_id} (${sub.title})`)}`,
+                                  )
+                                }
+                                className="rc-pressable inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+                              >
+                                <MessageSquare className="h-3 w-3" /> Ask about this policy
+                              </button>
+                            </div>
+                            <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)]">
+                              {sub.raw_text}
+                            </p>
                           </div>
-                          <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)]">
-                            {sub.raw_text}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                        ))}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </section>
               );
             })}

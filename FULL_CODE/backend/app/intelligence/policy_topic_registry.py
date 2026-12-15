@@ -93,7 +93,7 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Free cancellation any time before dispatch from My Orders; prepaid refunded per 1.5.",
         patterns=_p(
-            r"(?=.*\b(?:cancel|cancellation)\b)(?=.*\b(?:before\s+dispatch|before\s+shipping|not\s+shipped|not\s+dispatched|dispatch\s+se\s+pehle|ship\s+se\s+pehle)\b)",
+            r"(?=.*\b(?:cancel(?:s|led|ed|ling|lation)?)\b)(?=.*\b(?:before\s+dispatch|before\s+shipping|not\s+shipped|not\s+dispatched|dispatch\s+se\s+pehle|ship\s+se\s+pehle)\b)",
         ),
         priority=28,
     ),
@@ -106,7 +106,7 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Cannot cancel once dispatched; refuse delivery or return after delivery per Section 1.",
         patterns=_p(
-            r"(?=.*\b(?:cancel|cancellation)\b)(?!.*\bbefore\s+(?:dispatch|shipping)\b)"
+            r"(?=.*\b(?:cancel(?:s|led|ed|ling|lation)?)\b)(?!.*\bbefore\s+(?:dispatch|shipping)\b)"
             r"(?=.*\b(?:after\s+dispatch|after\s+shipping|already\s+(?:shipped|dispatched)|shipped|dispatched|ship\s+ho\s+gaya|nikal\s+gaya)\b)",
         ),
         priority=27,
@@ -158,9 +158,9 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Covers manufacturing defects under normal household use (repair or replace).",
         patterns=_p(
-            r"(?=.*\bwarranty\b)(?=.*\b(?:what\s+does.*cover|covers\s+what|manufacturing\s+defects?)\b)",
+            r"(?=.*\bwarranty\b)(?=.*\b(?:what\s+(?:is|does).*cover|covered\s+(?:by|under)|covers\s+what|manufacturing\s+defects?)\b)",
         ),
-        priority=22,
+        priority=25,
     ),
     PolicyTopicEntry(
         topic_id="warranty_eligibility_and_duration",
@@ -215,8 +215,8 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Free doorstep pickup; no restocking fee.",
         patterns=_p(
-            r"\b(?:restocking\s+fee|return\s+charge|return\s+fee|pickup\s+charge|free\s+returns?|return\s+shipping\s+cost)\b",
-            r"(?=.*\b(?:return|returning|wapas)\b)(?=.*\b(?:extra\s+(?:fee|charge)|fee|cost|charge|deduct)\b)",
+            r"\b(?:restocking\s+fees?|return\s+charges?|return\s+fees?|pickup\s+charges?|free\s+returns?|return\s+shipping\s+cost)\b",
+            r"(?=.*\b(?:return|returning|wapas)\b)(?=.*\b(?:extra\s+(?:fee|charge)s?|fees?|cost|charges?|deduct(?:ed)?)\b)",
         ),
         priority=24,
     ),
@@ -255,6 +255,7 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Initiated within 2 business days of pickup QC; prepaid 5-7 business days; COD via bank/UPI or store credit.",
         patterns=_p(
+            r"(?!.*\b(?:failed\s+(?:order|payment)|payment\s+failed|payment\s+kat\s+gaya|pais[ae]\s+kat\s+gaya|confirm\s+nahi|money\s+(?:was\s+)?deducted|amount\s+deducted|debited|unplaced)\b)"
             r"\b(?:refund|paisa\s+wapas|money\s+back|store\s+credit|cod\s+refund)\b",
         ),
         priority=25,
@@ -419,9 +420,10 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         applicable_sub_categories=(),
         condition_notes="Debited amount for unplaced order is automatically reversed within 5-7 business days.",
         patterns=_p(
-            r"\b(?:money\s+debited|payment\s+failed|failed\s+payment|paisa\s+kat\s+gaya|amount\s+deducted)\b",
+            r"\b(?:money\s+debited|payment\s+failed|failed\s+payment|failed\s+order|pais[ae]\s+kat\s+gaya|payment\s+kat\s+gaya|amount\s+deducted|money\s+(?:was\s+)?deducted)\b",
+            r"(?=.*\b(?:deducted|debited|kat\s+gaya)\b)(?=.*\b(?:order|confirm\s+nahi|unplaced|failed|upi|refund)\b)",
         ),
-        priority=25,
+        priority=28,
     ),
     # Section 7: Prices & Offers
     PolicyTopicEntry(
@@ -487,8 +489,10 @@ POLICY_TOPICS: tuple[PolicyTopicEntry, ...] = (
         condition_notes="Chat, support@saffronretail.example, +91-90000-12345, 9 AM to 9 PM IST all days.",
         patterns=_p(
             r"\b(?:customer\s+support|customer\s+care|support\s+email|helpline|support\s+phone|support\s+hours|contact\s+number)\b",
+            r"\b(?:contact|reach)\s+(?:saffron(?:\s+retail)?\s+)?(?:customer\s+)?(?:support|care)\b",
+            r"(?=.*\b(?:support|care|helpline)\b)(?=.*\b(?:phone\s+number|email|contact|hours|call)\b)",
         ),
-        priority=24,
+        priority=28,
     ),
 )
 

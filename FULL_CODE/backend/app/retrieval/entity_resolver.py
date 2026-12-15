@@ -11,12 +11,25 @@ from app.retrieval.lexicon import CatalogueLexicon
 from app.retrieval.normalizer import CONVERSATIONAL_STOPWORDS, NEGATION_TOKENS, NormalizedQuery, compact_alnum
 
 # Common English/Hinglish non-entity words excluded from fuzzy brand/product-line candidate spans
+# (kept local inside app.retrieval so retrieval never imports app.intelligence, avoiding circular imports in FAISS worker)
 _NON_ENTITY_FUZZY_BLOCKLIST: frozenset[str] = frozenset(
     CONVERSATIONAL_STOPWORDS
     | NEGATION_TOKENS
     | {
-        "price", "rate", "cost", "costs", "stock", "available", "under", "andar", "below", "above",
-        "cheapest", "sasta", "sasti", "costliest", "mehenga", "mehnga", "options", "warranty",
+        "kitne", "kitna", "kitni", "kaunsa", "kaunsi", "konsa", "konsi", "kya", "kaise", "kab",
+        "kaha", "kahan", "kyun", "hoga", "hogi", "tha", "wali", "wala", "wale", "chahiye",
+        "dikhao", "dikha", "dikhana", "batao", "bata", "milega", "milegi", "milta", "milti",
+        "milte", "mil", "jayega", "jayegi", "andar", "upar", "zyada", "jyada", "kam", "tak",
+        "sasta", "sasti", "saste", "mehenga", "mehnga", "mehengi", "sabse", "sirf", "keval",
+        "farak", "antar", "daam", "kimat", "keemat", "kharab", "tuta", "khol", "wapas", "paisa",
+        "alag", "lagega", "karu", "kare", "sakte", "sakti", "iska", "uska", "iske", "uske",
+        "inme", "isme", "dono", "wahi", "wohi", "pehle", "baad", "badha", "ghata", "moti",
+        "mota", "bhari", "bhaari", "halka", "bada", "chota", "lamba", "paani", "pani", "ghar",
+        "dho", "dhona", "bacchon", "bachon", "payal", "chappal", "pankha", "pankhas", "dabba",
+        "dabbas", "chadar", "chadars", "rupaye", "rupaiye", "ya", "aur", "rang", "kapda",
+        "juta", "jutas", "joota", "jootas", "chappals", "fans", "fan",
+        "price", "rate", "cost", "costs", "stock", "available", "under", "below", "above",
+        "cheapest", "costliest", "options", "warranty",
         "return", "refund", "exchange", "delivery", "shipping", "cancel", "coupon", "discount",
         "cotton", "blend", "silk", "polyester", "leather", "steel", "stainless", "plastic", "rubber",
         "natural", "running", "walking", "formal", "school", "casual", "shoes", "shoe", "shirt",

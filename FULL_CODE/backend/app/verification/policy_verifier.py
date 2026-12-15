@@ -124,10 +124,18 @@ class PolicyVerifier:
                 expected_secs.add("3.1")
 
             if expected_secs:
+                # Expand any parent section references (e.g. '6' from Policy 1.1) into child subsections ('6.1', '6.2', '6.3')
+                expanded_expected = set(expected_secs)
+                for sid in list(expected_secs):
+                    sec_meta = self._sections.get(sid)
+                    if sec_meta and sec_meta.is_parent:
+                        for cand_id in self._sections:
+                            if cand_id.startswith(f"{sid}."):
+                                expanded_expected.add(cand_id)
                 topic_aligned_secs: list[str] = []
                 for sid in clean_secs:
                     checked += 1
-                    if sid in expected_secs:
+                    if sid in expanded_expected:
                         verified += 1
                         topic_aligned_secs.append(sid)
                     else:
@@ -136,7 +144,7 @@ class PolicyVerifier:
                         policy_verified = False
                         msg = (
                             f"PolicyVerifier rejected off-topic section {sid!r}: "
-                            f"expected subset of {sorted(expected_secs)!r}."
+                            f"expected subset of {sorted(expanded_expected)!r}."
                         )
                         adjustments.append(msg)
                         claims.append(
@@ -178,7 +186,11 @@ class PolicyVerifier:
                     verified += 1
 
         # Policy 3.1 check: "no brand warranty" claim is ONLY valid if cited products truly lack warranty_months
-        if "3.1" in clean_secs and re.search(r"\bno\s+brand\s+warranty\b", answer_text or "", re.IGNORECASE):
+        # (unless the text merely quotes Section 3.1 rule before stating the SKU's actual X-month brand warranty)
+        states_concrete_months = bool(
+            re.search(r"\b(?:brand\s+warranty\s+of\s+\d+\s+months|\d+[\s\-]?month(?:s)?\s+(?:brand\s+)?warranty)\b", answer_text or "", re.IGNORECASE)
+        )
+        if "3.1" in clean_secs and not states_concrete_months and re.search(r"\bno\s+brand\s+warranty\b", answer_text or "", re.IGNORECASE):
             for pid, prod in cited_products_by_id.items():
                 checked += 1
                 has_w, w_val = extract_authoritative_field(prod, "warranty_months")

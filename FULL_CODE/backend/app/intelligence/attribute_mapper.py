@@ -87,11 +87,26 @@ class AttributeMapper:
         ) -> None:
             if any(f.field == fld for f in facts):
                 return
+            merged_alts = list(alts or [])
+            sibling_units: dict[str, tuple[str, ...]] = {
+                "capacity_l": ("capacity_ml", "volume_ml", "capacity_mah"),
+                "capacity_ml": ("capacity_l", "volume_ml"),
+                "volume_ml": ("capacity_ml", "capacity_l"),
+                "capacity_mah": ("capacity_l", "battery_life_hours"),
+                "wattage_w": ("output_w",),
+                "output_w": ("wattage_w",),
+                "weight_g": ("weight_kg",),
+                "weight_kg": ("weight_g",),
+            }
+            if expected_val is None:
+                for sib in sibling_units.get(fld, ()):
+                    if sib not in merged_alts:
+                        merged_alts.append(sib)
             pol_exc = "3.1" if fld == "warranty_months" else None
             facts.append(
                 RequestedFact(
                     field=fld,
-                    alternative_fields=alts or [],
+                    alternative_fields=merged_alts,
                     expected_value_check=expected_val,
                     is_verification_question=is_verif,
                     policy_exception_section=pol_exc,

@@ -155,14 +155,14 @@ _FUZZY_SUBCAT_SKIP_TOKENS: frozenset[str] = (
 # Product types explicitly NOT sold by Saffron Retail Group (PACK_README.md Section 2 & 4):
 # Phones, laptops/PCs/printers, TVs/large appliances, groceries/food, medicines, jewellery, vehicles/auto gear.
 _UNSUPPORTED_DOMAIN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
-    # Phones / Smartphones (guarded against 'mobile stand' / 'phone stand' / 'earphones')
+    # Phones / Smartphones (guarded against 'mobile stand', 'phone stand', 'phone number', 'earphones')
     (
         re.compile(
             r"\b(?:iphones?|smartphones?|redmi\s+note|galaxy\s+s\d+|oneplus|pixel\s+\d+|mobile\s+phones?)\b"
         ),
         "smartphones/phones",
     ),
-    (re.compile(r"\bphones?\b(?!\s+(?:stands?|holders?))"), "smartphones/phones"),
+    (re.compile(r"\bphones?\b(?!\s+(?:stands?|holders?|numbers?|lines?|calls?|support))"), "smartphones/phones"),
     # Laptops, PCs, Tablets, Printers & Ink Cartridges (guarded against laptop bags/sleeves/backpacks)
     (
         re.compile(r"\b(?:macbooks?|chromebooks?|tablets?|ipads?|printers?|cartridges?|toners?|monitors?)\b"),
@@ -220,11 +220,12 @@ _UNSUPPORTED_DOMAIN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
         ),
         "consoles/cameras/wearables",
     ),
-    # Furniture, Mattresses, Pet Supplies, Musical Instruments & Undergarments
+    # Furniture, Drinkware Mugs, Mattresses, Pet Supplies, Musical Instruments & Undergarments
     (
         re.compile(
             r"\b(?:sofas?|couches?|mattresses?|wardrobes?|almirahs?|dining\s+tables?|study\s+tables?|"
-            r"coffee\s+tables?|bookshelves?|recliners?|office\s+chairs?|ergonomic\s+chairs?|"
+            r"coffee\s+tables?|bookshel(?:f|ves)|recliners?|office\s+chairs?|ergonomic\s+chairs?|"
+            r"coffee\s+mugs?|tea\s+mugs?|ceramic\s+mugs?|mugs?|"
             r"over[\s\-]ear\s+headphones?|on[\s\-]ear\s+headphones?|gaming\s+headsets?|"
             r"bicycles?|treadmills?|exercise\s+bikes?|"
             r"innerwear|underwear|lingerie|briefs?|boxers?|diapers?|"

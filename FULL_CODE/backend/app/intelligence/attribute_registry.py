@@ -159,7 +159,7 @@ _REVIEWED_BILINGUAL_ALIASES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] 
         ("kitne ml ka", "quantity ml"),
     ),
     "output_w": (
-        ("power output", "charging wattage", "speaker output watts"),
+        ("power output", "charging wattage", "output wattage", "output watt", "speaker output watts"),
         ("kitne watt ka output", "charging speed watt"),
     ),
     "wattage_w": (

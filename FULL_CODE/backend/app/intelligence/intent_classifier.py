@@ -38,8 +38,9 @@ _EXTERNAL_RETAILERS_RE = re.compile(
 )
 
 _ACCOUNT_SPECIFIC_RE = re.compile(
-    r"\b(?:my\s+account|my\s+profile|my\s+order\s+history|past\s+orders|saved\s+addresses?|"
-    r"change\s+my\s+(?:password|email|phone|address)|delete\s+my\s+account|login\s+issue|mera\s+account)\b",
+    r"\b(?:my\s+account|my\s+profile|(?:past\s+)?order\s+history|past\s+orders|"
+    r"(?:change|update|edit|delete)\s+(?:my\s+)?(?:saved\s+)?(?:password|email|phone|delivery\s+address|shipping\s+address|address)|"
+    r"saved\s+(?:delivery\s+|shipping\s+)?address(?:es)?|delete\s+my\s+account|login\s+issue|mera\s+account)\b",
     re.IGNORECASE,
 )
 
@@ -51,15 +52,20 @@ _LIVE_ORDER_TRACKING_RE = re.compile(
 )
 
 _CHECKOUT_EXECUTION_RE = re.compile(
-    r"\b(?:add\s+(?:[\w\-]+\s+){0,5}to\s+(?:my\s+|the\s+)?(?:cart|bag)|place\s+(?:an?\s+|my\s+)?order|buy\s+(?:this|it|[\w\-]+)\s+now|"
-    r"proceed\s+to\s+checkout|checkout\s+now|make\s+payment|pay\s+now\s+via|book\s+kar\s+do|order\s+kar\s+do|cart\s+m(?:e|ein)\s+daal)\b",
+    r"(?:\badd\s+(?:[\w\-]+\s+){0,5}to\s+(?:my\s+|the\s+)?(?:cart|bag)\b"
+    r"|\b(?:place|submit|confirm|book|complete|create)\s+(?:a\s+|an\s+|my\s+|the\s+|this\s+)?(?:[\w\-]+\s+){0,3}orders?\b"
+    r"|(?<!can\si\s)(?<!can\swe\s)(?<!could\si\s)(?<!could\swe\s)\b(?:buy|purchase|order)\s+(?:this|that|it|them|SKU-[A-Z0-9]+|[\w\-]+)\s+(?:right\s+now|now|via\s+(?:cod|upi|card|cash))\b"
+    r"|\b(?:proceed\s+to\s+checkout|checkout\s+now|complete\s+checkout|make\s+payment|initiate\s+(?:a\s+|my\s+)?payment|pay\s+now\s+(?:via|by|for)?|charge\s+my\s+(?:card|upi|wallet)|complete\s+payment)\b"
+    r"|(?<!how\sdo\si\s)(?<!how\sto\s)\b(?:process|initiate|issue|trigger)\s+(?:a\s+|my\s+|the\s+)?refund\b"
+    r"|(?<!can\si\s)(?<!can\swe\s)(?<!how\sdo\si\s)(?<!how\sto\s)(?<!if\smy\s)\bcancel\s+(?:my\s+(?:current\s+|last\s+|recent\s+|existing\s+)?order\b(?!\s+(?:before|after|policy|rules))|order\s*(?:#|id|no|number)?\s*[A-Z0-9\-]+)\b"
+    r"|\b(?:book\s+kar\s+do|order\s+kar\s+do|order\s+place\s+kar|payment\s+kar\s+do|refund\s+kar\s+do|cart\s+m(?:e|ein)\s+daal)\b)",
     re.IGNORECASE,
 )
 
 _UNSUPPORTED_SPECS_RE = re.compile(
     r"\b(?:processor|ram\s+size|internal\s+storage|megapixels?|camera\s+mp|refresh\s+rate|"
     r"bluetooth\s+codec|codecs?|aptx|ldac|aac|sbc|driver\s+size|frequency\s+response|impedance|"
-    r"calories|nutrition\s+facts|protein\s+per\s+100g|expiry\s+date|manufacturing\s+date|"
+    r"calor(?:ie|ies)(?:\s+count)?|nutrition\s+facts|protein\s+per\s+100g|expiry\s+date|manufacturing\s+date|"
     r"mileage\s+kmpl|horsepower|engine\s+cc|country\s+of\s+origin|waterproof)\b",
     re.IGNORECASE,
 )
@@ -104,8 +110,12 @@ class UnsupportedRequestDetector:
             e.entity_type in ("brand", "product_line", "product_id") for e in resolved_entities
         )
 
-        # 1. Unsupported product category from CategoryGate
-        if category_gate.status == "unsupported_type":
+        # 1. Unsupported product category from CategoryGate (skip when user is asking a general post-purchase store policy like 1.7 damaged item return without shopping cues)
+        is_post_order_policy = any(
+            pt.topic_id in ("damaged_defective_or_wrong_item", "refund_processing_timeline", "free_returns_no_restocking_fee", "return_window")
+            for pt in policy_topics
+        ) and not EXPRESSION_GROUPS["browse_or_search"].has_match(normalized_query) and not EXPRESSION_GROUPS["price_inquiry"].has_match(normalized_query)
+        if category_gate.status == "unsupported_type" and not is_post_order_policy:
             signals.append(
                 UnsupportedRequestSignal(
                     reason_code="UNSUPPORTED_PRODUCT_CATEGORY",
@@ -174,14 +184,18 @@ class UnsupportedRequestDetector:
                 )
             )
 
-        # 6. Cart, checkout, or payment execution
+        # 6. Cart, checkout, payment, or direct transaction execution (vs informational policy questions)
         chk_hits = [m.group(0) for m in _CHECKOUT_EXECUTION_RE.finditer(normalized_query)]
         if chk_hits:
             signals.append(
                 UnsupportedRequestSignal(
                     reason_code="PAYMENT_OR_CHECKOUT_EXECUTION",
                     matched_terms=chk_hits,
-                    description="Shopping cart, checkout, and payment execution are outside assistant scope.",
+                    description=(
+                        "RealityCheck can provide product, pricing, and store policy information (such as COD, "
+                        "cancellation, and refund rules), but cannot place orders, process payments, cancel "
+                        "orders, or issue refunds directly."
+                    ),
                 )
             )
 
@@ -322,7 +336,7 @@ class IntentClassifier:
         )
         if not policy_topics:
             if has_browse or (
-                has_product_category
+                (has_product_category or hard_constraints.has_hard_constraints)
                 and not has_specific_sku_or_line
                 and QueryIntent.PRICE_LOOKUP not in intents
                 and QueryIntent.STOCK_LOOKUP not in intents

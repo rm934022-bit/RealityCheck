@@ -271,6 +271,7 @@ class FactGate:
         if not pol_res.policy_verified:
             relevance_verified = False
 
+        repaired_warranty_3_1 = False
         if pol_res.contradiction_detected and action == FinalAction.ANSWER:
             # Repair contradictory "no brand warranty" when warranty_months actually exists
             if len(clean_pids) == 1 and clean_pids[0] in cited_by_id:
@@ -280,6 +281,7 @@ class FactGate:
                     answer_text = f"{p_w.title} ({p_w.product_id}) has a {w_val}-month brand warranty."
                     clean_secs = [s for s in clean_secs if s != "3.1"]
                     claims_repaired += 1
+                    repaired_warranty_3_1 = True
                     adjustments.append("FactGate repaired contradicted Policy 3.1 warranty wording using authoritative warranty_months.")
                     # Policy 3.1 warranty claim is now repaired unless another policy claim also failed
                     other_pol_bad = any(
@@ -403,6 +405,7 @@ class FactGate:
             clean_prices = []
             clean_facts = []
             degraded = True
+            relevance_verified = False
             answer_text = "Sorry, I could not verify the exact price for that item from our catalogue."
             adjustments.append("FactGate blocked response due to unresolvable PriceGuard failure.")
 
@@ -441,7 +444,51 @@ class FactGate:
                     and bool(clean_pids)
                 )
             )
-            if is_policy_intent and not clean_secs:
+            if plan.primary_intent == QueryIntent.UNKNOWN and not clean_secs:
+                claims_checked += 1
+                claims_blocked += 1
+                relevance_verified = False
+                degraded = True
+                msg = "FactGate blocked product answer because shopper query intent remained UNKNOWN."
+                adjustments.append(msg)
+                claim_results.append(
+                    ClaimVerificationResult(
+                        claim_type="query_relevance",
+                        status=VerificationStatus.UNSUPPORTED,
+                        blocked=True,
+                        detail=msg,
+                    )
+                )
+                action = FinalAction.REFUSE
+                clean_pids = []
+                clean_prices = []
+                clean_facts = []
+                answer_text = "Sorry, I could not verify which catalogue item or specification you were asking for."
+            elif (
+                (plan.primary_intent == QueryIntent.PRODUCT_COMPARISON or (plan.comparison and len(plan.comparison.targets) >= 2))
+                and len(clean_pids) < 2
+            ):
+                claims_checked += 1
+                claims_blocked += 1
+                relevance_verified = False
+                comparison_verified = False
+                degraded = True
+                msg = "FactGate blocked incomplete product comparison response citing fewer than 2 products."
+                adjustments.append(msg)
+                claim_results.append(
+                    ClaimVerificationResult(
+                        claim_type="comparison_completeness",
+                        status=VerificationStatus.UNSUPPORTED,
+                        blocked=True,
+                        detail=msg,
+                    )
+                )
+                action = FinalAction.REFUSE
+                clean_pids = []
+                clean_prices = []
+                clean_facts = []
+                answer_text = "Sorry, I could not verify a complete side-by-side comparison across both requested products."
+            elif is_policy_intent and not clean_secs and not repaired_warranty_3_1:
                 claims_checked += 1
                 claims_blocked += 1
                 constraint_violations += 1
@@ -523,12 +570,18 @@ class FactGate:
                         relevance_verified = False
                         answer_text = "Sorry, no catalogue products matched your requested product category."
 
-            # Requested-fact completeness check for explicit single-product attribute/MRP/discount inquiries
+            # Requested-fact completeness check for explicit single-product attribute/MRP/discount/stock/policy inquiries
             if (
                 action == FinalAction.ANSWER
                 and len(clean_pids) == 1
                 and plan.primary_intent
-                in (QueryIntent.ATTRIBUTE_LOOKUP, QueryIntent.MRP_LOOKUP, QueryIntent.DISCOUNT_LOOKUP)
+                in (
+                    QueryIntent.ATTRIBUTE_LOOKUP,
+                    QueryIntent.MRP_LOOKUP,
+                    QueryIntent.DISCOUNT_LOOKUP,
+                    QueryIntent.STOCK_LOOKUP,
+                    QueryIntent.PRODUCT_POLICY_QUERY,
+                )
             ):
                 lead_p = cited_by_id.get(clean_pids[0])
                 if lead_p is not None:
@@ -536,13 +589,23 @@ class FactGate:
                     for rf in plan.requested_facts:
                         if rf.field == "price_inr":
                             continue
+                        candidate_fields = [rf.field, *rf.alternative_fields]
                         if rf.field == "discount_inr":
                             has_f, f_val = True, lead_p.discount_inr
                         else:
-                            has_f, f_val = extract_authoritative_field(lead_p, rf.field)
+                            has_f, f_val = False, None
+                            for cf in candidate_fields:
+                                hf, fv = extract_authoritative_field(lead_p, cf)
+                                if hf and fv is not None and not isinstance(fv, dict):
+                                    has_f, f_val = True, fv
+                                    candidate_fields = [cf]
+                                    break
                         if not has_f or f_val is None or isinstance(f_val, dict):
                             continue
-                        in_facts = any(sf.product_id == lead_p.product_id and sf.field == rf.field for sf in clean_facts)
+                        in_facts = any(
+                            sf.product_id == lead_p.product_id and sf.field in (rf.field, *rf.alternative_fields, *candidate_fields)
+                            for sf in clean_facts
+                        )
                         in_prose = str(f_val).strip().lower() in ans_low_cmp
                         if not in_facts and not in_prose:
                             claims_checked += 1
@@ -670,10 +733,62 @@ class FactGate:
                             )
                             break
 
-        # 9. Clarification candidate count sanity check
-        if action == FinalAction.CLARIFY and is_product_clarification and len(clean_pids) < 2:
-            if expected_selected_product_ids and len(expected_selected_product_ids) >= 2:
-                adjustments.append("FactGate noted product clarification had < 2 verified cited products.")
+        # 9. Clarification candidate count sanity check & scoped verification truthfulness (RealityCheck 2.2)
+        insufficient_verification = False
+        verification_scope = "full" if plan is not None else "facts_only"
+
+        if action == FinalAction.CLARIFY:
+            if is_product_clarification and len(clean_pids) < 2:
+                if expected_selected_product_ids and len(expected_selected_product_ids) >= 2:
+                    adjustments.append("FactGate noted product clarification had < 2 verified cited products.")
+            # If CLARIFY verified zero products and zero policy sections (e.g. INSUFFICIENT_QUERY_EVIDENCE / CONTEXT_UNRESOLVED),
+            # never falsely report full "Facts & relevance verified".
+            if not clean_pids and not clean_secs:
+                insufficient_verification = True
+                relevance_verified = False
+                verification_scope = "insufficient_evidence"
+
+        # 9b. Refusal consistency check: detect falsely refusing an existing SKU attribute or conflicting policy category
+        if action == FinalAction.REFUSE and not degraded and plan is not None:
+            ref_sku = plan.hard_constraints.exact_product_id
+            if ref_sku and ref_sku in self._valid_pids and plan.requested_facts:
+                ref_prod = self._product_repo.get_by_id(ref_sku)
+                if ref_prod is not None and ("does not specify" in answer_text.lower() or plan.primary_intent == QueryIntent.ATTRIBUTE_LOOKUP):
+                    for rf in plan.requested_facts:
+                        for fld in (rf.field, *rf.alternative_fields):
+                            has_attr, attr_v = extract_authoritative_field(ref_prod, fld)
+                            if has_attr and attr_v is not None:
+                                claims_checked += 1
+                                claims_blocked += 1
+                                degraded = True
+                                relevance_verified = False
+                                msg = (
+                                    f"FactGate detected contradicted missing-attribute refusal: "
+                                    f"{ref_sku}.{fld}={attr_v!r} exists in official catalogue."
+                                )
+                                adjustments.append(msg)
+                                claim_results.append(
+                                    ClaimVerificationResult(
+                                        claim_type="refusal_fact_check",
+                                        product_id=ref_sku,
+                                        field=fld,
+                                        status=VerificationStatus.CONTRADICTED,
+                                        blocked=True,
+                                        detail=msg,
+                                    )
+                                )
+                                break
+                        if degraded:
+                            break
+            if not degraded and plan.unsupported_signals and plan.policy_topics:
+                if any(u.reason_code == "UNSUPPORTED_PRODUCT_CATEGORY" for u in plan.unsupported_signals):
+                    insufficient_verification = True
+                    relevance_verified = False
+                    policy_verified = False
+                    verification_scope = "partial_unverified_intent"
+
+        if degraded:
+            relevance_verified = False
 
         # 10. Determine overall release status
         if degraded:
@@ -682,6 +797,8 @@ class FactGate:
             release_status = VerificationStatus.INVALID_CITATION
         elif constraint_violations > 0 and not clean_pids:
             release_status = VerificationStatus.CONSTRAINT_VIOLATION
+        elif insufficient_verification:
+            release_status = VerificationStatus.UNSUPPORTED
         elif claims_repaired > 0 or len(adjustments) > 0:
             release_status = VerificationStatus.REPAIRED
         else:
@@ -700,7 +817,7 @@ class FactGate:
             tokens_out=tokens_out,
         )
         ver_ms = round((time.perf_counter() - t0) * 1000.0, 3)
-        facts_verified = (not degraded) and (not pg.should_block_response)
+        facts_verified = (not degraded) and (not pg.should_block_response) and (verification_scope != "insufficient_evidence")
         diag = VerificationDiagnostics(
             claims_checked=claims_checked,
             claims_verified=claims_verified,
@@ -716,7 +833,7 @@ class FactGate:
             relevance_verified=relevance_verified,
             policy_verified=policy_verified,
             comparison_verified=comparison_verified,
-            verification_scope=("full" if plan is not None else "facts_only"),
+            verification_scope=verification_scope,
             adjustments=adjustments,
             claim_results=claim_results,
         )

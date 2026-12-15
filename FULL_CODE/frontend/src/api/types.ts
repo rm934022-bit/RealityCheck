@@ -122,7 +122,7 @@ export interface VerificationDiagnostics {
   relevance_verified?: boolean;
   policy_verified?: boolean;
   comparison_verified?: boolean;
-  verification_scope?: "full" | "facts_only";
+  verification_scope?: "full" | "facts_only" | "insufficient_evidence" | "partial_unverified_intent";
   adjustments: string[];
   claim_results: ClaimVerificationResult[];
   factgate_version: string;

@@ -13,10 +13,12 @@ from app.verification.price_validator import (
     _parse_amount,
     extract_conversation_budget_numbers,
     extract_free_text_rupee_amounts,
+    mask_product_identifiers,
+    restore_product_identifiers,
 )
 
 # Match SKU-followed-by-price in free text (e.g. "SKU-JRA5EIMA ... ₹999") for text-vs-structured consistency
-_SKU_RE = re.compile(r"\b(SKU-[A-Z0-9]{6,12})\b")
+_SKU_RE = re.compile(r"\b(SKU-[A-Z0-9]{4,16})\b")
 _COMP_DIFF_RE = re.compile(r"\(numeric\s+difference:\s*([0-9][0-9,]*(?:\.[0-9]+)?)\)", re.IGNORECASE)
 
 
@@ -215,6 +217,8 @@ class PriceGuard:
         safe_text = answer_text or ""
         free_amounts = extract_free_text_rupee_amounts(safe_text)
         if free_amounts:
+            masked_safe_text, sku_map = mask_product_identifiers(safe_text)
+
             def _replace_if_ungrounded(m: re.Match[str]) -> str:
                 nonlocal checked, verified, repaired, blocked
                 checked += 1
@@ -265,7 +269,8 @@ class PriceGuard:
                 )
                 return (m.group(1) or m.group(3) or "").strip()
 
-            safe_text = _CURRENCY_RE.sub(_replace_if_ungrounded, safe_text)
+            safe_masked = _CURRENCY_RE.sub(_replace_if_ungrounded, masked_safe_text)
+            safe_text = restore_product_identifiers(safe_masked, sku_map)
 
         # 4. Verify text-vs-structured price consistency when a single SKU and single price appear together
         if len(cited_product_ids) == 1 and clean_prices:
@@ -276,6 +281,26 @@ class PriceGuard:
                 post_amounts = extract_free_text_rupee_amounts(safe_text)
                 if post_amounts and sp_map[target_pid] != int(target_prod.price_inr):
                     should_block = True
+
+        # 4b. Validate consistency between rendered SKU identifiers in safe_text and cited product IDs
+        if cited_product_ids:
+            rendered_skus = _SKU_RE.findall(safe_text)
+            for r_sku in rendered_skus:
+                if r_sku not in cited_set or r_sku not in cited_products_by_id:
+                    checked += 1
+                    blocked += 1
+                    should_block = True
+                    msg = f"PriceGuard detected un-cited or corrupted rendered product ID {r_sku!r} in response text."
+                    adjustments.append(msg)
+                    claims.append(
+                        ClaimVerificationResult(
+                            claim_type="rendered_sku_consistency",
+                            product_id=r_sku,
+                            status=VerificationStatus.INVALID_CITATION,
+                            blocked=True,
+                            detail=msg,
+                        )
+                    )
 
         # 5. Verify comparison numeric difference arithmetic if present
         comp_m = _COMP_DIFF_RE.search(safe_text)

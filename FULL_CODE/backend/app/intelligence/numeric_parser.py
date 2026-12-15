@@ -16,7 +16,7 @@ _MEASUREMENT_TAIL_GUARD = (
     r"(?![0-9])(?!,[0-9])(?!\s*(?:mah|watts?|w|millilit(?:re|er)s?|ml|lit(?:re|er)s?|ltrs?|l|"
     r"millimet(?:re|er)s?|mm|centimet(?:re|er)s?|cm|inches|inch|in(?!\s+stock)|feet|foot|ft|met(?:re|er)s?|m|"
     r"kilograms?|kgs?|kg|grams?|gms?|gm|g|pieces?|pcs?|pc|packs?|minutes?|mins?|min|hours?|hrs?|hr|"
-    r"months?|mahine|years?|saal|yr|yrs|gsm|tc|dpi|slices?|jars?|spf|stars?|rating)\b)"
+    r"days?|din|months?|mahine|years?|saal|yr|yrs|gsm|tc|dpi|slices?|jars?|spf|stars?|rating)\b)"
 )
 
 _NUM_TOKEN = r"([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k(?![a-z]))?"
@@ -273,6 +273,10 @@ class NumericExpressionParser:
                 return False
             occupied_spans.append((start, end))
             return True
+
+        # 0. Protect complete SKU identifiers from currency, unit, and PIN parsing
+        for sku_m in re.finditer(r"\bSKU-[A-Z0-9]{4,16}\b", clean, flags=re.IGNORECASE):
+            _claim(sku_m.start(), sku_m.end())
 
         # 1. Protect model numbers / product-line series identifiers FIRST (e.g. 'DriftEdge 900', 'ZephyrFusion 200', 'X2', 'Note 13')
         for ent in resolved_entities:

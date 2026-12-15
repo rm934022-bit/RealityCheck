@@ -20,7 +20,9 @@ _ORDINAL_MAP: tuple[tuple[re.Pattern[str], int], ...] = (
 )
 
 _SINGULAR_PRONOUN_RE = re.compile(
-    r"(?:\b(?:this\s+one|that\s+one|iska|iske|iski|uska|uske|uski|isme|usme|wahi|wohi|ye\s+wal[aei]|wo\s+wal[aei]|is\s+it|does\s+it|has\s+it|will\s+it|its\s+(?:price|mrp|discount|warranty|material|colour|color|size|sizes|stock|weight|capacity|rating|wattage|power))\b"
+    r"(?:\b(?:this\s+one|that\s+one|iska|iske|iski|uska|uske|uski|isme|usme|wahi|wohi|ye\s+wal[aei]|wo\s+wal[aei]|is\s+it|does\s+it|does\s+this|has\s+it|will\s+it|"
+    r"(?:this|that)\s+(?:speaker|earbuds?|earphones?|bottle|bag|backpack|shirt|t\-shirt|kurta|shoes?|sneakers?|kettle|trimmer|charger|product|item)|"
+    r"its\s+(?:price|mrp|discount|warranty|material|colour|color|size|sizes|stock|weight|capacity|rating|wattage|power))\b"
     r"|\b(?:order|buy|purchase|return|exchange|cancel|check|deliver|ship)\s+(?:this|that|it)\b"
     r"|\b(?:this|that)\s+right\s+now\b)",
     re.IGNORECASE,
@@ -150,12 +152,27 @@ class ContextReferenceParser:
                 )
             )
 
-        # 3. Singular pronouns ("this one", "iska", "wahi") when no explicit SKU/brand+line in current query
+        # 3. Singular pronouns ("this one", "iska", "wahi", "that speaker") when no explicit SKU/brand+line in current query
         has_explicit_entity = any(
             e.entity_type in ("product_id", "brand", "product_line") for e in resolved_entities
         )
         sm = _SINGULAR_PRONOUN_RE.search(normalized_query)
-        if sm and not has_explicit_entity:
+        has_in_sentence_category = bool(
+            category_gate.matched_sub_categories or category_gate.matched_categories
+        )
+        # If query is a standalone or in-sentence policy question (e.g. "shampoo ... can I return it?" or
+        # "Suppose I pay via COD for ₹4500, is it allowed?") without referring to a specific product SKU,
+        # treat "is it" / in-category "it" as policy/sentence anaphora, not unresolved prior-conversation SKU!
+        skip_intra_sentence_policy_pronoun = bool(
+            has_policy_topic
+            and len(active_ids) != 1
+            and not re.search(r"\b(?:this\s+one|that\s+one|wahi|wohi|does\s+this)\b", normalized_query)
+            and (
+                has_in_sentence_category
+                or (previous_state is None and sm is not None and sm.group(0).lower() == "is it")
+            )
+        )
+        if sm and not has_explicit_entity and not skip_intra_sentence_policy_pronoun:
             target = active_ids[:1] if len(active_ids) == 1 else (candidates[:1] if len(candidates) == 1 else [])
             refs.append(
                 ContextReference(
@@ -168,9 +185,14 @@ class ContextReferenceParser:
             if len(target) == 1 and merged.exact_product_id is None:
                 merged.exact_product_id = target[0]
 
-        # 4. Relative price shift ("the cheaper one", "aur sasta")
+        # 4. Relative price shift ("the cheaper one", "aur sasta") — avoid triggering on first-turn category browse ("hairdryers saste wale dikhao")
         pm = _RELATIVE_PRICE_RE.search(normalized_query)
-        if pm:
+        is_first_turn_category_browse = bool(
+            previous_state is None
+            and has_in_sentence_category
+            and not re.search(r"\b(?:the\s+cheaper\s+one|the\s+costlier\s+one|aur\s+sast[aei])\b", normalized_query)
+        )
+        if pm and not is_first_turn_category_browse:
             refs.append(
                 ContextReference(
                     reference_type="relative_price_shift",
@@ -322,7 +344,12 @@ class ContextReferenceParser:
                         merged.attribute_constraints.append(prior_ac.model_copy(deep=True))
                         updates.inherited_fields.append(f"attr:{ak}")
 
-            if previous_state.awaiting_clarification and previous_state.prior_requested_facts:
+            same_cat_thread = (
+                not has_curr_head_noun
+                or not previous_state.prior_sub_category
+                or previous_state.prior_sub_category in category_gate.matched_sub_categories
+            )
+            if previous_state.awaiting_clarification and previous_state.prior_requested_facts and same_cat_thread:
                 inherited_facts = list(previous_state.prior_requested_facts)
 
         return ContextParseOutcome(

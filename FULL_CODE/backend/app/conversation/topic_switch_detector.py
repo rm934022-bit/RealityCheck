@@ -53,8 +53,8 @@ class TopicSwitchDetector:
         if prior_state.pending_clarification is not None:
             new_subs = set(plan.category_gate.matched_sub_categories)
             prior_sub = prior_state.active_sub_category
-            # Unless the customer explicitly named a completely different product subcategory or SKU outside candidates
-            if new_subs and prior_sub and prior_sub not in new_subs:
+            # Switching to any explicit product subcategory that wasn't the open clarification subject starts a new search
+            if new_subs and (prior_sub is None or prior_sub not in new_subs):
                 return TopicTransitionType.NEW_PRODUCT_SEARCH
             if re.search(r"\b(?:show|dikhao|instead|aur\s+sast[aei]|more)\b", plan.normalized_query, re.IGNORECASE):
                 return TopicTransitionType.REQUIREMENT_MODIFICATION

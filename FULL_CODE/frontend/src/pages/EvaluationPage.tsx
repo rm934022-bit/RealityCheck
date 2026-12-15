@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "motion/react";
 import {
   Bar,
   BarChart,
@@ -11,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { api } from "@/api/client";
+import { cardStaggerContainer, cardStaggerItem, MOTION_EASE } from "@/lib/motion";
 
 export default function EvaluationPage() {
   const [selectedRunId, setSelectedRunId] = useState<string>("");
@@ -89,16 +91,21 @@ export default function EvaluationPage() {
       </div>
 
       {/* Top KPI Grid */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
+      <motion.section
+        variants={cardStaggerContainer}
+        initial="hidden"
+        animate="visible"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <motion.div variants={cardStaggerItem} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
           <p className="text-xs text-[var(--text-secondary)]">Official Dev Score (n=40)</p>
           <p className="mt-2 font-display text-3xl font-bold tabular-nums">{dev.primary_score.toFixed(4)}</p>
           <p className="mt-1 text-xs text-[var(--verified)]">
             Action {(dev.action_accuracy * 100).toFixed(0)}% · Grounded {(dev.grounded * 100).toFixed(0)}% · Helpful {(dev.helpful * 100).toFixed(0)}%
           </p>
-        </div>
+        </motion.div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
+        <motion.div variants={cardStaggerItem} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
           <p className="text-xs text-[var(--text-secondary)]">Hallucinated Prices (Dev & Gen)</p>
           <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[var(--verified)]">
             {dev.hallucinated_prices + gen.hallucinated_prices}
@@ -106,9 +113,9 @@ export default function EvaluationPage() {
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
             PriceGuard stress: {pg.passed}/{pg.total} ({pg.escaped} escaped)
           </p>
-        </div>
+        </motion.div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
+        <motion.div variants={cardStaggerItem} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
           <p className="text-xs text-[var(--text-secondary)]">Generalization (Synthetic, n={gen.total_cases})</p>
           <p className="mt-2 font-display text-3xl font-bold tabular-nums">
             {gen.passed_cases}/{gen.total_cases}
@@ -116,9 +123,9 @@ export default function EvaluationPage() {
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
             Multi-turn: {mt.passed_conversations}/{mt.total_conversations} convs ({mt.passed_turns}/{mt.total_turns} turns)
           </p>
-        </div>
+        </motion.div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
+        <motion.div variants={cardStaggerItem} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
           <p className="text-xs text-[var(--text-secondary)]">Warm Latency & LLM Tokens</p>
           <p className="mt-2 font-display text-3xl font-bold tabular-nums">
             {latency_profile.mean_ms} <span className="text-base font-normal">ms</span>
@@ -126,8 +133,8 @@ export default function EvaluationPage() {
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
             P95 {latency_profile.p95_ms} ms · FactGate {latency_profile.mean_factgate_ms} ms · {dev.tokens_in + dev.tokens_out} tok
           </p>
-        </div>
-      </section>
+        </motion.div>
+      </motion.section>
 
       {/* Charts */}
       <section className="grid gap-6 lg:grid-cols-2">
@@ -144,9 +151,9 @@ export default function EvaluationPage() {
                 <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="Primary Score" fill="#A67B5B" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Action Acc (%)" fill="#047857" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Grounded (%)" fill="#57534E" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Primary Score" fill="#A67B5B" radius={[4, 4, 0, 0]} animationDuration={450} />
+                <Bar dataKey="Action Acc (%)" fill="#047857" radius={[4, 4, 0, 0]} animationDuration={500} />
+                <Bar dataKey="Grounded (%)" fill="#57534E" radius={[4, 4, 0, 0]} animationDuration={550} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -164,7 +171,7 @@ export default function EvaluationPage() {
                 <XAxis dataKey="metric" tick={{ fontSize: 11 }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Bar dataKey="count" fill="#A67B5B" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="count" fill="#A67B5B" radius={[4, 4, 0, 0]} animationDuration={450} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -187,7 +194,7 @@ export default function EvaluationPage() {
                 <XAxis dataKey="stage" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Bar dataKey="ms" fill="#78716C" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="ms" fill="#78716C" radius={[4, 4, 0, 0]} animationDuration={450} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -221,19 +228,28 @@ export default function EvaluationPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSelectedRunId(r.run_id)}
+                  onClick={() => setSelectedRunId((prev) => (prev === r.run_id ? "" : r.run_id))}
                   className="text-[var(--accent)] hover:underline"
                 >
-                  Inspect JSON
+                  {selectedRunId === r.run_id ? "Hide JSON" : "Inspect JSON"}
                 </button>
               </div>
             ))}
           </div>
-          {runDetailQ.data && (
-            <pre className="max-h-48 overflow-auto rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-3 font-mono-code text-[11px]">
-              {JSON.stringify(runDetailQ.data, null, 2)}
-            </pre>
-          )}
+          <AnimatePresence>
+            {runDetailQ.data && (
+              <motion.pre
+                key={selectedRunId}
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.22, ease: MOTION_EASE }}
+                className="max-h-48 overflow-auto rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-3 font-mono-code text-[11px]"
+              >
+                {JSON.stringify(runDetailQ.data, null, 2)}
+              </motion.pre>
+            )}
+          </AnimatePresence>
         </div>
 
         <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-3">

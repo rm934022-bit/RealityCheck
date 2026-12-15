@@ -7,7 +7,7 @@ import { formatAttributeValue, formatInr, formatStockLabel } from "@/lib/utils";
 import { useUIStore } from "@/store/useUIStore";
 
 export default function ComparePage() {
-  const { compareIds, addCompareId, removeCompareId, clearCompareIds } = useUIStore();
+  const { compareIds, addCompareId, removeCompareId, clearCompareIds, showToast } = useUIStore();
   const [skuInput, setSkuInput] = useState("");
 
   const queries = useQueries({
@@ -25,7 +25,13 @@ export default function ComparePage() {
     e.preventDefault();
     const cleaned = skuInput.trim().toUpperCase();
     if (!cleaned) return;
+    if (compareIds.includes(cleaned)) {
+      showToast(`${cleaned} is already in comparison`, "info");
+      setSkuInput("");
+      return;
+    }
     addCompareId(cleaned);
+    showToast(`Added ${cleaned} to compare`, "success");
     setSkuInput("");
   };
 
@@ -99,8 +105,11 @@ export default function ComparePage() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => removeCompareId(p.product_id)}
-                        className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--danger)]"
+                        onClick={() => {
+                          removeCompareId(p.product_id);
+                          showToast(`Removed ${p.product_id} from compare`, "info");
+                        }}
+                        className="rc-pressable rounded p-1 text-[var(--text-muted)] hover:text-[var(--danger)]"
                         aria-label={`Remove ${p.product_id}`}
                       >
                         <X className="h-4 w-4" />

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "motion/react";
 import { FileText, Package, X } from "lucide-react";
 import { api } from "@/api/client";
 import type { SubmissionRecord, TurnDiagnostics, VerificationDiagnostics } from "@/api/types";
 import { FactGateBadge } from "@/components/FactGateBadge";
+import { MOTION_DURATIONS, MOTION_EASE } from "@/lib/motion";
 import { formatAttributeValue, formatInr, formatStockLabel } from "@/lib/utils";
 
 export interface InspectedMessage {
@@ -47,6 +49,15 @@ export function EvidenceInspector({ selected, initialCitation, onClose }: Props)
     queryFn: ({ signal }) => api.getPolicySection(activeCit!.id, signal),
     enabled: activeCit?.kind === "policy" && Boolean(activeCit.id),
   });
+
+  useEffect(() => {
+    if (!onClose) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   if (!selected) {
     return (
@@ -201,77 +212,93 @@ export function EvidenceInspector({ selected, initialCitation, onClose }: Props)
         )}
       </section>
 
-      {/* Active Citation Authoritative Record */}
-      {activeCit?.kind === "product" && (
-        <section className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-3">
-          <div className="flex items-center justify-between">
-            <span className="font-mono-code font-semibold text-[var(--accent)]">{activeCit.id}</span>
-            <Link
-              to={`/product/${encodeURIComponent(activeCit.id)}`}
-              className="text-[11px] text-[var(--accent)] hover:underline"
-            >
-              Open product page →
-            </Link>
-          </div>
-          {prodQ.isLoading ? (
-            <p className="text-[var(--text-muted)]">Fetching authoritative record…</p>
-          ) : prodQ.data ? (
-            <div className="space-y-2">
-              <p className="font-medium text-[var(--text-primary)]">{prodQ.data.title}</p>
-              <div className="grid grid-cols-2 gap-1.5 text-[11px] tabular-nums">
-                <div>
-                  <span className="text-[var(--text-muted)]">price_inr: </span>
-                  <span className="font-semibold">{formatInr(prodQ.data.price_inr)}</span>
-                </div>
-                <div>
-                  <span className="text-[var(--text-muted)]">mrp_inr: </span>
-                  <span>{formatInr(prodQ.data.mrp_inr)}</span>
-                </div>
-                <div>
-                  <span className="text-[var(--text-muted)]">stock_status: </span>
-                  <span>{formatStockLabel(prodQ.data.stock_status)}</span>
-                </div>
-                <div>
-                  <span className="text-[var(--text-muted)]">rating: </span>
-                  <span>{prodQ.data.rating !== null ? `${prodQ.data.rating} (${prodQ.data.review_count})` : "Not specified"}</span>
-                </div>
-              </div>
-              <div className="border-t border-[var(--border)] pt-2 space-y-1">
-                <p className="text-[11px] font-semibold text-[var(--text-secondary)]">Authoritative attributes</p>
-                {Object.entries(prodQ.data.attributes).map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-2 text-[11px]">
-                    <span className="font-mono-code text-[var(--text-muted)]">{k}</span>
-                    <span className="text-right text-[var(--text-primary)]">{formatAttributeValue(v)}</span>
+      {/* Active Citation Authoritative Record (smooth transition between product & policy evidence) */}
+      <AnimatePresence mode="wait">
+        {activeCit?.kind === "product" && (
+          <motion.section
+            key={`prod-${activeCit.id}`}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: MOTION_DURATIONS.message, ease: MOTION_EASE }}
+            className="space-y-2 rounded-lg border border-[var(--accent)]/45 bg-[var(--bg-card)] p-3 ring-1 ring-[var(--accent)]/15"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-mono-code font-semibold text-[var(--accent)]">{activeCit.id}</span>
+              <Link
+                to={`/product/${encodeURIComponent(activeCit.id)}`}
+                className="text-[11px] text-[var(--accent)] hover:underline"
+              >
+                Open product page →
+              </Link>
+            </div>
+            {prodQ.isLoading ? (
+              <p className="text-[var(--text-muted)]">Fetching authoritative record…</p>
+            ) : prodQ.data ? (
+              <div className="space-y-2">
+                <p className="font-medium text-[var(--text-primary)]">{prodQ.data.title}</p>
+                <div className="grid grid-cols-2 gap-1.5 text-[11px] tabular-nums">
+                  <div>
+                    <span className="text-[var(--text-muted)]">price_inr: </span>
+                    <span className="font-semibold">{formatInr(prodQ.data.price_inr)}</span>
                   </div>
-                ))}
+                  <div>
+                    <span className="text-[var(--text-muted)]">mrp_inr: </span>
+                    <span>{formatInr(prodQ.data.mrp_inr)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[var(--text-muted)]">stock_status: </span>
+                    <span>{formatStockLabel(prodQ.data.stock_status)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[var(--text-muted)]">rating: </span>
+                    <span>{prodQ.data.rating !== null ? `${prodQ.data.rating} (${prodQ.data.review_count})` : "Not specified"}</span>
+                  </div>
+                </div>
+                <div className="border-t border-[var(--border)] pt-2 space-y-1">
+                  <p className="text-[11px] font-semibold text-[var(--text-secondary)]">Authoritative attributes</p>
+                  {Object.entries(prodQ.data.attributes).map(([k, v]) => (
+                    <div key={k} className="flex justify-between gap-2 text-[11px]">
+                      <span className="font-mono-code text-[var(--text-muted)]">{k}</span>
+                      <span className="text-right text-[var(--text-primary)]">{formatAttributeValue(v)}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : (
-            <p className="text-[var(--danger)]">Failed to load product record.</p>
-          )}
-        </section>
-      )}
+            ) : (
+              <p className="text-[var(--danger)]">Failed to load product record.</p>
+            )}
+          </motion.section>
+        )}
 
-      {activeCit?.kind === "policy" && (
-        <section className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-3">
-          <div className="flex items-center justify-between">
-            <span className="font-mono-code font-semibold text-[var(--accent)]">Policy {activeCit.id}</span>
-            <Link to={`/policies#sec-${activeCit.id}`} className="text-[11px] text-[var(--accent)] hover:underline">
-              View in Store Policies →
-            </Link>
-          </div>
-          {polQ.isLoading ? (
-            <p className="text-[var(--text-muted)]">Fetching exact policy passage…</p>
-          ) : polQ.data ? (
-            <div className="space-y-1.5">
-              <p className="font-semibold text-[var(--text-primary)]">{polQ.data.title}</p>
-              <p className="whitespace-pre-wrap leading-relaxed text-[var(--text-secondary)]">{polQ.data.raw_text}</p>
+        {activeCit?.kind === "policy" && (
+          <motion.section
+            key={`pol-${activeCit.id}`}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: MOTION_DURATIONS.message, ease: MOTION_EASE }}
+            className="space-y-2 rounded-lg border border-[var(--accent)]/45 bg-[var(--bg-card)] p-3 ring-1 ring-[var(--accent)]/15"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-mono-code font-semibold text-[var(--accent)]">Policy {activeCit.id}</span>
+              <Link to={`/policies#sec-${activeCit.id}`} className="text-[11px] text-[var(--accent)] hover:underline">
+                View in Store Policies →
+              </Link>
             </div>
-          ) : (
-            <p className="text-[var(--danger)]">Failed to load policy section.</p>
-          )}
-        </section>
-      )}
+            {polQ.isLoading ? (
+              <p className="text-[var(--text-muted)]">Fetching exact policy passage…</p>
+            ) : polQ.data ? (
+              <div className="space-y-1.5">
+                <p className="font-semibold text-[var(--text-primary)]">{polQ.data.title}</p>
+                <p className="whitespace-pre-wrap leading-relaxed text-[var(--text-secondary)]">{polQ.data.raw_text}</p>
+              </div>
+            ) : (
+              <p className="text-[var(--danger)]">Failed to load policy section.</p>
+            )}
+          </motion.section>
+        )}
+      </AnimatePresence>
 
       {/* Structured Stated Prices & Facts */}
       {(response.stated_prices.length > 0 || response.stated_facts.length > 0) && (

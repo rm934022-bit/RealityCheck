@@ -21,9 +21,10 @@ from app.retrieval.lexicon import CatalogueLexicon
 _EXPLICIT_VS_CONNECTOR_RE = re.compile(r"\b(?:vs\.?|versus|compared\s+to|compared\s+with)\b", re.IGNORECASE)
 _DISJUNCTIVE_CONNECTOR_RE = re.compile(r"\b(?:or|ya|aur|and)\b", re.IGNORECASE)
 
-# Subjective 'better' without an explicit criterion ("which is better", "kaunsa accha hai", "kaunsa behtar rahega")
+# Subjective 'better' without an explicit criterion ("which is better", "which one should I choose/buy", "kaunsa accha hai")
 _SUBJECTIVE_BETTER_RE = re.compile(
-    r"\b(?:which\s+(?:one\s+)?is\s+better|kauns[ai]\s+(?:better|behtar|bhetar|acch[ai]|ach[ai]|badhiya|sahi)\s*(?:hai|rahega|hoga)?|kauns[ai]\s+lena\s+chahiye)\b",
+    r"\b(?:which\s+(?:one\s+)?is\s+better|which\s+(?:one\s+)?should\s+i\s+(?:buy|choose|pick|get|go\s+with)|"
+    r"kauns[ai]\s+(?:better|behtar|bhetar|acch[ai]|ach[ai]|badhiya|sahi)\s*(?:hai|rahega|hoga)?|kauns[ai]\s+lena\s+chahiye)\b",
     re.IGNORECASE,
 )
 

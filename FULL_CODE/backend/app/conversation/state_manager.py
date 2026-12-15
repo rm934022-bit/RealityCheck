@@ -132,8 +132,11 @@ class ConversationStateManager:
         )
 
         # Build effective requested facts:
-        # When resolving a pending clarification ("blue", "the cheaper one"), restore original_facts_requested!
-        effective_facts = list(raw_plan.requested_facts)
+        # When starting a new search, never leak prior turn requested facts; when resolving a pending clarification, restore them!
+        if transition == TopicTransitionType.NEW_PRODUCT_SEARCH:
+            effective_facts = list(isolated_turn_plan.requested_facts)
+        else:
+            effective_facts = list(raw_plan.requested_facts)
         if resolved_ctx.resolved_from_clarification and prior_state.pending_clarification is not None:
             explicit_now = [
                 rf for rf in effective_facts if rf.source_span != "implicit_product_lookup"
