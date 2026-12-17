@@ -142,8 +142,17 @@ export function EvidenceInspector({ selected, initialCitation, onClose }: Props)
     activeCitation: activeCit ?? initialCitation,
   });
 
-  const actionTitle =
-    response.action === "answer"
+  const isConversationalTurn =
+    syncResult.ok &&
+    (ver?.verification_scope === "conversational" || ver?.release_status === "NOT_APPLICABLE") &&
+    response.cited_product_ids.length === 0 &&
+    response.cited_policy_sections.length === 0;
+
+  const actionTitle = isConversationalTurn
+    ? response.action === "refuse"
+      ? "Outside shopping scope"
+      : "Conversational reply"
+    : response.action === "answer"
       ? "Grounded answer"
       : response.action === "clarify"
         ? "Clarification requested"
@@ -215,7 +224,11 @@ export function EvidenceInspector({ selected, initialCitation, onClose }: Props)
             </span>
           </div>
 
-          {ver ? (
+          {isConversationalTurn ? (
+            <p className="text-xs text-[var(--text-secondary)]">
+              Conversational interaction — no catalogue or policy facts cited.
+            </p>
+          ) : ver ? (
             <div className="flex flex-wrap gap-1.5 text-[11px]">
               <span
                 className={`rounded-md border px-2 py-0.5 font-medium ${

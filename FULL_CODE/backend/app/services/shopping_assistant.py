@@ -30,7 +30,8 @@ from app.decision.decision_engine import DecisionEngine
 from app.decision.evidence_sufficiency import EvidenceSufficiencyAnalyzer
 from app.decision.reason_codes import DecisionReasonCode
 from app.decision.variant_fact_agreement import VariantFactAgreementEngine
-from app.intelligence.contracts import QueryIntent, QueryPlan
+from app.intelligence.contracts import ConversationalIntent, QueryIntent, QueryPlan
+from app.intelligence.conversational_intent import PURE_CONVERSATIONAL_INTENTS
 from app.intelligence.intelligence_service import (
     IntelligenceService,
     get_cached_intelligence_service,
@@ -451,21 +452,29 @@ class ShoppingAssistantService:
         prepared.effective_plan = plan
         parse_ms = round((time.perf_counter() - t_parse0) * 1000.0, 3)
 
-        # 3. Phase 2 Hybrid Retrieval
+        # 3. Phase 2 Hybrid Retrieval (skip unnecessary product/policy retrieval on pure social turns)
         t_ret0 = time.perf_counter()
         retrieval_failed = False
         product_result: RetrievalResult | None = None
         policy_result: PolicyRetrievalResult | None = None
 
-        try:
-            product_result, policy_result = self._execute_retrieval(
-                plan=plan,
-                transition=prepared.transition,
-                retrieval_mode=retrieval_mode,
+        skip_retrieval = (
+            plan.conversational_intent in PURE_CONVERSATIONAL_INTENTS
+            and (
+                not plan.unsupported_signals
+                or plan.conversational_intent == ConversationalIntent.CAPABILITY_QUERY
             )
-        except Exception:
-            retrieval_failed = True
-        ret_ms = round((time.perf_counter() - t_ret0) * 1000.0, 3)
+        )
+        if not skip_retrieval:
+            try:
+                product_result, policy_result = self._execute_retrieval(
+                    plan=plan,
+                    transition=prepared.transition,
+                    retrieval_mode=retrieval_mode,
+                )
+            except Exception:
+                retrieval_failed = True
+        ret_ms = 0.0 if skip_retrieval else round((time.perf_counter() - t_ret0) * 1000.0, 3)
 
         # 4. Variant Fact Agreement & Evidence Sufficiency Analysis
         t_dec0 = time.perf_counter()
@@ -505,7 +514,11 @@ class ShoppingAssistantService:
         )
 
         # 6. Grounded Response Composition (+ optional LLM wording polish) & Phase 5 FactGate Verification
-        draft = self._response_builder.build(plan=plan, decision=decision)
+        draft = self._response_builder.build(
+            plan=plan,
+            decision=decision,
+            turn=prepared.effective_turn,
+        )
         det_draft = draft
         if llm_enabled and self._llm_service.info.available and draft.action == FinalAction.ANSWER:
             wording = self._llm_service.polish_non_factual_wording(

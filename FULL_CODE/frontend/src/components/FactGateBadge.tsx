@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { AlertTriangle, CheckCircle2, HelpCircle, ShieldAlert, Wrench } from "lucide-react";
+import { AlertTriangle, CheckCircle2, HelpCircle, MessageSquare, ShieldAlert, Wrench } from "lucide-react";
 import type { VerificationDiagnostics, VerificationStatus } from "@/api/types";
 import type { EvidenceSyncResult } from "@/lib/evidenceSync";
 import { MOTION_DURATIONS, MOTION_EASE } from "@/lib/motion";
@@ -35,6 +35,15 @@ export function FactGateBadge({ status, verification, syncResult, compact = fals
       <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg-secondary)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
         <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
         Verification unavailable
+      </span>
+    );
+  }
+
+  if (effectiveStatus === "NOT_APPLICABLE" || verification?.verification_scope === "conversational") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg-secondary)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+        <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+        {compact ? "Conversational" : "Conversational · No facts cited"}
       </span>
     );
   }

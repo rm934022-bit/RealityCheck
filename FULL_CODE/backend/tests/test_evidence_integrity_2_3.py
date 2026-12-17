@@ -50,21 +50,23 @@ def test_screenshot_earbuds_then_hi_does_not_leak_or_verify_unrelated_skus(
     assert t1.diagnostics.verification.response_id == t1.response_id
     assert t1.diagnostics.verification.release_status == VerificationStatus.VERIFIED
 
-    # Turn 2: non-shopping 'hi' MUST clarify with zero products & never receive green Verified badge
+    # Turn 2: pure social greeting 'hi' emits conversational ANSWER with zero products & never receives green Verified badge
     t2 = assistant.handle_turn(
         user_query="hi",
         conversation_id="EV23-REPRO-1",
         turn=2,
     )
-    assert t2.response.action == FinalAction.CLARIFY
+    assert t2.response.action == FinalAction.ANSWER
     assert t2.response.cited_product_ids == []
     assert t2.recommended_product_ids == []
     assert t2.supporting_product_ids == []
     assert t2.message_id != t1.message_id
     assert t2.response_id != t1.response_id
     assert t2.diagnostics.verification.response_id == t2.response_id
-    assert t2.diagnostics.verification.release_status != VerificationStatus.VERIFIED
-    assert t2.diagnostics.verification.relevance_verified is False
+    assert t2.diagnostics.verification.release_status == VerificationStatus.NOT_APPLICABLE
+    assert t2.diagnostics.verification.verification_scope == "conversational"
+    assert t2.diagnostics.verification.facts_verified is False
+    assert t2.diagnostics.retrieval_latency_ms == 0.0
 
     # Turn 3: explicit pagination 'more' cleanly resumes Turn 1 context without duplicates
     t3 = assistant.handle_turn(

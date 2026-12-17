@@ -12,10 +12,15 @@ from app.intelligence.attribute_registry import AttributeRegistry
 from app.intelligence.comparison_parser import ComparisonParser
 from app.intelligence.context_reference_parser import ContextReferenceParser
 from app.intelligence.contracts import (
+    ConversationalIntent,
     ParsedNumericExpression,
     PreviousConversationState,
     QueryPlan,
     RequestedFact,
+)
+from app.intelligence.conversational_intent import (
+    classify_conversational_intent,
+    strip_leading_conversational_prefix,
 )
 from app.intelligence.expression_lexicon import (
     CONVERSATIONAL_ABBREVIATIONS,
@@ -105,9 +110,11 @@ class QueryPlanner:
         t0 = time.perf_counter()
         original = raw_query if isinstance(raw_query, str) else ""
 
-        # 1. Language detection + Devanagari phrase transliteration + abbreviation expansion + Phase 2 normalization
+        # 1. Language detection + leading social opener extraction + Devanagari phrase transliteration + normalization
         detected_lang, lang_markers = self._lang_detector.detect(original)
-        translit_text, dev_hits = transliterate_devanagari_phrases(original)
+        prefix_outcome = strip_leading_conversational_prefix(original)
+        parse_input = prefix_outcome.remainder_query if prefix_outcome.prefix_intent is not None else original
+        translit_text, dev_hits = transliterate_devanagari_phrases(parse_input)
         for dh in dev_hits:
             if dh not in lang_markers:
                 lang_markers.append(dh)
@@ -304,6 +311,34 @@ class QueryPlanner:
             unmapped_superlative_cue=sup_outcome.unmapped_cue,
         )
 
+        has_shop_or_pol_signals = bool(
+            resolved_entities
+            or cat_gate.matched_sub_categories
+            or cat_gate.matched_categories
+            or pol_outcome.topics
+            or requested_facts
+            or effective_constraints.has_hard_constraints
+            or neg_outcome.exclusions
+            or pref_outcome.soft_preferences
+            or comparison_spec is not None
+            or sup_outcome.spec is not None
+        )
+        conv_intent = classify_conversational_intent(
+            original_query=original,
+            normalized_query=norm.normalized_query,
+            has_shopping_or_policy_signals=has_shop_or_pol_signals,
+            has_unsupported_signals=bool(unsupported_signals),
+            context_references=ctx_outcome.references,
+            previous_state=previous_state,
+        )
+        leading_social = (
+            prefix_outcome.prefix_intent
+            if conv_intent in (ConversationalIntent.SHOPPING_QUERY, ConversationalIntent.CONTEXTUAL_FOLLOW_UP)
+            and prefix_outcome.prefix_intent is not None
+            else None
+        )
+        leading_span = prefix_outcome.prefix_span if leading_social is not None else None
+
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
 
         draft_plan = QueryPlan(
@@ -314,6 +349,9 @@ class QueryPlanner:
             language_markers=lang_markers,
             primary_intent=primary_intent,
             secondary_intents=secondary_intents,
+            conversational_intent=conv_intent,
+            leading_social_intent=leading_social,
+            leading_social_span=leading_span,
             resolved_entities=resolved_entities,
             unresolved_entities=unresolved_entities,
             category_gate=cat_gate,

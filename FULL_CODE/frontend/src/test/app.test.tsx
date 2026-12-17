@@ -477,4 +477,85 @@ describe("RealityCheck Frontend Components & Evidence Integrity", () => {
     fireEvent.click(pill);
     expect(onInspect).toHaveBeenCalledTimes(1);
   });
+
+  it("renders conversational replies cleanly without factual verification badges or stale inspector citations", () => {
+    const { rerender } = render(
+      <FactGateBadge
+        status="NOT_APPLICABLE"
+        verification={{
+          claims_checked: 0,
+          claims_verified: 0,
+          claims_repaired: 0,
+          claims_blocked: 0,
+          invalid_citations_detected: 0,
+          constraint_violations_detected: 0,
+          verification_latency_ms: 0.05,
+          release_status: "NOT_APPLICABLE",
+          passed_without_modification: true,
+          degraded_action: false,
+          facts_verified: false,
+          relevance_verified: true,
+          verification_scope: "conversational",
+          adjustments: [],
+          claim_results: [],
+          factgate_version: "realitycheck-2.3-factgate-v2",
+        }}
+      />,
+    );
+    expect(screen.getByText("Conversational · No facts cited")).toBeInTheDocument();
+    expect(screen.queryByText(/Facts verified/i)).not.toBeInTheDocument();
+
+    rerender(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter>
+          <EvidenceInspector
+            selected={{
+              conversationId: "C-CONV",
+              activeConversationId: "C-CONV",
+              turn: 2,
+              messageId: "M-CONV2",
+              questionId: "Q-CONV2",
+              responseId: "R-CONV2",
+              userQuery: "hi",
+              recommendedProductIds: [],
+              supportingProductIds: [],
+              response: {
+                question_id: "Q-CONV2",
+                action: "answer",
+                answer_text: "Hello! How can I help you explore the Saffron Retail catalogue today?",
+                cited_product_ids: [],
+                cited_policy_sections: [],
+                stated_prices: [],
+                stated_facts: [],
+                latency_ms: 1.2,
+                tokens_in: 0,
+                tokens_out: 0,
+              },
+              verification: {
+                claims_checked: 0,
+                claims_verified: 0,
+                claims_repaired: 0,
+                claims_blocked: 0,
+                invalid_citations_detected: 0,
+                constraint_violations_detected: 0,
+                verification_latency_ms: 0.05,
+                release_status: "NOT_APPLICABLE",
+                passed_without_modification: true,
+                degraded_action: false,
+                facts_verified: false,
+                relevance_verified: true,
+                verification_scope: "conversational",
+                adjustments: [],
+                claim_results: [],
+                factgate_version: "realitycheck-2.3-factgate-v2",
+                response_id: "R-CONV2",
+              },
+            }}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText("Conversational interaction — no catalogue or policy facts cited.")).toBeInTheDocument();
+    expect(screen.queryByText(/Facts: Unverified/i)).not.toBeInTheDocument();
+  });
 });

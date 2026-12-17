@@ -49,6 +49,24 @@ class QueryIntent(str, Enum):
     UNKNOWN = "UNKNOWN"
 
 
+class ConversationalIntent(str, Enum):
+    """Dedicated conversational intent taxonomy separating social/meta turns from shopping queries."""
+
+    GREETING = "GREETING"
+    FAREWELL = "FAREWELL"
+    GRATITUDE = "GRATITUDE"
+    ACKNOWLEDGEMENT = "ACKNOWLEDGEMENT"
+    SMALL_TALK = "SMALL_TALK"
+    ASSISTANT_IDENTITY = "ASSISTANT_IDENTITY"
+    CAPABILITY_QUERY = "CAPABILITY_QUERY"
+    HELP_REQUEST = "HELP_REQUEST"
+    APOLOGY = "APOLOGY"
+    USER_FEEDBACK = "USER_FEEDBACK"
+    GENERAL_OUT_OF_SCOPE = "GENERAL_OUT_OF_SCOPE"
+    SHOPPING_QUERY = "SHOPPING_QUERY"
+    CONTEXTUAL_FOLLOW_UP = "CONTEXTUAL_FOLLOW_UP"
+
+
 class RequirementStrength(str, Enum):
     """Requirement classification distinguishing hard filters from soft preferences and exclusions."""
 
@@ -322,6 +340,9 @@ class QueryPlan(BaseModel):
 
     primary_intent: QueryIntent
     secondary_intents: list[QueryIntent] = Field(default_factory=list)
+    conversational_intent: ConversationalIntent = ConversationalIntent.SHOPPING_QUERY
+    leading_social_intent: ConversationalIntent | None = None
+    leading_social_span: str | None = None
 
     resolved_entities: list[ResolvedEntity] = Field(default_factory=list)
     unresolved_entities: list[str] = Field(default_factory=list)

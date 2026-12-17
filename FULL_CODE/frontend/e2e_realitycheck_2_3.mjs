@@ -83,17 +83,25 @@ try {
   // Duplicate bullet list should be collapsed by default (one canonical card grid + toggle)
   assert.ok(afterT1Text.includes("Show exact response text"), "Expected collapsed canonical intro with Show exact response text toggle");
 
-  // Send Turn 2: "hi" -> MUST NOT leak unrelated earbuds or show Facts & relevance verified!
+  // Send Turn 2: "hi" -> natural conversational greeting WITHOUT product cards, View Evidence, or green Verified badge!
   await page.getByRole("button", { name: "Instant", exact: true }).click();
   await composer.fill("hi");
   await composer.press("Enter");
   await page.waitForFunction(
-    () => document.body.innerText.includes("Clarification") && !document.body.innerText.includes("Checking official catalogue"),
+    () =>
+      !document.body.innerText.includes("Checking official catalogue") &&
+      (document.body.innerText.includes("Saffron Retail") || document.body.innerText.includes("catalogue today")) &&
+      document.body.innerText.includes("\nhi\n"),
     null,
     { timeout: 20000 },
   );
   const afterT2Text = await page.locator("body").innerText();
   assert.ok(!afterT2Text.includes("SKU-VSON1TNH"), "Turn 2 'hi' leaked SKU-VSON1TNH!");
+  assert.equal(await page.getByText("Facts & relevance verified").count(), 1, "Turn 2 'hi' must not display a factual verification badge");
+  assert.equal(await page.getByRole("button", { name: /View Evidence/i }).count(), 1, "Turn 2 'hi' must not render a View Evidence button");
+  await page.locator("article").last().scrollIntoViewIfNeeded();
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: path.join(SHOT_DIR, "2_3_10_assistant_greeting_natural.png"), fullPage: false });
 
   // Open View Evidence on Turn 1 specifically -> Evidence Inspector MUST show Turn 1 earbuds, NOT Turn 2!
   await page.getByRole("button", { name: /View Evidence/i }).first().click();

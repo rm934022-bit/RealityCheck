@@ -20,6 +20,7 @@ from app.conversation.contracts import (
 from app.conversation.state_repository import ConversationStateRepository
 from app.conversation.topic_switch_detector import TopicSwitchDetector
 from app.intelligence.contracts import QueryPlan, RequestedFact
+from app.intelligence.conversational_intent import PURE_CONVERSATIONAL_INTENTS
 from app.repositories.product_repository import ProductRepository
 from app.retrieval.contracts import ProductConstraints
 from app.schemas.api import ProductOut
@@ -212,7 +213,13 @@ class ConversationStateManager:
         new_queries = [*prior.user_queries, plan.original_query]
         new_responses = [*prior.assistant_responses, record.answer_text]
 
-        # Independent policy questions & pure non-reset unknown/greeting turns do NOT clobber active shopping constraints or displayed products!
+        # Independent policy questions & pure non-reset unknown/conversational turns preserve active shopping constraints and displayed products!
+        is_pure_conversational_preserve = (
+            plan.conversational_intent in PURE_CONVERSATIONAL_INTENTS
+            and prior.current_turn > 0
+            and not record.cited_product_ids
+            and not record.cited_policy_sections
+        )
         is_non_reset_paused_unknown = (
             reason_code == "INSUFFICIENT_QUERY_EVIDENCE"
             and transition != TopicTransitionType.NEW_PRODUCT_SEARCH
@@ -220,7 +227,11 @@ class ConversationStateManager:
             and not record.cited_policy_sections
             and prior.current_turn > 0
         )
-        if transition == TopicTransitionType.INDEPENDENT_POLICY_QUESTION or is_non_reset_paused_unknown:
+        if (
+            transition == TopicTransitionType.INDEPENDENT_POLICY_QUESTION
+            or is_non_reset_paused_unknown
+            or is_pure_conversational_preserve
+        ):
             next_state = prior.model_copy(
                 update={
                     "current_turn": prepared.effective_turn,

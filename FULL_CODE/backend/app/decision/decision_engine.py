@@ -19,7 +19,8 @@ from app.decision.contracts import (
 from app.decision.policy_decision import PolicyDecisionHelper
 from app.decision.reason_codes import DecisionReasonCode
 from app.decision.variant_fact_agreement import extract_authoritative_field
-from app.intelligence.contracts import QueryIntent, QueryPlan
+from app.intelligence.contracts import ConversationalIntent, QueryIntent, QueryPlan
+from app.intelligence.conversational_intent import PURE_CONVERSATIONAL_INTENTS
 from app.repositories.policy_repository import PolicyRepository
 from app.repositories.product_repository import ProductRepository
 from app.retrieval.contracts import PolicyRetrievalResult, RetrievalResult
@@ -94,6 +95,20 @@ class DecisionEngine:
                 rule_trace=trace,
             )
 
+        # 3a. Capability questions ("what can you do?", "can you place my order?") answer honestly with limitations
+        if (
+            plan.conversational_intent == ConversationalIntent.CAPABILITY_QUERY
+            and not sufficiency.non_existent_sku_requested
+            and plan.hard_constraints.exact_product_id is None
+        ):
+            trace.append("conversational_intent=CAPABILITY_QUERY")
+            return DecisionResult(
+                action=FinalAction.ANSWER,
+                reason_code=DecisionReasonCode.CONVERSATIONAL_CAPABILITY,
+                applicable_constraints=plan.hard_constraints,
+                rule_trace=trace,
+            )
+
         # 4. Blocking out-of-scope / unsupported requests
         if sufficiency.has_blocking_unsupported_signal:
             code = sufficiency.blocking_unsupported_code or "UNSUPPORTED_PRODUCT_CATEGORY"
@@ -114,6 +129,30 @@ class DecisionEngine:
                 action=FinalAction.REFUSE,
                 reason_code=reason_map.get(code, DecisionReasonCode.UNSUPPORTED_CATEGORY),
                 refusal_explanation_hint=sig.description if sig else "That request is outside our catalogue and store policies.",
+                applicable_constraints=plan.hard_constraints,
+                rule_trace=trace,
+            )
+
+        # 4a. Pure conversational / meta / out-of-scope turns (after safety & unsupported checks)
+        if plan.conversational_intent in PURE_CONVERSATIONAL_INTENTS:
+            conv_map = {
+                ConversationalIntent.GREETING: (FinalAction.ANSWER, DecisionReasonCode.CONVERSATIONAL_GREETING),
+                ConversationalIntent.FAREWELL: (FinalAction.ANSWER, DecisionReasonCode.CONVERSATIONAL_FAREWELL),
+                ConversationalIntent.GRATITUDE: (FinalAction.ANSWER, DecisionReasonCode.CONVERSATIONAL_GRATITUDE),
+                ConversationalIntent.ACKNOWLEDGEMENT: (FinalAction.ANSWER, DecisionReasonCode.CONVERSATIONAL_ACKNOWLEDGEMENT),
+                ConversationalIntent.SMALL_TALK: (FinalAction.ANSWER, DecisionReasonCode.CONVERSATIONAL_SMALL_TALK),
+                ConversationalIntent.ASSISTANT_IDENTITY: (FinalAction.ANSWER, DecisionReasonCode.CONVERSATIONAL_IDENTITY),
+                ConversationalIntent.CAPABILITY_QUERY: (FinalAction.ANSWER, DecisionReasonCode.CONVERSATIONAL_CAPABILITY),
+                ConversationalIntent.HELP_REQUEST: (FinalAction.ANSWER, DecisionReasonCode.CONVERSATIONAL_HELP),
+                ConversationalIntent.APOLOGY: (FinalAction.ANSWER, DecisionReasonCode.CONVERSATIONAL_APOLOGY),
+                ConversationalIntent.USER_FEEDBACK: (FinalAction.ANSWER, DecisionReasonCode.CONVERSATIONAL_FEEDBACK),
+                ConversationalIntent.GENERAL_OUT_OF_SCOPE: (FinalAction.REFUSE, DecisionReasonCode.GENERAL_OUT_OF_SCOPE),
+            }
+            c_action, c_reason = conv_map[plan.conversational_intent]
+            trace.append(f"conversational_intent={plan.conversational_intent.value}")
+            return DecisionResult(
+                action=c_action,
+                reason_code=c_reason,
                 applicable_constraints=plan.hard_constraints,
                 rule_trace=trace,
             )

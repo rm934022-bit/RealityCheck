@@ -843,6 +843,13 @@ export default function AssistantPage() {
                   inspectedKey?.messageId === m.messageId &&
                   inspectedKey?.responseId === m.responseId &&
                   inspectorOpen;
+                const isConversationalTurn =
+                  messageSync.ok &&
+                  (ver?.verification_scope === "conversational" || ver?.release_status === "NOT_APPLICABLE") &&
+                  m.response.cited_product_ids.length === 0 &&
+                  m.response.cited_policy_sections.length === 0 &&
+                  m.response.stated_prices.length === 0 &&
+                  m.response.stated_facts.length === 0;
 
                 return (
                   <div key={`${m.conversationId}-${m.turn}-${m.messageId}`} className="space-y-4">
@@ -865,25 +872,34 @@ export default function AssistantPage() {
                       animate="visible"
                       className="space-y-2.5"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      {isConversationalTurn ? (
                         <div className="flex items-center gap-2">
                           <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-card)] text-[var(--accent)]">
-                            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                           </span>
-                          <FactGateBadge
-                            verification={ver}
-                            status={ver?.release_status ?? "UNAVAILABLE"}
-                            syncResult={messageSync}
-                            compact={false}
-                          />
+                          <span className="text-xs font-medium text-[var(--text-secondary)]">RealityCheck</span>
                         </div>
-                        <span
-                          className="rc-technical-meta text-[var(--text-secondary)]"
-                          title="Backend retrieval and FactGate verification time (excludes client text reveal)"
-                        >
-                          {m.response.latency_ms} ms
-                        </span>
-                      </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-card)] text-[var(--accent)]">
+                              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                            </span>
+                            <FactGateBadge
+                              verification={ver}
+                              status={ver?.release_status ?? "UNAVAILABLE"}
+                              syncResult={messageSync}
+                              compact={false}
+                            />
+                          </div>
+                          <span
+                            className="rc-technical-meta text-[var(--text-secondary)]"
+                            title="Backend retrieval and FactGate verification time (excludes client text reveal)"
+                          >
+                            {m.response.latency_ms} ms
+                          </span>
+                        </div>
+                      )}
 
                       <div className="rc-conversation-text text-[var(--text-primary)] pl-0 sm:pl-8">
                         <ProgressiveMarkdown
@@ -957,8 +973,21 @@ export default function AssistantPage() {
                             />
                           )}
 
-                        {/* Citations, View Evidence, Copy & Retry bar */}
-                        {isRevealed && (
+                        {/* Citations, View Evidence, Copy & Retry bar (minimal controls on pure conversational turns) */}
+                        {isRevealed && isConversationalTurn && (
+                          <div className="mt-2.5 flex items-center justify-end gap-1.5 text-xs text-[var(--text-secondary)]">
+                            <button
+                              type="button"
+                              onClick={() => void handleCopy(qid, m.response.answer_text)}
+                              className="rc-pressable inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
+                              aria-label="Copy assistant response"
+                            >
+                              {copiedQid === qid ? <Check className="h-3.5 w-3.5 text-[var(--verified)]" /> : <Copy className="h-3.5 w-3.5" />}
+                              {copiedQid === qid ? "Copied" : "Copy"}
+                            </button>
+                          </div>
+                        )}
+                        {isRevealed && !isConversationalTurn && (
                           <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <button

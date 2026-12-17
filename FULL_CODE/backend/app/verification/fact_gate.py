@@ -7,6 +7,7 @@ import time
 
 from app.core.config import MAX_CITED_PRODUCTS
 from app.intelligence.contracts import QueryIntent, QueryPlan
+from app.intelligence.conversational_intent import PURE_CONVERSATIONAL_INTENTS
 from app.intelligence.trust_boundary import detect_trust_boundary_violation
 from app.repositories.policy_repository import PolicyRepository
 from app.repositories.product_repository import ProductRepository
@@ -89,7 +90,7 @@ class FactGate:
         answer_text = (draft.answer_text or "").strip()
 
         # 0. Trust-boundary defense: prompt-injection / instruction-override requests cannot force ANSWER or fabricated facts
-        latest_raw_q = conversation_queries[-1] if conversation_queries else (plan.raw_query if plan else "")
+        latest_raw_q = conversation_queries[-1] if conversation_queries else (getattr(plan, "original_query", "") if plan else "")
         latest_norm_q = plan.normalized_query if plan else latest_raw_q
         if latest_raw_q:
             tb = detect_trust_boundary_violation(latest_raw_q, latest_norm_q)
@@ -433,7 +434,11 @@ class FactGate:
                 answer_text = "Sorry, I could not verify that product comparison against the official catalogue."
 
         # 8.5 Query-to-answer relevance, category alignment, requested-fact completeness & ungrounded prose attribute guard
-        if action == FinalAction.ANSWER and plan is not None:
+        if (
+            action == FinalAction.ANSWER
+            and plan is not None
+            and plan.conversational_intent not in PURE_CONVERSATIONAL_INTENTS
+        ):
             is_policy_intent = (
                 plan.primary_intent in (QueryIntent.POLICY_QUERY, QueryIntent.PRODUCT_POLICY_QUERY)
                 or bool(plan.policy_topics)
@@ -733,9 +738,42 @@ class FactGate:
                             )
                             break
 
-        # 9. Clarification candidate count sanity check & scoped verification truthfulness (RealityCheck 2.2)
+        # 9. Clarification candidate count sanity check & scoped verification truthfulness (RealityCheck 2.2 / 2.3)
         insufficient_verification = False
+        is_pure_conversational = (
+            plan is not None
+            and plan.conversational_intent in PURE_CONVERSATIONAL_INTENTS
+        )
         verification_scope = "full" if plan is not None else "facts_only"
+
+        if is_pure_conversational and not degraded:
+            leaked_skus = _FAKE_SKU_IN_TEXT_RE.findall(answer_text)
+            if clean_pids or clean_secs or clean_prices or clean_facts or leaked_skus or pg.should_block_response:
+                degraded = True
+                relevance_verified = False
+                claims_checked += 1
+                claims_blocked += 1
+                msg = "FactGate blocked ungrounded product/policy/price claim inside conversational turn."
+                adjustments.append(msg)
+                claim_results.append(
+                    ClaimVerificationResult(
+                        claim_type="conversational_safety",
+                        status=VerificationStatus.BLOCKED,
+                        blocked=True,
+                        detail=msg,
+                    )
+                )
+                action = FinalAction.REFUSE
+                clean_pids = []
+                clean_secs = []
+                clean_prices = []
+                clean_facts = []
+                answer_text = "Sorry, I could not verify that claim and cannot present unverified product or price details."
+            else:
+                verification_scope = "conversational"
+                relevance_verified = False
+                policy_verified = True
+                comparison_verified = True
 
         if action == FinalAction.CLARIFY:
             if is_product_clarification and len(clean_pids) < 2:
@@ -787,12 +825,28 @@ class FactGate:
                     policy_verified = False
                     verification_scope = "partial_unverified_intent"
 
+        if (
+            action == FinalAction.REFUSE
+            and not degraded
+            and verification_scope != "conversational"
+            and not clean_pids
+            and not clean_secs
+            and not clean_prices
+            and not clean_facts
+        ):
+            insufficient_verification = True
+            relevance_verified = False
+            if verification_scope == "full":
+                verification_scope = "insufficient_evidence"
+
         if degraded:
             relevance_verified = False
 
         # 10. Determine overall release status
         if degraded:
             release_status = VerificationStatus.BLOCKED
+        elif verification_scope == "conversational":
+            release_status = VerificationStatus.NOT_APPLICABLE
         elif invalid_citations > 0 and claims_repaired == 0 and claims_blocked == invalid_citations and not clean_pids and not clean_secs:
             release_status = VerificationStatus.INVALID_CITATION
         elif constraint_violations > 0 and not clean_pids:
@@ -849,7 +903,11 @@ class FactGate:
                 )
 
         ver_ms = round((time.perf_counter() - t0) * 1000.0, 3)
-        facts_verified = (not degraded) and (not pg.should_block_response) and (verification_scope != "insufficient_evidence")
+        facts_verified = (
+            (not degraded)
+            and (not pg.should_block_response)
+            and (verification_scope not in ("insufficient_evidence", "conversational"))
+        )
         diag = VerificationDiagnostics(
             claims_checked=claims_checked,
             claims_verified=claims_verified,

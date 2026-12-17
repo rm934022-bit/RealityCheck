@@ -17,6 +17,7 @@ class VerificationStatus(str, Enum):
     INVALID_CITATION = "INVALID_CITATION"
     CONSTRAINT_VIOLATION = "CONSTRAINT_VIOLATION"
     BLOCKED = "BLOCKED"
+    NOT_APPLICABLE = "NOT_APPLICABLE"
 
 
 class ClaimVerificationResult(BaseModel):
