@@ -1,23 +1,32 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Menu, Moon, ShieldCheck, Sun, X } from "lucide-react";
+import { ChevronDown, Menu, Moon, ShieldCheck, Sun, Wrench, X } from "lucide-react";
 import { ToastHost } from "@/components/ToastHost";
-import { MOTION_EASE } from "@/lib/motion";
+import { dropdownReveal, MOTION_EASE } from "@/lib/motion";
 import { useUIStore } from "@/store/useUIStore";
 
-const NAV_ITEMS = [
+const PRIMARY_NAV = [
   { to: "/", label: "Discover", end: true },
   { to: "/catalogue", label: "Catalogue" },
   { to: "/compare", label: "Compare" },
   { to: "/policies", label: "Store Policies" },
-  { to: "/evaluation", label: "EvalLab" },
-  { to: "/verification", label: "FactGate Lab" },
+];
+
+const DEVELOPER_NAV = [
+  { to: "/evaluation", label: "EvalLab", desc: "Stored benchmarks & regression metrics" },
+  { to: "/verification", label: "FactGate Lab", desc: "Live claim verification & PriceGuard" },
+  { to: "/system", label: "System Status", desc: "SQLite, FAISS worker & offline health" },
 ];
 
 export function Layout() {
   const { theme, toggleTheme, compareIds } = useUIStore();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [devMenuOpen, setDevMenuOpen] = useState(false);
+  const devMenuRef = useRef<HTMLDivElement | null>(null);
+  const location = useLocation();
+
+  const isDevRoute = DEVELOPER_NAV.some((d) => location.pathname.startsWith(d.to));
 
   useEffect(() => {
     const root = document.documentElement;
@@ -28,6 +37,29 @@ export function Layout() {
     }
   }, [theme]);
 
+  useEffect(() => {
+    setDevMenuOpen(false);
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!devMenuOpen) return;
+    const onPointer = (e: MouseEvent) => {
+      if (devMenuRef.current && !devMenuRef.current.contains(e.target as Node)) {
+        setDevMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDevMenuOpen(false);
+    };
+    window.addEventListener("mousedown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [devMenuOpen]);
+
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-main)] text-[var(--text-primary)]">
       <a
@@ -37,27 +69,27 @@ export function Layout() {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg-main)]/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-8">
-            <Link to="/" className="flex items-center gap-2 font-display text-lg font-bold tracking-tight">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--accent)]">
+      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg-main)]/95 backdrop-blur-xs">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-6">
+            <Link to="/" className="flex items-center gap-2.5 font-display text-base font-bold tracking-tight">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--accent)]">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               </span>
               <span>RealityCheck</span>
             </Link>
 
             <nav className="hidden lg:flex items-center gap-1" aria-label="Primary navigation">
-              {NAV_ITEMS.map((item) => (
+              {PRIMARY_NAV.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                    `rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                       isActive
                         ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]/60"
                     }`
                   }
                 >
@@ -65,6 +97,57 @@ export function Layout() {
                   {item.to === "/compare" && compareIds.length > 0 ? ` (${compareIds.length})` : ""}
                 </NavLink>
               ))}
+
+              {/* Grouped Developer / Verification Tools Menu */}
+              <div ref={devMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setDevMenuOpen((v) => !v)}
+                  aria-expanded={devMenuOpen}
+                  aria-haspopup="menu"
+                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                    isDevRoute || devMenuOpen
+                      ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]/60"
+                  }`}
+                >
+                  <Wrench className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                  Verification & Lab
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${devMenuOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                </button>
+
+                <AnimatePresence>
+                  {devMenuOpen && (
+                    <motion.div
+                      variants={dropdownReveal}
+                      initial="hidden"
+                      animate="visible"
+                      exit="exit"
+                      role="menu"
+                      aria-label="Developer and evaluation tools"
+                      className="absolute left-0 mt-1.5 w-64 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-card)] p-1.5 shadow-[var(--shadow-elevated)]"
+                    >
+                      {DEVELOPER_NAV.map((item) => (
+                        <NavLink
+                          key={item.to}
+                          to={item.to}
+                          role="menuitem"
+                          className={({ isActive }) =>
+                            `block rounded-lg px-3 py-2 transition-colors ${
+                              isActive
+                                ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                                : "hover:bg-[var(--bg-secondary)]/70"
+                            }`
+                          }
+                        >
+                          <p className="text-sm font-medium text-[var(--text-primary)]">{item.label}</p>
+                          <p className="text-xs text-[var(--text-secondary)]">{item.desc}</p>
+                        </NavLink>
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </nav>
           </div>
 
@@ -72,7 +155,7 @@ export function Layout() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="rc-pressable rounded-md border border-[var(--border)] p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
+              className="rc-pressable rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
               aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
             >
               {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
@@ -80,7 +163,7 @@ export function Layout() {
 
             <Link
               to="/assistant"
-              className="rc-pressable hidden sm:inline-flex items-center rounded-md bg-[var(--accent)] px-3.5 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] transition-colors"
+              className="rc-pressable hidden sm:inline-flex items-center rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] transition-colors"
             >
               Ask RealityCheck
             </Link>
@@ -88,7 +171,7 @@ export function Layout() {
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              className="rc-pressable rounded-md border border-[var(--border)] p-2 text-[var(--text-secondary)] lg:hidden"
+              className="rc-pressable rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-2 text-[var(--text-secondary)] lg:hidden"
               aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={mobileOpen}
             >
@@ -103,19 +186,18 @@ export function Layout() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2, ease: MOTION_EASE }}
+              transition={{ duration: 0.18, ease: MOTION_EASE }}
               className="overflow-hidden border-t border-[var(--border)] bg-[var(--bg-main)] px-4 py-3 lg:hidden"
               aria-label="Mobile navigation"
             >
               <div className="flex flex-col gap-1">
-                {NAV_ITEMS.map((item) => (
+                {PRIMARY_NAV.map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}
                     end={item.end}
-                    onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
-                      `rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                      `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                         isActive
                           ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
                           : "text-[var(--text-secondary)]"
@@ -126,10 +208,29 @@ export function Layout() {
                     {item.to === "/compare" && compareIds.length > 0 ? ` (${compareIds.length})` : ""}
                   </NavLink>
                 ))}
+                <div className="my-1.5 border-t border-[var(--border)] pt-1.5">
+                  <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+                    Verification & Lab
+                  </p>
+                  {DEVELOPER_NAV.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      className={({ isActive }) =>
+                        `block rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                          isActive
+                            ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                            : "text-[var(--text-secondary)]"
+                        }`
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  ))}
+                </div>
                 <Link
                   to="/assistant"
-                  onClick={() => setMobileOpen(false)}
-                  className="rc-pressable mt-2 rounded-md bg-[var(--accent)] px-3 py-2 text-center text-sm font-medium text-white"
+                  className="rc-pressable mt-1 rounded-lg bg-[var(--accent)] px-3 py-2 text-center text-sm font-medium text-white"
                 >
                   Ask RealityCheck
                 </Link>
@@ -143,28 +244,24 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-[var(--border)] bg-[var(--bg-secondary)]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-xs text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <div className="space-y-1">
-            <p className="font-display text-sm font-semibold text-[var(--text-primary)]">
-              RealityCheck · Saffron Retail Group
-            </p>
-            <p>Team Infinity Matrix · ZENITH’26 · Problem Statement RT-03</p>
+      <footer className="border-t border-[var(--border)] bg-[var(--bg-secondary)] py-6 text-xs text-[var(--text-secondary)]">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+            <span>RealityCheck · Saffron Retail Group Grounded Assistant</span>
           </div>
-          <nav className="flex flex-wrap items-center gap-5" aria-label="Footer navigation">
-            <Link to="/" className="hover:text-[var(--text-primary)]">
-              About the project
-            </Link>
+          <div className="flex flex-wrap items-center gap-4">
             <Link to="/evaluation" className="hover:text-[var(--text-primary)]">
-              Evaluation
+              EvalLab
             </Link>
-            <Link to="/policies" className="hover:text-[var(--text-primary)]">
-              Store policies
+            <Link to="/verification" className="hover:text-[var(--text-primary)]">
+              FactGate Lab
             </Link>
             <Link to="/system" className="hover:text-[var(--text-primary)]">
-              System status
+              System Status
             </Link>
-          </nav>
+            <span>Team Infinity Matrix</span>
+          </div>
         </div>
       </footer>
       <ToastHost />

@@ -1,21 +1,36 @@
 import { Link } from "react-router-dom";
 import { useQueries } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { GitCompare } from "lucide-react";
+import { ExternalLink, GitCompare, Package, Star } from "lucide-react";
 import { api } from "@/api/client";
+import { CategoryIllustration } from "@/components/CategoryIllustration";
 import { cardStaggerContainer, cardStaggerItem } from "@/lib/motion";
-import { formatInr, formatStockLabel } from "@/lib/utils";
+import { formatAttributeLabel, formatAttributeValue, formatInr, formatStockLabel } from "@/lib/utils";
 import { useUIStore } from "@/store/useUIStore";
 
 interface Props {
   productIds: string[];
   animate: boolean;
   onInspectProduct: (productId: string) => void;
+  columns?: 2 | 3;
 }
 
-export function ChatRecommendationStrip({ productIds, animate, onInspectProduct }: Props) {
+const HIGHLIGHT_ATTR_KEYS = [
+  "colour",
+  "material",
+  "battery_life_hours",
+  "bluetooth_version",
+  "warranty_months",
+  "capacity_ml",
+  "capacity_l",
+  "fits_laptop_upto_in",
+  "water_resistance",
+  "wattage_w",
+];
+
+export function ChatRecommendationStrip({ productIds, animate, onInspectProduct, columns = 2 }: Props) {
   const { compareIds, addCompareId, removeCompareId, showToast } = useUIStore();
-  const displayIds = productIds.slice(0, 5);
+  const displayIds = productIds.slice(0, 6);
 
   const queries = useQueries({
     queries: displayIds.map((pid) => ({
@@ -28,73 +43,145 @@ export function ChatRecommendationStrip({ productIds, animate, onInspectProduct 
   const resolved = queries.map((q) => q.data).filter((p): p is NonNullable<typeof p> => Boolean(p));
   if (resolved.length === 0) return null;
 
+  const gridCols =
+    columns === 3 && resolved.length >= 3
+      ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+      : "grid-cols-1 sm:grid-cols-2";
+
   return (
     <motion.div
       variants={cardStaggerContainer}
       initial={animate ? "hidden" : false}
       animate="visible"
-      className="mt-3 grid gap-2 sm:grid-cols-2"
+      className={`mt-4 grid gap-3 ${gridCols}`}
       aria-label="Grounded cited product cards"
     >
       {resolved.map((p) => {
         const inCompare = compareIds.includes(p.product_id);
+        const topSpecs = Object.entries(p.attributes)
+          .filter(([, v]) => v !== null && v !== undefined && v !== "")
+          .sort((a, b) => {
+            const ia = HIGHLIGHT_ATTR_KEYS.indexOf(a[0]);
+            const ib = HIGHLIGHT_ATTR_KEYS.indexOf(b[0]);
+            return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+          })
+          .slice(0, 3);
+
+        const stockClass =
+          p.stock_status === "in_stock"
+            ? "text-[var(--verified)]"
+            : p.stock_status === "low_stock"
+              ? "text-[var(--warning)]"
+              : "text-[var(--danger)]";
+
         return (
-          <motion.div
+          <motion.article
             key={p.product_id}
             variants={cardStaggerItem}
-            onClick={(e) => {
-              e.stopPropagation();
-              onInspectProduct(p.product_id);
-            }}
-            className="group flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-main)] p-3 text-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-xs"
+            className="group flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 shadow-[var(--shadow-subtle)] transition-all duration-150 hover:border-[var(--border-strong)]"
           >
-            <div className="space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-[var(--accent)]">{p.brand}</span>
-                <span className="font-mono-code text-[10px] text-[var(--text-muted)]">{p.product_id}</span>
+            <div className="space-y-3">
+              <div className="flex items-start gap-3">
+                <CategoryIllustration
+                  category={p.category}
+                  className="h-11 w-11 shrink-0 rounded-lg"
+                  compact
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[var(--accent)] truncate">{p.brand}</span>
+                    <span className={`text-xs font-medium shrink-0 ${stockClass}`}>
+                      {formatStockLabel(p.stock_status)}
+                    </span>
+                  </div>
+                  <Link
+                    to={`/product/${encodeURIComponent(p.product_id)}`}
+                    className="mt-0.5 block rc-card-heading text-[var(--text-primary)] hover:text-[var(--accent)] line-clamp-2"
+                  >
+                    {p.title}
+                  </Link>
+                </div>
               </div>
-              <Link
-                to={`/product/${encodeURIComponent(p.product_id)}`}
-                onClick={(e) => e.stopPropagation()}
-                className="block font-display text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] line-clamp-2"
-              >
-                {p.title}
-              </Link>
+
+              {/* Price + Rating */}
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="flex items-baseline gap-2 tabular-nums">
+                  <span className="font-display text-lg font-bold text-[var(--text-primary)]">
+                    {formatInr(p.price_inr)}
+                  </span>
+                  {p.mrp_inr > p.price_inr && (
+                    <span className="text-xs line-through text-[var(--text-secondary)]">
+                      {formatInr(p.mrp_inr)}
+                    </span>
+                  )}
+                </div>
+                {p.rating !== null && (
+                  <span className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] tabular-nums">
+                    <Star className="h-3.5 w-3.5 fill-[var(--accent)] text-[var(--accent)]" aria-hidden="true" />
+                    {p.rating.toFixed(1)} ({p.review_count})
+                  </span>
+                )}
+              </div>
+
+              {/* Authoritative Specs */}
+              {topSpecs.length > 0 && (
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-[var(--border)] pt-2.5 text-xs">
+                  {topSpecs.map(([k, v]) => (
+                    <div key={k} className="truncate">
+                      <dt className="inline text-[var(--text-secondary)]">{formatAttributeLabel(k)}: </dt>
+                      <dd className="inline font-medium text-[var(--text-primary)]">
+                        {formatAttributeValue(v, k)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </div>
 
-            <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2">
-              <div className="flex items-baseline gap-1.5 tabular-nums">
-                <span className="font-display text-sm font-bold text-[var(--text-primary)]">
-                  {formatInr(p.price_inr)}
-                </span>
-                <span className="text-[10px] text-[var(--text-secondary)]">
-                  {formatStockLabel(p.stock_status)}
-                </span>
+            {/* Actions + Citation */}
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs">
+              <div className="flex items-center gap-1.5">
+                <Link
+                  to={`/product/${encodeURIComponent(p.product_id)}`}
+                  className="rc-pressable inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                >
+                  View
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (inCompare) {
+                      removeCompareId(p.product_id);
+                      showToast(`Removed ${p.product_id} from Compare`, "info");
+                    } else {
+                      addCompareId(p.product_id);
+                      showToast(`Added ${p.product_id} to Compare`, "success");
+                    }
+                  }}
+                  className={`rc-pressable inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-medium transition-colors ${
+                    inCompare
+                      ? "border-[var(--accent)] bg-[var(--accent-subtle)] text-[var(--accent)]"
+                      : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"
+                  }`}
+                  aria-pressed={inCompare}
+                >
+                  <GitCompare className="h-3 w-3" aria-hidden="true" />
+                  {inCompare ? "Added" : "Compare"}
+                </button>
               </div>
+
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (inCompare) {
-                    removeCompareId(p.product_id);
-                    showToast(`Removed ${p.product_id} from Compare`, "info");
-                  } else {
-                    addCompareId(p.product_id);
-                    showToast(`Added ${p.product_id} to Compare`, "success");
-                  }
-                }}
-                className={`rc-pressable inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                  inCompare
-                    ? "border-[var(--accent)] bg-[var(--accent)]/12 text-[var(--accent)]"
-                    : "border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
-                }`}
-                aria-pressed={inCompare}
+                onClick={() => onInspectProduct(p.product_id)}
+                className="rc-pressable inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg-secondary)] px-2 py-0.5 font-mono-code text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                title={`Inspect evidence for ${p.product_id}`}
               >
-                <GitCompare className="h-3 w-3" aria-hidden="true" />
-                {inCompare ? "Added" : "Compare"}
+                <Package className="h-3 w-3" aria-hidden="true" />
+                {p.product_id}
               </button>
             </div>
-          </motion.div>
+          </motion.article>
         );
       })}
     </motion.div>

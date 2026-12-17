@@ -41,23 +41,23 @@ export function ProductCard({ product, layout = "grid", onInspectEvidence }: Pro
 
   return (
     <article
-      className={`rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-sm ${
+      className={`rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 shadow-[var(--shadow-subtle)] transition-all duration-150 hover:border-[var(--border-strong)] ${
         layout === "list" ? "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" : "flex flex-col gap-3"
       }`}
     >
       <div className={layout === "list" ? "flex items-center gap-4 min-w-0 flex-1" : "flex flex-col gap-3"}>
         <CategoryIllustration
           category={product.category}
-          className={layout === "list" ? "h-20 w-24 shrink-0" : "h-28 w-full"}
+          className={layout === "list" ? "h-20 w-24 shrink-0 rounded-lg" : "h-28 w-full rounded-lg"}
         />
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
             <span className="font-medium text-[var(--accent)]">{product.brand}</span>
-            <span className="font-mono-code text-[11px] text-[var(--text-muted)]">{product.product_id}</span>
+            <span className="rc-technical-meta text-[var(--text-secondary)]">{product.product_id}</span>
           </div>
           <Link
             to={`/product/${encodeURIComponent(product.product_id)}`}
-            className="block font-display text-sm font-semibold leading-snug text-[var(--text-primary)] hover:text-[var(--accent)] line-clamp-2"
+            className="block rc-card-heading text-[var(--text-primary)] hover:text-[var(--accent)] line-clamp-2"
           >
             {product.title}
           </Link>

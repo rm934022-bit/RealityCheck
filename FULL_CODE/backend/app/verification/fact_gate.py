@@ -816,6 +816,38 @@ class FactGate:
             tokens_in=tokens_in,
             tokens_out=tokens_out,
         )
+
+        # 10b. Internal Evidence-Sync Guard: ensure verified claim SKU IDs & rendered SKU tokens never diverge from cited_product_ids
+        cited_set_final = set(record.cited_product_ids)
+        if record.action != FinalAction.REFUSE:
+            rendered_skus = set(_FAKE_SKU_IN_TEXT_RE.findall(record.answer_text))
+            stray_rendered = sorted(rendered_skus - cited_set_final)
+            verified_claim_skus = {
+                cr.product_id
+                for cr in claim_results
+                if cr.product_id and cr.status == VerificationStatus.VERIFIED and not cr.blocked
+            }
+            stray_claim_skus = sorted(verified_claim_skus - cited_set_final)
+            if stray_rendered or stray_claim_skus:
+                degraded = True
+                relevance_verified = False
+                release_status = VerificationStatus.BLOCKED
+                msg = (
+                    f"FactGate detected response/evidence citation disagreement "
+                    f"(rendered={stray_rendered}, claims={stray_claim_skus})."
+                )
+                adjustments.append(msg)
+                claims_checked += 1
+                claims_blocked += 1
+                claim_results.append(
+                    ClaimVerificationResult(
+                        claim_type="evidence_sync",
+                        status=VerificationStatus.BLOCKED,
+                        blocked=True,
+                        detail=msg,
+                    )
+                )
+
         ver_ms = round((time.perf_counter() - t0) * 1000.0, 3)
         facts_verified = (not degraded) and (not pg.should_block_response) and (verification_scope != "insufficient_evidence")
         diag = VerificationDiagnostics(

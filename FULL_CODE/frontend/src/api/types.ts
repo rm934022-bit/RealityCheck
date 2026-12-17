@@ -126,6 +126,7 @@ export interface VerificationDiagnostics {
   adjustments: string[];
   claim_results: ClaimVerificationResult[];
   factgate_version: string;
+  response_id?: string | null;
 }
 
 export interface TurnDiagnostics {
@@ -176,6 +177,10 @@ export interface AssistantTurnResult {
   response: SubmissionRecord;
   conversation_id: string;
   turn: number;
+  message_id?: string | null;
+  response_id?: string | null;
+  recommended_product_ids?: string[];
+  supporting_product_ids?: string[];
   session_token: string | null;
   state: ConversationState;
   diagnostics: TurnDiagnostics;
@@ -183,11 +188,15 @@ export interface AssistantTurnResult {
 
 export interface ConversationTurnMessage {
   turn: number;
+  message_id?: string | null;
   question_id: string;
+  response_id?: string | null;
   user_query: string;
   action: FinalAction;
   answer_text: string;
   cited_product_ids: string[];
+  recommended_product_ids?: string[];
+  supporting_product_ids?: string[];
   cited_policy_sections: string[];
   stated_prices: StatedPrice[];
   stated_facts: StatedFact[];
@@ -229,23 +238,31 @@ export interface FactGateVerifyResponse {
 }
 
 export interface ReadyResponse {
-  ready: boolean;
-  db_exists: boolean;
+  status: string;
+  database_ready: boolean;
   product_count: number;
   policy_section_count: number;
-  catalogue_sha256: string;
-  policy_sha256: string;
+  policy_version?: string | null;
+  catalogue_sha256: string | null;
+  imported_at_utc?: string | null;
 }
 
 export interface RetrievalStatusResponse {
   ready: boolean;
+  active_retrieval_mode: string;
   fts5_available: boolean;
   semantic_available: boolean;
-  embedding_model_id: string | null;
-  embedding_dimension: number | null;
-  embedding_licence: string | null;
-  faiss_product_vectors: number;
-  faiss_policy_vectors: number;
+  embedding_model?: {
+    repo_id?: string;
+    licence?: string;
+    revision?: string;
+  } | null;
+  product_faiss_manifest?: {
+    vector_count?: number;
+  } | null;
+  policy_faiss_manifest?: {
+    vector_count?: number;
+  } | null;
   product_count: number;
 }
 

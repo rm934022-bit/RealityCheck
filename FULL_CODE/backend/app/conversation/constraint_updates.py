@@ -12,7 +12,7 @@ from app.conversation.contracts import (
     ResolvedContextSummary,
     TopicTransitionType,
 )
-from app.intelligence.contracts import ExclusionConstraint, QueryPlan, SoftPreference
+from app.intelligence.contracts import ExclusionConstraint, QueryIntent, QueryPlan, SoftPreference
 from app.repositories.product_repository import ProductRepository
 from app.retrieval.contracts import ProductConstraints
 
@@ -77,6 +77,27 @@ class ConstraintUpdateEngine:
                         op=ConstraintOp.KEEP,
                         field="shopping_context_paused",
                         reason="Independent policy question preserves background shopping context.",
+                    )
+                ],
+            )
+
+        # Case 1b: Non-shopping / UNKNOWN greeting or chitchat with no pending clarification or active references -> do NOT inherit prior search filters
+        if (
+            plan.primary_intent == QueryIntent.UNKNOWN
+            and prior_state.pending_clarification is None
+            and not resolved_context.has_reference
+            and not raw_turn_constraints.has_hard_constraints
+            and not plan.policy_topics
+        ):
+            return MergedConstraintOutcome(
+                hard_constraints=ProductConstraints(),
+                exclusions=[],
+                soft_preferences=[],
+                operations=[
+                    ConstraintOperationRecord(
+                        op=ConstraintOp.KEEP,
+                        field="shopping_context_paused",
+                        reason="Non-shopping or ambiguous turn does not re-execute prior product search.",
                     )
                 ],
             )

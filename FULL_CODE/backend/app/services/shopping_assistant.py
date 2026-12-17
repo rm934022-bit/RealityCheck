@@ -107,6 +107,10 @@ class AssistantTurnResult(BaseModel):
     response: SubmissionRecord
     conversation_id: str
     turn: int
+    message_id: str
+    response_id: str
+    recommended_product_ids: list[str] = Field(default_factory=list)
+    supporting_product_ids: list[str] = Field(default_factory=list)
     session_token: str | None = None
     state: ConversationState
     diagnostics: TurnDiagnostics
@@ -388,6 +392,8 @@ class ShoppingAssistantService:
 
         cid = (conversation_id or f"C-{uuid.uuid4().hex[:10].upper()}").strip()
         qid = (question_id or f"Q-{uuid.uuid4().hex[:10].upper()}").strip()
+        mid = f"M-{uuid.uuid4().hex[:10].upper()}"
+        rid = f"R-{uuid.uuid4().hex[:10].upper()}"
 
         # Check if conversation already exists; if creating via interactive API without token, issue one
         existing_state = self._state_mgr.repository.get_state(
@@ -585,6 +591,22 @@ class ShoppingAssistantService:
                 turn=prepared.effective_turn,
             )
 
+        ver_diag = ver_diag.model_copy(update={"response_id": rid})
+        is_recommendation_answer = (
+            record.action == FinalAction.ANSWER
+            and (
+                plan.primary_intent
+                in (
+                    QueryIntent.PRODUCT_SEARCH,
+                    QueryIntent.PRODUCT_RECOMMENDATION,
+                    QueryIntent.PRODUCT_SUPERLATIVE,
+                )
+                or (not plan.comparison and len(record.cited_product_ids) > 1)
+            )
+        )
+        rec_pids = list(dict.fromkeys(record.cited_product_ids)) if is_recommendation_answer else []
+        supp_pids = [] if is_recommendation_answer else list(dict.fromkeys(record.cited_product_ids))
+
         comp_ids = [p.product_id for p in decision.comparison_pairs]
         updated_state = self._state_mgr.commit_turn(
             prepared=prepared,
@@ -596,6 +618,10 @@ class ShoppingAssistantService:
             comparison_target_ids=comp_ids,
             verification=ver_diag,
             session_token=effective_token,
+            message_id=mid,
+            response_id=rid,
+            recommended_product_ids=rec_pids,
+            supporting_product_ids=supp_pids,
         )
 
         # Refresh final measured latency including state commit check (record retains verified serialization)
@@ -626,6 +652,10 @@ class ShoppingAssistantService:
             response=record,
             conversation_id=cid,
             turn=prepared.effective_turn,
+            message_id=mid,
+            response_id=rid,
+            recommended_product_ids=rec_pids,
+            supporting_product_ids=supp_pids,
             session_token=effective_token,
             state=updated_state,
             diagnostics=diagnostics,

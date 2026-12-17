@@ -9,15 +9,15 @@
 @import "@fontsource/jetbrains-mono/500.css";
 
 :root {
-  --bg-main: #FAF7F5;
-  --bg-secondary: #F5F5F4;
+  --bg-main: #FAF9F6;
+  --bg-secondary: #F3F1ED;
   --bg-card: #FFFFFF;
   --text-primary: #1C1917;
   --text-secondary: #78716C;
-  --text-muted: #A8A29E;
-  --accent: #A67B5B;
-  --accent-hover: #8E6547;
-  --aluminium: #E2E8F0;
+  --text-muted: #78716C;
+  --accent: #967052;
+  --accent-hover: #7D5B41;
+  --accent-subtle: rgba(150, 112, 82, 0.10);
   --border: #E7E5E4;
   --border-strong: #D6D3D1;
   --verified: #047857;
@@ -26,29 +26,36 @@
   --warning-bg: #FFFBEB;
   --danger: #B91C1C;
   --danger-bg: #FEF2F2;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-subtle: 0 1px 2px rgba(28, 25, 23, 0.04);
+  --shadow-elevated: 0 8px 24px rgba(28, 25, 23, 0.08);
   --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 .dark {
-  --bg-main: #141311;
-  --bg-secondary: #1C1917;
-  --bg-card: #24211E;
-  --text-primary: #FAF7F5;
+  --bg-main: #141414;
+  --bg-secondary: #262626;
+  --bg-card: #1E1E1E;
+  --text-primary: #F5F5F4;
   --text-secondary: #A8A29E;
-  --text-muted: #78716C;
-  --accent: #B89272;
-  --accent-hover: #CCA788;
-  --aluminium: #334155;
-  --border: #38332F;
-  --border-strong: #4A443F;
+  --text-muted: #A8A29E;
+  --accent: #C5A384;
+  --accent-hover: #D4B59A;
+  --accent-subtle: rgba(197, 163, 132, 0.14);
+  --border: #333333;
+  --border-strong: #454545;
   --verified: #34D399;
-  --verified-bg: rgba(4, 120, 87, 0.18);
+  --verified-bg: rgba(4, 120, 87, 0.22);
   --warning: #FBBF24;
-  --warning-bg: rgba(180, 83, 9, 0.18);
+  --warning-bg: rgba(180, 83, 9, 0.22);
   --danger: #F87171;
-  --danger-bg: rgba(185, 28, 28, 0.18);
+  --danger-bg: rgba(185, 28, 28, 0.22);
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-elevated: 0 10px 28px rgba(0, 0, 0, 0.44);
 }
 
 html,
@@ -56,6 +63,7 @@ body {
   background-color: var(--bg-main);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -74,7 +82,57 @@ h1, h2, h3, h4, .font-display {
   font-variant-numeric: tabular-nums;
 }
 
-/* Focus visibility for WCAG AA */
+/* Design-System Typography Scale */
+.rc-hero-heading {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 4.5vw, 4rem);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.rc-page-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 2.5vw, 2.25rem);
+  line-height: 1.18;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.rc-section-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.rc-card-heading {
+  font-family: var(--font-display);
+  font-size: clamp(0.9375rem, 1.1vw, 1.0625rem);
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.rc-conversation-text {
+  font-family: var(--font-sans);
+  font-size: 0.96875rem;
+  line-height: 1.65;
+}
+
+.rc-supporting-text {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.rc-technical-meta {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible focus visibility */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -96,7 +154,7 @@ h1, h2, h3, h4, .font-display {
 .rc-cursor { animation: rc-cursor-blink 0.95s steps(1) infinite; }
 
 .rc-pressable {
-  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, border-color 150ms ease;
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 .rc-pressable:active:not(:disabled) {
   transform: scale(0.98);

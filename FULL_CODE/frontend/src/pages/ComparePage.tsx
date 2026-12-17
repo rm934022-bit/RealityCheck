@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useQueries } from "@tanstack/react-query";
 import { Plus, Trash2, X } from "lucide-react";
 import { api } from "@/api/client";
-import { formatAttributeValue, formatInr, formatStockLabel } from "@/lib/utils";
+import { formatAttributeLabel, formatAttributeValue, formatInr, formatStockLabel } from "@/lib/utils";
 import { useUIStore } from "@/store/useUIStore";
 
 export default function ComparePage() {
@@ -84,21 +84,21 @@ export default function ComparePage() {
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--bg-card)]">
+        <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--bg-card)] shadow-[var(--shadow-subtle)]">
           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-            <thead>
+            <thead className="sticky top-0 z-10 bg-[var(--bg-secondary)]">
               <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)]">
                 <th className="w-44 p-3.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Field
+                  Specification
                 </th>
                 {products.map((p) => (
                   <th key={p.product_id} className="p-3.5 align-top">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="font-mono-code text-[11px] text-[var(--accent)]">{p.product_id}</span>
+                        <span className="rc-technical-meta text-[var(--accent)]">{p.product_id}</span>
                         <Link
                           to={`/product/${encodeURIComponent(p.product_id)}`}
-                          className="mt-0.5 block font-display text-sm font-semibold hover:text-[var(--accent)]"
+                          className="mt-0.5 block rc-card-heading hover:text-[var(--accent)]"
                         >
                           {p.title}
                         </Link>
@@ -109,7 +109,7 @@ export default function ComparePage() {
                           removeCompareId(p.product_id);
                           showToast(`Removed ${p.product_id} from compare`, "info");
                         }}
-                        className="rc-pressable rounded p-1 text-[var(--text-muted)] hover:text-[var(--danger)]"
+                        className="rc-pressable rounded p-1 text-[var(--text-secondary)] hover:text-[var(--danger)]"
                         aria-label={`Remove ${p.product_id}`}
                       >
                         <X className="h-4 w-4" />
@@ -121,16 +121,16 @@ export default function ComparePage() {
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               <tr>
-                <td className="p-3.5 font-mono-code text-xs text-[var(--text-secondary)]">brand</td>
+                <td className="p-3.5 text-xs font-medium text-[var(--text-secondary)]">Brand</td>
                 {products.map((p) => <td key={p.product_id} className="p-3.5">{p.brand}</td>)}
               </tr>
               <tr>
-                <td className="p-3.5 font-mono-code text-xs text-[var(--text-secondary)]">price_inr</td>
+                <td className="p-3.5 text-xs font-medium text-[var(--text-secondary)]">Selling price</td>
                 {products.map((p) => (
                   <td key={p.product_id} className="p-3.5 font-semibold tabular-nums">
                     {formatInr(p.price_inr)}{" "}
                     {minPrice !== null && p.price_inr === minPrice && (
-                      <span className="ml-1.5 rounded bg-[var(--verified-bg)] px-1.5 py-0.5 text-[11px] text-[var(--verified)]">
+                      <span className="ml-1.5 rounded bg-[var(--verified-bg)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--verified)]">
                         Lowest price
                       </span>
                     )}
@@ -138,31 +138,44 @@ export default function ComparePage() {
                 ))}
               </tr>
               <tr>
-                <td className="p-3.5 font-mono-code text-xs text-[var(--text-secondary)]">mrp_inr</td>
+                <td className="p-3.5 text-xs font-medium text-[var(--text-secondary)]">MRP</td>
                 {products.map((p) => <td key={p.product_id} className="p-3.5 tabular-nums">{formatInr(p.mrp_inr)}</td>)}
               </tr>
               <tr>
-                <td className="p-3.5 font-mono-code text-xs text-[var(--text-secondary)]">stock_status</td>
+                <td className="p-3.5 text-xs font-medium text-[var(--text-secondary)]">Availability</td>
                 {products.map((p) => <td key={p.product_id} className="p-3.5">{formatStockLabel(p.stock_status)}</td>)}
               </tr>
               <tr>
-                <td className="p-3.5 font-mono-code text-xs text-[var(--text-secondary)]">rating</td>
+                <td className="p-3.5 text-xs font-medium text-[var(--text-secondary)]">Customer rating</td>
                 {products.map((p) => (
                   <td key={p.product_id} className="p-3.5 tabular-nums">
                     {p.rating !== null ? `${p.rating.toFixed(1)} (${p.review_count})` : "Not specified"}
                   </td>
                 ))}
               </tr>
-              {allAttrKeys.map((key) => (
-                <tr key={key}>
-                  <td className="p-3.5 font-mono-code text-xs text-[var(--text-secondary)]">{key}</td>
-                  {products.map((p) => (
-                    <td key={p.product_id} className="p-3.5">
-                      {key in p.attributes ? formatAttributeValue(p.attributes[key]) : "Not specified"}
+              {allAttrKeys.map((key) => {
+                const rowValues = products.map((p) =>
+                  key in p.attributes ? formatAttributeValue(p.attributes[key], key) : "Not specified",
+                );
+                const differs = products.length >= 2 && new Set(rowValues).size > 1;
+                return (
+                  <tr key={key} className={differs ? "bg-[var(--accent-subtle)]/40" : undefined}>
+                    <td className="p-3.5 text-xs font-medium text-[var(--text-secondary)]">
+                      <span>{formatAttributeLabel(key)}</span>
+                      {differs && (
+                        <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
+                          Differs
+                        </span>
+                      )}
                     </td>
-                  ))}
-                </tr>
-              ))}
+                    {products.map((p, idx) => (
+                      <td key={p.product_id} className="p-3.5">
+                        {rowValues[idx]}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

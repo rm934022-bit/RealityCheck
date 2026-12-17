@@ -181,6 +181,8 @@ class QueryPlanner:
             or pref_outcome.soft_preferences
             or attr_outcome.hard_constraints.has_hard_constraints
             or preliminary_comp_cue
+            or EXPRESSION_GROUPS["superlative_cue"].has_match(norm.normalized_query)
+            or EXPRESSION_GROUPS["recommendation_cue"].has_match(norm.normalized_query)
         )
         ctx_outcome = self._context_parser.parse_and_merge(
             normalized_query=norm.normalized_query,

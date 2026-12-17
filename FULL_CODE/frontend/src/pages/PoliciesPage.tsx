@@ -37,9 +37,9 @@ export default function PoliciesPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold">Official Store Policies</h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Saffron Retail Group (`policy.md`) ·{" "}
+          <h1 className="rc-page-heading text-[var(--text-primary)]">Official Store Policies</h1>
+          <p className="mt-1 rc-supporting-text text-[var(--text-secondary)]">
+            Saffron Retail Group (policy.md) ·{" "}
             {polQ.data
               ? `${polQ.data.parent_section_count} sections, ${polQ.data.subsection_count} subsections`
               : polQ.isError

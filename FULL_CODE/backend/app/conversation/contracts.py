@@ -110,11 +110,15 @@ class ConversationTurnMessage(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     turn: int = Field(ge=1)
+    message_id: str | None = None
     question_id: str | None = None
+    response_id: str | None = None
     user_query: str
     action: FinalAction
     answer_text: str
     cited_product_ids: list[str] = Field(default_factory=list)
+    recommended_product_ids: list[str] = Field(default_factory=list)
+    supporting_product_ids: list[str] = Field(default_factory=list)
     cited_policy_sections: list[str] = Field(default_factory=list)
     stated_prices: list[StatedPrice] = Field(default_factory=list)
     stated_facts: list[StatedFact] = Field(default_factory=list)

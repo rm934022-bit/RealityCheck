@@ -42,6 +42,7 @@ interface UIState {
   sessions: SavedSession[];
   activeConversationId: string | null;
   upsertSession: (session: SavedSession) => void;
+  renameSession: (conversationId: string, title: string) => void;
   removeSession: (conversationId: string) => void;
   setActiveConversationId: (conversationId: string | null) => void;
 }
@@ -63,7 +64,8 @@ export const useUIStore = create<UIState>()(
       sidebarOpen: true,
       setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
 
-      inspectorOpen: true,
+      // Evidence Inspector closed by default (Phase 4 requirement) until user opens "View Evidence"
+      inspectorOpen: false,
       setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
 
       compareIds: [],
@@ -86,6 +88,12 @@ export const useUIStore = create<UIState>()(
             activeConversationId: session.conversationId,
           };
         }),
+      renameSession: (conversationId, title) =>
+        set((s) => ({
+          sessions: s.sessions.map((x) =>
+            x.conversationId === conversationId ? { ...x, title: title.trim() || x.title } : x,
+          ),
+        })),
       removeSession: (conversationId) =>
         set((s) => {
           const remaining = s.sessions.filter((x) => x.conversationId !== conversationId);

@@ -14,9 +14,10 @@ import {
 interface Props {
   category: string;
   className?: string;
+  compact?: boolean;
 }
 
-export function CategoryIllustration({ category, className = "h-28" }: Props) {
+export function CategoryIllustration({ category, className = "h-28", compact = false }: Props) {
   const Icon = (() => {
     const low = category.toLowerCase();
     if (low.includes("apparel")) return Shirt;
@@ -36,10 +37,12 @@ export function CategoryIllustration({ category, className = "h-28" }: Props) {
       className={`relative flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] ${className}`}
       aria-label={`${category} category illustration`}
     >
-      <Icon className="h-9 w-9 text-[var(--accent)] stroke-[1.4]" aria-hidden="true" />
-      <span className="absolute bottom-1.5 right-2 text-[10px] tracking-wide uppercase text-[var(--text-muted)]">
-        Illustrative
-      </span>
+      <Icon className={compact ? "h-5 w-5 text-[var(--accent)] stroke-[1.6]" : "h-9 w-9 text-[var(--accent)] stroke-[1.4]"} aria-hidden="true" />
+      {!compact && (
+        <span className="absolute bottom-1.5 right-2 text-[10px] tracking-wide uppercase text-[var(--text-secondary)]">
+          Illustrative
+        </span>
+      )}
     </div>
   );
 }

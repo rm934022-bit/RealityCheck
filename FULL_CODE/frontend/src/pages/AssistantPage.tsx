@@ -1,28 +1,32 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowDown,
+  ArrowUp,
   Check,
   Copy,
+  Eye,
   FastForward,
   MessageSquarePlus,
   PanelLeft,
-  PanelRight,
+  Pencil,
   RotateCcw,
-  Send,
+  Search,
   ShieldCheck,
   Sparkles,
   Square,
   Trash2,
+  X,
 } from "lucide-react";
 import { api, ApiError } from "@/api/client";
-import type { AssistantTurnResult, FinalAction, VerificationDiagnostics } from "@/api/types";
+import type { AssistantTurnResult, VerificationDiagnostics } from "@/api/types";
 import { ChatRecommendationStrip } from "@/components/ChatRecommendationStrip";
 import { CitationPill } from "@/components/CitationPopover";
 import { EvidenceInspector, type InspectedMessage } from "@/components/EvidenceInspector";
 import { FactGateBadge } from "@/components/FactGateBadge";
 import { ProgressiveMarkdown } from "@/components/ProgressiveMarkdown";
+import { validateResponseEvidenceSync } from "@/lib/evidenceSync";
 import {
   cardStaggerContainer,
   cardStaggerItem,
@@ -35,20 +39,32 @@ import {
 import { type ResponseSpeed, useUIStore } from "@/store/useUIStore";
 
 interface ChatTurnItem {
+  conversationId: string;
   turn: number;
+  messageId: string;
+  questionId: string;
+  responseId: string;
   userQuery: string;
   response: AssistantTurnResult["response"];
+  recommendedProductIds: string[];
+  supportingProductIds: string[];
   diagnostics?: AssistantTurnResult["diagnostics"];
   verification?: VerificationDiagnostics | null;
   pendingClarification?: AssistantTurnResult["state"]["pending_clarification"];
   animateInSession?: boolean;
 }
 
+interface InspectedTurnKey {
+  conversationId: string;
+  messageId: string;
+  responseId: string;
+}
+
 const SUGGESTED_PROMPTS = [
   { label: "Discovery", query: "Show in stock Wireless Earbuds under ₹2,000" },
   { label: "Hinglish", query: "Sabse sasta yoga mat dikhao jo stock me ho" },
   { label: "Comparison", query: "Which is cheaper, SKU-JRA5EIMA or SKU-PUNR8JFD?" },
-  { label: "Policy", query: "Cash on delivery kitne rupaye tak available hai?" },
+  { label: "Policy", query: "Is shipping free for an order worth ₹499?" },
 ];
 
 const SPEED_OPTIONS: Array<{ value: ResponseSpeed; label: string }> = [
@@ -57,12 +73,43 @@ const SPEED_OPTIONS: Array<{ value: ResponseSpeed; label: string }> = [
   { value: "instant", label: "Instant" },
 ];
 
+const BULLET_WITH_SKU_RE = /^\s*[-*•]\s+.*SKU-[A-Z0-9]+/;
+
+/** Separates concise intro/non-bullet factual prose from canonical card-rendered SKU bullets so products are never listed twice. */
+function splitCanonicalRecommendationProse(
+  answerText: string,
+  hasCanonicalCards: boolean,
+): { displayText: string; hasCollapsedBulletList: boolean } {
+  if (!hasCanonicalCards) {
+    return { displayText: answerText, hasCollapsedBulletList: false };
+  }
+  const lines = answerText.split("\n");
+  const nonBulletLines: string[] = [];
+  let bulletCount = 0;
+  for (const line of lines) {
+    if (BULLET_WITH_SKU_RE.test(line)) {
+      bulletCount += 1;
+    } else {
+      nonBulletLines.push(line);
+    }
+  }
+  if (bulletCount === 0) {
+    return { displayText: answerText, hasCollapsedBulletList: false };
+  }
+  const cleanedIntro = nonBulletLines.join("\n").trim();
+  return {
+    displayText: cleanedIntro || "Matching verified products from the official catalogue:",
+    hasCollapsedBulletList: true,
+  };
+}
+
 export default function AssistantPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const {
     sessions,
     activeConversationId,
     upsertSession,
+    renameSession,
     removeSession,
     setActiveConversationId,
     sidebarOpen,
@@ -75,9 +122,13 @@ export default function AssistantPage() {
   } = useUIStore();
 
   const [messages, setMessages] = useState<ChatTurnItem[]>([]);
-  const [selectedTurn, setSelectedTurn] = useState<InspectedMessage | null>(null);
+  const [inspectedKey, setInspectedKey] = useState<InspectedTurnKey | null>(null);
   const [selectedCitation, setSelectedCitation] = useState<{ kind: "product" | "policy"; id: string } | null>(null);
   const [input, setInput] = useState("");
+  const [sidebarSearch, setSidebarSearch] = useState("");
+  const [editingCid, setEditingCid] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
+  const [expandedRawTextQids, setExpandedRawTextQids] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
   const [pendingUserQuery, setPendingUserQuery] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -90,6 +141,8 @@ export default function AssistantPage() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
+  const requestEpochRef = useRef<number>(0);
+  const activeCidRef = useRef<string | null>(activeConversationId);
   const scrollViewportRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const isNearBottomRef = useRef<boolean>(true);
@@ -98,7 +151,41 @@ export default function AssistantPage() {
   const consumedUrlQueryRef = useRef<string | null>(null);
   const skipHistoryFetchForCidRef = useRef<string | null>(null);
 
+  activeCidRef.current = activeConversationId;
+
   const activeSession = sessions.find((s) => s.conversationId === activeConversationId) ?? null;
+
+  const filteredSessions = useMemo(() => {
+    const q = sidebarSearch.trim().toLowerCase();
+    if (!q) return sessions;
+    return sessions.filter((s) => s.title.toLowerCase().includes(q) || s.conversationId.toLowerCase().includes(q));
+  }, [sessions, sidebarSearch]);
+
+  // Derive inspected message strictly from immutable (conversationId, messageId, responseId) within current messages
+  const selectedInspected: InspectedMessage | null = useMemo(() => {
+    if (!inspectedKey || inspectedKey.conversationId !== activeConversationId) return null;
+    const match = messages.find(
+      (m) =>
+        m.conversationId === inspectedKey.conversationId &&
+        m.messageId === inspectedKey.messageId &&
+        m.responseId === inspectedKey.responseId,
+    );
+    if (!match) return null;
+    return {
+      conversationId: match.conversationId,
+      activeConversationId,
+      turn: match.turn,
+      messageId: match.messageId,
+      questionId: match.questionId,
+      responseId: match.responseId,
+      userQuery: match.userQuery,
+      response: match.response,
+      recommendedProductIds: match.recommendedProductIds,
+      supportingProductIds: match.supportingProductIds,
+      diagnostics: match.diagnostics,
+      verification: match.verification,
+    };
+  }, [inspectedKey, activeConversationId, messages]);
 
   // Save/restore scroll positions smoothly when switching conversations
   useEffect(() => {
@@ -121,7 +208,8 @@ export default function AssistantPage() {
   useEffect(() => {
     if (!activeSession) {
       setMessages([]);
-      setSelectedTurn(null);
+      setInspectedKey(null);
+      setSelectedCitation(null);
       setLiveStreamingQid(null);
       return;
     }
@@ -129,20 +217,42 @@ export default function AssistantPage() {
       skipHistoryFetchForCidRef.current = null;
       return;
     }
+
+    const targetCid = activeSession.conversationId;
+    const fetchEpoch = requestEpochRef.current;
     const ctrl = new AbortController();
+
     api
-      .getConversationMessages(activeSession.conversationId, activeSession.sessionToken, ctrl.signal)
+      .getConversationMessages(targetCid, activeSession.sessionToken, ctrl.signal)
       .then((res) => {
+        if (requestEpochRef.current !== fetchEpoch || activeCidRef.current !== targetCid) {
+          return;
+        }
         setLiveStreamingQid(null);
         setRevealPaused(false);
         const doneMap: Record<string, boolean> = {};
         setMessages((prev) => {
-          const prevByQid = new Map(prev.map((p) => [p.response.question_id, p]));
+          const prevByQid = new Map(prev.filter((p) => p.conversationId === targetCid).map((p) => [p.questionId, p]));
           const mapped: ChatTurnItem[] = res.messages.map((m) => {
             doneMap[m.question_id] = true;
             const existing = prevByQid.get(m.question_id);
+            const mid = m.message_id || existing?.messageId || `M-${m.question_id}`;
+            const rid = m.response_id || existing?.responseId || m.verification?.response_id || `R-${m.question_id}`;
+            const recIds =
+              m.recommended_product_ids && m.recommended_product_ids.length > 0
+                ? m.recommended_product_ids
+                : (existing?.recommendedProductIds ?? []);
+            const suppIds =
+              m.supporting_product_ids && m.supporting_product_ids.length > 0
+                ? m.supporting_product_ids
+                : (existing?.supportingProductIds ?? []);
+
             return {
+              conversationId: targetCid,
               turn: m.turn,
+              messageId: mid,
+              questionId: m.question_id,
+              responseId: rid,
               userQuery: m.user_query,
               response: {
                 question_id: m.question_id,
@@ -156,6 +266,8 @@ export default function AssistantPage() {
                 tokens_in: m.tokens_in,
                 tokens_out: m.tokens_out,
               },
+              recommendedProductIds: recIds,
+              supportingProductIds: suppIds,
               diagnostics: existing?.diagnostics,
               verification: existing?.diagnostics?.verification ?? existing?.verification ?? m.verification ?? null,
               pendingClarification: existing?.pendingClarification,
@@ -163,30 +275,17 @@ export default function AssistantPage() {
             };
           });
           setCompletedQids((cur) => ({ ...cur, ...doneMap }));
-          if (mapped.length > 0) {
-            const last = mapped[mapped.length - 1];
-            setSelectedTurn((cur) =>
-              cur?.response.question_id === last.response.question_id
-                ? {
-                    response: last.response,
-                    diagnostics: cur.diagnostics ?? last.diagnostics,
-                    verification: cur.verification ?? last.verification,
-                  }
-                : {
-                    response: last.response,
-                    diagnostics: last.diagnostics,
-                    verification: last.verification,
-                  },
-            );
-          }
           return mapped;
         });
 
-        // Restore saved scroll position if returning to an earlier conversation
+        // Clear any stale selection belonging to a different conversation
+        setInspectedKey((cur) => (cur?.conversationId === targetCid ? cur : null));
+        setSelectedCitation(null);
+
         requestAnimationFrame(() => {
           const vp = scrollViewportRef.current;
           if (!vp) return;
-          const saved = scrollPosByCidRef.current[activeSession.conversationId];
+          const saved = scrollPosByCidRef.current[targetCid];
           if (typeof saved === "number") {
             vp.scrollTop = saved;
           }
@@ -194,8 +293,9 @@ export default function AssistantPage() {
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
+        if (requestEpochRef.current !== fetchEpoch || activeCidRef.current !== targetCid) return;
         if (err instanceof ApiError && err.status === 404) {
-          removeSession(activeSession.conversationId);
+          removeSession(targetCid);
         }
       });
     return () => ctrl.abort();
@@ -233,11 +333,19 @@ export default function AssistantPage() {
     const query = rawText.trim();
     if (!query || loading) return;
 
-    // If a previous turn was still revealing progressively, complete it cleanly first
     if (liveStreamingQid) {
       setCompletedQids((c) => ({ ...c, [liveStreamingQid]: true }));
       setLiveStreamingQid(null);
       setRevealPaused(false);
+    }
+
+    requestEpochRef.current += 1;
+    const launchEpoch = requestEpochRef.current;
+
+    if (forceNewConversation) {
+      setMessages([]);
+      setInspectedKey(null);
+      setSelectedCitation(null);
     }
 
     setInput("");
@@ -258,6 +366,7 @@ export default function AssistantPage() {
 
       if (!cid || !tok) {
         const created = await api.createConversation();
+        if (requestEpochRef.current !== launchEpoch) return;
         cid = created.conversation_id;
         tok = created.session_token;
         nextTurn = 1;
@@ -270,7 +379,13 @@ export default function AssistantPage() {
         ctrl.signal,
       );
 
+      // Guard against stale async completion if user switched conversations or started a new thread mid-flight
+      if (requestEpochRef.current !== launchEpoch) {
+        return;
+      }
+
       skipHistoryFetchForCidRef.current = res.conversation_id;
+      activeCidRef.current = res.conversation_id;
       upsertSession({
         conversationId: res.conversation_id,
         sessionToken: tok,
@@ -279,10 +394,21 @@ export default function AssistantPage() {
       });
 
       const qid = res.response.question_id;
+      const mid = res.message_id || `M-${qid}`;
+      const rid = res.response_id || res.diagnostics.verification.response_id || `R-${qid}`;
+      const recIds = res.recommended_product_ids ?? [];
+      const suppIds = res.supporting_product_ids ?? [];
+
       const item: ChatTurnItem = {
+        conversationId: res.conversation_id,
         turn: res.turn,
+        messageId: mid,
+        questionId: qid,
+        responseId: rid,
         userQuery: query,
         response: res.response,
+        recommendedProductIds: recIds,
+        supportingProductIds: suppIds,
         diagnostics: res.diagnostics,
         verification: res.diagnostics.verification,
         pendingClarification: res.state.pending_clarification,
@@ -294,15 +420,17 @@ export default function AssistantPage() {
       if (responseSpeed === "instant") {
         setCompletedQids((c) => ({ ...c, [qid]: true }));
       }
-      setMessages((prev) => (forceNewConversation ? [item] : [...prev, item]));
-      setSelectedTurn({
-        response: res.response,
-        diagnostics: res.diagnostics,
-        verification: res.diagnostics.verification,
+      setMessages((prev) => (forceNewConversation ? [item] : [...prev.filter((x) => x.conversationId === res.conversation_id), item]));
+      // Keep inspected message bound to this exact turn (do NOT force inspector open; preserve user closed preference)
+      setInspectedKey({
+        conversationId: res.conversation_id,
+        messageId: mid,
+        responseId: rid,
       });
       setSelectedCitation(null);
       requestAnimationFrame(() => scrollToBottom(true));
     } catch (err) {
+      if (requestEpochRef.current !== launchEpoch) return;
       setPendingUserQuery(null);
       if (err instanceof DOMException && err.name === "AbortError") {
         setErrorMsg("Backend request was cancelled before a response completed.");
@@ -311,8 +439,10 @@ export default function AssistantPage() {
         setLastFailedQuery(query);
       }
     } finally {
-      setLoading(false);
-      abortRef.current = null;
+      if (requestEpochRef.current === launchEpoch) {
+        setLoading(false);
+        abortRef.current = null;
+      }
     }
   };
 
@@ -326,10 +456,34 @@ export default function AssistantPage() {
     }
   }, [searchParams]);
 
+  const handleSelectSession = (cid: string) => {
+    if (cid === activeConversationId) {
+      setMobileSidebarOpen(false);
+      return;
+    }
+    abortRef.current?.abort();
+    requestEpochRef.current += 1;
+    activeCidRef.current = cid;
+    setLoading(false);
+    setPendingUserQuery(null);
+    setErrorMsg(null);
+    setLiveStreamingQid(null);
+    setInspectedKey(null);
+    setSelectedCitation(null);
+    setMessages([]);
+    setActiveConversationId(cid);
+    setMobileSidebarOpen(false);
+  };
+
   const handleNewConversation = () => {
+    abortRef.current?.abort();
+    requestEpochRef.current += 1;
+    activeCidRef.current = null;
+    setLoading(false);
     setActiveConversationId(null);
     setMessages([]);
-    setSelectedTurn(null);
+    setInspectedKey(null);
+    setSelectedCitation(null);
     setErrorMsg(null);
     setLiveStreamingQid(null);
     setPendingUserQuery(null);
@@ -337,12 +491,31 @@ export default function AssistantPage() {
   };
 
   const handleDeleteSession = async (cid: string, tok: string) => {
+    if (cid === activeConversationId) {
+      abortRef.current?.abort();
+      requestEpochRef.current += 1;
+      setInspectedKey(null);
+      setSelectedCitation(null);
+    }
     try {
       await api.deleteConversation(cid, tok);
     } catch {
       // Ignore if already deleted on backend
     }
     removeSession(cid);
+  };
+
+  const handleOpenEvidence = (
+    m: ChatTurnItem,
+    citation: { kind: "product" | "policy"; id: string } | null = null,
+  ) => {
+    setInspectedKey({
+      conversationId: m.conversationId,
+      messageId: m.messageId,
+      responseId: m.responseId,
+    });
+    setSelectedCitation(citation);
+    setInspectorOpen(true);
   };
 
   const handleSkipReveal = (qid: string) => {
@@ -382,60 +555,114 @@ export default function AssistantPage() {
     }
   };
 
-  const actionLabel = (action: FinalAction) => {
-    if (action === "answer") return "Answer";
-    if (action === "clarify") return "Clarification";
-    return "Refusal";
-  };
-
   const isRevealingLive = Boolean(liveStreamingQid && !completedQids[liveStreamingQid] && !revealPaused);
   const stopActive = loading || isRevealingLive;
 
   const sidebarList = (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-[var(--border)] p-3">
+      <div className="space-y-2 border-b border-[var(--border)] p-3">
         <button
           type="button"
           onClick={handleNewConversation}
-          className="rc-pressable inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 py-2 text-xs font-medium hover:border-[var(--accent)]"
+          className="rc-pressable inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
         >
           <MessageSquarePlus className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
           New conversation
         </button>
+
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-secondary)]"
+            aria-hidden="true"
+          />
+          <input
+            type="text"
+            value={sidebarSearch}
+            onChange={(e) => setSidebarSearch(e.target.value)}
+            placeholder="Search conversations…"
+            aria-label="Search conversations"
+            className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-card)] py-1.5 pl-8 pr-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]"
+          />
+        </div>
       </div>
+
       <div className="flex-1 overflow-y-auto p-2 space-y-1">
-        {sessions.length === 0 ? (
-          <p className="p-3 text-xs text-[var(--text-muted)]">No saved conversations yet.</p>
+        {filteredSessions.length === 0 ? (
+          <p className="p-3 text-xs text-[var(--text-secondary)]">
+            {sessions.length === 0 ? "No saved conversations yet." : "No matching conversations."}
+          </p>
         ) : (
-          sessions.map((s) => {
+          filteredSessions.map((s) => {
             const isActive = s.conversationId === activeConversationId;
+            const isEditing = editingCid === s.conversationId;
             return (
               <div
                 key={s.conversationId}
-                className={`group flex items-center justify-between rounded-lg px-2.5 py-2 text-xs transition-colors ${
+                className={`group flex items-center justify-between gap-1 rounded-lg px-2.5 py-2 text-xs transition-colors ${
                   isActive
-                    ? "bg-[var(--bg-card)] border border-[var(--border-strong)] font-medium shadow-2xs"
+                    ? "bg-[var(--bg-card)] border border-[var(--border-strong)] font-medium text-[var(--text-primary)] shadow-[var(--shadow-subtle)]"
                     : "hover:bg-[var(--bg-card)]/70 text-[var(--text-secondary)]"
                 }`}
               >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveConversationId(s.conversationId);
-                    setMobileSidebarOpen(false);
-                  }}
-                  className="min-w-0 flex-1 truncate text-left"
-                >
-                  {s.title}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteSession(s.conversationId, s.sessionToken)}
-                  className="ml-1 rounded p-1 text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors"
-                  aria-label={`Delete conversation ${s.title}`}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                {isEditing ? (
+                  <form
+                    className="flex flex-1 items-center gap-1"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      renameSession(s.conversationId, editingTitle);
+                      setEditingCid(null);
+                    }}
+                  >
+                    <input
+                      type="text"
+                      value={editingTitle}
+                      onChange={(e) => setEditingTitle(e.target.value)}
+                      aria-label="Conversation title"
+                      autoFocus
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setEditingCid(null);
+                      }}
+                      className="min-w-0 flex-1 rounded border border-[var(--accent)] bg-[var(--bg-main)] px-1.5 py-0.5 text-xs text-[var(--text-primary)]"
+                    />
+                    <button type="submit" className="p-0.5 text-[var(--verified)]" aria-label="Save title">
+                      <Check className="h-3.5 w-3.5" />
+                    </button>
+                    <button type="button" onClick={() => setEditingCid(null)} className="p-0.5 text-[var(--text-secondary)]" aria-label="Cancel rename">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </form>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectSession(s.conversationId)}
+                      className="min-w-0 flex-1 truncate text-left"
+                    >
+                      {s.title}
+                    </button>
+                    <div className="flex shrink-0 items-center opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCid(s.conversationId);
+                          setEditingTitle(s.title);
+                        }}
+                        className="rounded p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        aria-label={`Rename conversation ${s.title}`}
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSession(s.conversationId, s.sessionToken)}
+                        className="rounded p-1 text-[var(--text-secondary)] hover:text-[var(--danger)]"
+                        aria-label={`Delete conversation ${s.title}`}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             );
           })
@@ -445,19 +672,19 @@ export default function AssistantPage() {
   );
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-4rem)] max-w-7xl overflow-hidden border-x border-[var(--border)]">
-      {/* Desktop Conversation Sidebar */}
+    <div className="mx-auto flex h-[calc(100vh-3.5rem)] max-w-7xl overflow-hidden border-x border-[var(--border)] bg-[var(--bg-main)]">
+      {/* Desktop Conversation Sidebar (~252px) */}
       <AnimatePresence initial={false}>
         {sidebarOpen && (
           <motion.aside
             initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 256, opacity: 1 }}
+            animate={{ width: 252, opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
             transition={{ duration: MOTION_DURATIONS.panel, ease: MOTION_EASE }}
             className="hidden md:flex shrink-0 overflow-hidden border-r border-[var(--border)] bg-[var(--bg-secondary)] flex-col"
             aria-label="Conversation history"
           >
-            <div className="w-64 h-full">{sidebarList}</div>
+            <div className="w-[252px] h-full">{sidebarList}</div>
           </motion.aside>
         )}
       </AnimatePresence>
@@ -488,10 +715,10 @@ export default function AssistantPage() {
         )}
       </AnimatePresence>
 
-      {/* Centre Chat Area */}
+      {/* Centered Editorial Shopping Conversation Area */}
       <section className="relative flex min-w-0 flex-1 flex-col bg-[var(--bg-main)]" aria-label="Shopping assistant chat">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-2.5 text-xs">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => {
@@ -501,22 +728,17 @@ export default function AssistantPage() {
                   setSidebarOpen(!sidebarOpen);
                 }
               }}
-              className="rc-pressable rounded-md border border-[var(--border)] p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"
+              className="rc-pressable rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               aria-label="Toggle conversation sidebar"
             >
               <PanelLeft className="h-4 w-4" />
             </button>
-            <span className="font-display text-sm font-semibold">Shopping Assistant</span>
-            {activeSession && (
-              <span className="hidden sm:inline font-mono-code text-[11px] text-[var(--text-muted)]">
-                {activeSession.conversationId}
-              </span>
-            )}
+            <span className="font-display text-sm font-semibold text-[var(--text-primary)]">Shopping Assistant</span>
           </div>
 
           <div className="flex items-center gap-2">
             <div
-              className="hidden sm:inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--bg-secondary)] p-0.5 text-[11px]"
+              className="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-0.5 text-[11px]"
               role="group"
               aria-label="Response presentation speed"
             >
@@ -525,9 +747,9 @@ export default function AssistantPage() {
                   key={opt.value}
                   type="button"
                   onClick={() => setResponseSpeed(opt.value)}
-                  className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                  className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
                     responseSpeed === opt.value
-                      ? "bg-[var(--bg-card)] text-[var(--text-primary)] shadow-2xs"
+                      ? "bg-[var(--bg-card)] text-[var(--text-primary)] shadow-[var(--shadow-subtle)]"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
@@ -535,24 +757,14 @@ export default function AssistantPage() {
                 </button>
               ))}
             </div>
-
-            <button
-              type="button"
-              onClick={() => setInspectorOpen(!inspectorOpen)}
-              className="rc-pressable inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"
-              aria-label="Toggle evidence inspector"
-            >
-              <PanelRight className="h-4 w-4" />
-              <span className="hidden sm:inline">Evidence</span>
-            </button>
           </div>
         </div>
 
-        {/* Messages Viewport */}
+        {/* Centered Messages Viewport */}
         <div
           ref={scrollViewportRef}
           onScroll={handleViewportScroll}
-          className="flex-1 overflow-y-auto px-4 py-6 sm:px-6"
+          className="flex-1 overflow-y-auto px-4 py-6 sm:px-8"
           aria-live="polite"
         >
           {messages.length === 0 && !loading ? (
@@ -563,21 +775,21 @@ export default function AssistantPage() {
               className="mx-auto max-w-2xl py-10 space-y-6"
             >
               <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg-secondary)] px-2.5 py-1 text-xs font-medium text-[var(--accent)]">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] px-3 py-1 text-xs font-medium text-[var(--accent)]">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  RealityCheck Grounded Assistant
+                  RealityCheck · Grounded Shopping Assistant
                 </span>
-                <h1 className="font-display text-2xl font-bold sm:text-3xl">What are you looking for?</h1>
-                <p className="text-sm text-[var(--text-secondary)]">
-                  Ask in English or Hinglish. Every product price, attribute, and store policy claim is verified by
-                  FactGate before display.
+                <h1 className="rc-page-heading text-[var(--text-primary)]">What are you looking for?</h1>
+                <p className="rc-supporting-text text-[var(--text-secondary)]">
+                  Ask in English or Hinglish. Prices, specifications, and store policy rules are checked against our
+                  official catalogue before display.
                 </p>
               </div>
               <motion.div
                 variants={cardStaggerContainer}
                 initial="hidden"
                 animate="visible"
-                className="grid gap-2.5 sm:grid-cols-2"
+                className="grid gap-3 sm:grid-cols-2"
               >
                 {SUGGESTED_PROMPTS.map((sp) => (
                   <motion.button
@@ -585,248 +797,288 @@ export default function AssistantPage() {
                     variants={cardStaggerItem}
                     type="button"
                     onClick={() => void sendQuery(sp.query)}
-                    className="rc-pressable rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-3.5 text-left hover:-translate-y-0.5 hover:border-[var(--accent)] transition-all"
+                    className="rc-pressable rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 text-left shadow-[var(--shadow-subtle)] hover:border-[var(--accent)] transition-colors"
                   >
-                    <span className="font-mono-code text-[10px] uppercase tracking-wider text-[var(--accent)]">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">
                       {sp.label}
                     </span>
-                    <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">{sp.query}</p>
+                    <p className="mt-1 rc-supporting-text font-medium text-[var(--text-primary)]">{sp.query}</p>
                   </motion.button>
                 ))}
               </motion.div>
             </motion.div>
           ) : (
-            <div className="mx-auto max-w-3xl space-y-6">
+            <div className="mx-auto max-w-3xl space-y-8 pb-4">
               {messages.map((m) => {
-                const qid = m.response.question_id;
+                const qid = m.questionId;
                 const isLiveStreaming = liveStreamingQid === qid && !completedQids[qid];
                 const isRevealed = Boolean(completedQids[qid]) || !m.animateInSession;
                 const ver = m.diagnostics?.verification ?? m.verification ?? null;
 
+                const messageSync = validateResponseEvidenceSync({
+                  conversationId: m.conversationId,
+                  activeConversationId,
+                  turn: m.turn,
+                  messageId: m.messageId,
+                  responseId: m.responseId,
+                  userQuery: m.userQuery,
+                  response: m.response,
+                  recommendedProductIds: m.recommendedProductIds,
+                  supportingProductIds: m.supportingProductIds,
+                  verification: ver,
+                });
+
+                const hasCanonicalRecs =
+                  m.response.action === "answer" &&
+                  m.recommendedProductIds.length > 0 &&
+                  messageSync.ok;
+                const { displayText, hasCollapsedBulletList } = splitCanonicalRecommendationProse(
+                  m.response.answer_text,
+                  hasCanonicalRecs,
+                );
+                const showingRawText = Boolean(expandedRawTextQids[qid]);
+                const effectiveMarkdown = showingRawText ? m.response.answer_text : displayText;
+                const isInspectedMessage =
+                  inspectedKey?.conversationId === m.conversationId &&
+                  inspectedKey?.messageId === m.messageId &&
+                  inspectedKey?.responseId === m.responseId &&
+                  inspectorOpen;
+
                 return (
-                  <div key={`${m.turn}-${qid}`} className="space-y-3">
-                    {/* User Bubble */}
+                  <div key={`${m.conversationId}-${m.turn}-${m.messageId}`} className="space-y-4">
+                    {/* User Query Bubble */}
                     <motion.div
                       variants={messageEntrance}
                       initial={m.animateInSession ? "hidden" : false}
                       animate="visible"
                       className="flex justify-end"
                     >
-                      <div className="max-w-[85%] rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-secondary)] px-4 py-2.5 text-sm">
+                      <div className="max-w-[82%] rounded-2xl bg-[var(--bg-secondary)] px-4 py-2.5 rc-conversation-text text-[var(--text-primary)]">
                         {m.userQuery}
                       </div>
                     </motion.div>
 
-                    {/* Assistant Grounded Response */}
-                    <motion.div
+                    {/* Natural Editorial Assistant Response (not inside a heavy outer card) */}
+                    <motion.article
                       variants={messageEntrance}
                       initial={m.animateInSession ? "hidden" : false}
                       animate="visible"
-                      onClick={() => {
-                        setSelectedTurn({
-                          response: m.response,
-                          diagnostics: m.diagnostics,
-                          verification: m.verification,
-                        });
-                        setSelectedCitation(null);
-                      }}
-                      className={`cursor-pointer rounded-2xl border bg-[var(--bg-card)] p-4 transition-colors ${
-                        selectedTurn?.response.question_id === qid
-                          ? "border-[var(--accent)]"
-                          : "border-[var(--border)] hover:border-[var(--border-strong)]"
-                      }`}
+                      className="space-y-2.5"
                     >
-                      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="flex h-6 w-6 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--accent)]">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-card)] text-[var(--accent)]">
                             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                           </span>
-                          <span className="font-mono-code text-[11px] uppercase text-[var(--text-secondary)]">
-                            {actionLabel(m.response.action)}
-                          </span>
-                          <FactGateBadge verification={ver} status={ver?.release_status ?? "UNAVAILABLE"} compact />
+                          <FactGateBadge
+                            verification={ver}
+                            status={ver?.release_status ?? "UNAVAILABLE"}
+                            syncResult={messageSync}
+                            compact={false}
+                          />
                         </div>
                         <span
-                          className="font-mono-code text-[11px] tabular-nums text-[var(--text-muted)]"
-                          title="Measured backend processing + FactGate time (excludes client reveal animation)"
+                          className="rc-technical-meta text-[var(--text-secondary)]"
+                          title="Backend retrieval and FactGate verification time (excludes client text reveal)"
                         >
-                          Backend: {m.response.latency_ms} ms
+                          {m.response.latency_ms} ms
                         </span>
                       </div>
 
-                      <ProgressiveMarkdown
-                        text={m.response.answer_text}
-                        animate={Boolean(m.animateInSession)}
-                        speed={responseSpeed}
-                        revealedComplete={isRevealed}
-                        paused={isLiveStreaming && revealPaused}
-                        onRevealProgress={handleRevealProgress}
-                        onRevealComplete={() => {
-                          setCompletedQids((c) => ({ ...c, [qid]: true }));
-                          setLiveStreamingQid((cur) => (cur === qid ? null : cur));
-                          setRevealPaused(false);
-                        }}
-                      />
+                      <div className="rc-conversation-text text-[var(--text-primary)] pl-0 sm:pl-8">
+                        <ProgressiveMarkdown
+                          text={effectiveMarkdown}
+                          animate={Boolean(m.animateInSession) && !showingRawText}
+                          speed={responseSpeed}
+                          revealedComplete={isRevealed || showingRawText}
+                          paused={isLiveStreaming && revealPaused}
+                          onRevealProgress={handleRevealProgress}
+                          onRevealComplete={() => {
+                            setCompletedQids((c) => ({ ...c, [qid]: true }));
+                            setLiveStreamingQid((cur) => (cur === qid ? null : cur));
+                            setRevealPaused(false);
+                          }}
+                        />
 
-                      {/* Live reveal status & Skip / Resume controls */}
-                      {isLiveStreaming && (
-                        <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-secondary)]">
-                          {revealPaused && <span className="text-[var(--warning)]">Presentation paused</span>}
+                        {hasCollapsedBulletList && isRevealed && (
                           <button
                             type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleSkipReveal(qid);
-                            }}
-                            className="rc-pressable inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--bg-secondary)] px-2 py-0.5 font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                            onClick={() =>
+                              setExpandedRawTextQids((cur) => ({ ...cur, [qid]: !showingRawText }))
+                            }
+                            className="mt-1.5 text-xs font-medium text-[var(--accent)] hover:underline"
                           >
-                            <FastForward className="h-3 w-3" aria-hidden="true" />
-                            Show complete response
+                            {showingRawText ? "Hide full text listing" : "Show exact response text"}
                           </button>
-                        </div>
-                      )}
+                        )}
 
-                      {/* Clarification interactive option buttons */}
-                      {isRevealed &&
-                        m.response.action === "clarify" &&
-                        m.pendingClarification?.options &&
-                        m.pendingClarification.options.length > 0 && (
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            {m.pendingClarification.options.map((opt) => (
-                              <button
-                                key={opt.product_id}
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  void sendQuery(opt.product_id);
-                                }}
-                                className="rc-pressable rounded-lg border border-[var(--border-strong)] bg-[var(--bg-secondary)] px-3 py-1.5 text-xs font-medium hover:border-[var(--accent)]"
-                              >
-                                {opt.product_id} · ₹{opt.price_inr}
-                              </button>
-                            ))}
+                        {isLiveStreaming && (
+                          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
+                            {revealPaused && <span className="text-[var(--warning)]">Presentation paused</span>}
+                            <button
+                              type="button"
+                              onClick={() => handleSkipReveal(qid)}
+                              className="rc-pressable inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                            >
+                              <FastForward className="h-3 w-3" aria-hidden="true" />
+                              Show complete response
+                            </button>
                           </div>
                         )}
 
-                      {/* Staggered recommendation product cards when verified answer cites products */}
-                      {isRevealed && m.response.action === "answer" && m.response.cited_product_ids.length > 0 && (
-                        <ChatRecommendationStrip
-                          productIds={m.response.cited_product_ids}
-                          animate={Boolean(m.animateInSession)}
-                          onInspectProduct={(pid) => {
-                            setSelectedTurn({
-                              response: m.response,
-                              diagnostics: m.diagnostics,
-                              verification: m.verification,
-                            });
-                            setSelectedCitation({ kind: "product", id: pid });
-                            setInspectorOpen(true);
-                          }}
-                        />
-                      )}
+                        {/* Clarification quick-select chips */}
+                        {isRevealed &&
+                          m.response.action === "clarify" &&
+                          m.pendingClarification?.options &&
+                          m.pendingClarification.options.length > 0 && (
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {m.pendingClarification.options.map((opt) => (
+                                <button
+                                  key={opt.product_id}
+                                  type="button"
+                                  onClick={() => void sendQuery(opt.product_id)}
+                                  className="rc-pressable rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium hover:border-[var(--accent)]"
+                                >
+                                  {opt.product_id} · ₹{opt.price_inr}
+                                </button>
+                              ))}
+                            </div>
+                          )}
 
-                      {/* Citations + Copy / Rerun action row */}
-                      {isRevealed && (
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5">
-                          <div className="flex flex-wrap gap-1.5">
-                            {m.response.cited_product_ids.map((pid) => (
-                              <CitationPill
-                                key={pid}
-                                kind="product"
-                                id={pid}
-                                active={selectedTurn?.response.question_id === qid && selectedCitation?.kind === "product" && selectedCitation.id === pid}
-                                onInspect={() => {
-                                  setSelectedTurn({
-                                    response: m.response,
-                                    diagnostics: m.diagnostics,
-                                    verification: m.verification,
-                                  });
-                                  setSelectedCitation({ kind: "product", id: pid });
-                                  setInspectorOpen(true);
-                                }}
-                              />
-                            ))}
-                            {m.response.cited_policy_sections.map((sec) => (
-                              <CitationPill
-                                key={sec}
-                                kind="policy"
-                                id={sec}
-                                active={selectedTurn?.response.question_id === qid && selectedCitation?.kind === "policy" && selectedCitation.id === sec}
-                                onInspect={() => {
-                                  setSelectedTurn({
-                                    response: m.response,
-                                    diagnostics: m.diagnostics,
-                                    verification: m.verification,
-                                  });
-                                  setSelectedCitation({ kind: "policy", id: sec });
-                                  setInspectorOpen(true);
-                                }}
-                              />
-                            ))}
-                          </div>
+                        {/* One canonical product card presentation when answer carries products */}
+                        {isRevealed &&
+                          m.response.action === "answer" &&
+                          m.response.cited_product_ids.length > 0 && (
+                            <ChatRecommendationStrip
+                              productIds={m.response.cited_product_ids}
+                              animate={Boolean(m.animateInSession)}
+                              columns={inspectorOpen || m.response.cited_product_ids.length <= 2 ? 2 : 3}
+                              onInspectProduct={(pid) => handleOpenEvidence(m, { kind: "product", id: pid })}
+                            />
+                          )}
 
-                          <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void handleCopy(qid, m.response.answer_text);
-                              }}
-                              className="rc-pressable inline-flex items-center gap-1 rounded px-2 py-0.5 hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
-                              aria-label="Copy assistant response"
-                            >
-                              {copiedQid === qid ? <Check className="h-3 w-3 text-[var(--verified)]" /> : <Copy className="h-3 w-3" />}
-                              {copiedQid === qid ? "Copied" : "Copy"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void sendQuery(m.userQuery, true);
-                              }}
-                              className="rc-pressable inline-flex items-center gap-1 rounded px-2 py-0.5 hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
-                              title="Rerun this query in a clean verification thread without altering existing turns"
-                            >
-                              <RotateCcw className="h-3 w-3" />
-                              Rerun
-                            </button>
+                        {/* Citations, View Evidence, Copy & Retry bar */}
+                        {isRevealed && (
+                          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (isInspectedMessage) {
+                                    setInspectorOpen(false);
+                                  } else {
+                                    handleOpenEvidence(m, null);
+                                  }
+                                }}
+                                className={`rc-pressable inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                                  isInspectedMessage
+                                    ? "border-[var(--accent)] bg-[var(--accent-subtle)] text-[var(--accent)]"
+                                    : "border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:border-[var(--accent)]"
+                                }`}
+                              >
+                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                View Evidence
+                              </button>
+
+                              {m.supportingProductIds.map((pid) => (
+                                <CitationPill
+                                  key={pid}
+                                  kind="product"
+                                  id={pid}
+                                  active={
+                                    isInspectedMessage &&
+                                    selectedCitation?.kind === "product" &&
+                                    selectedCitation.id === pid
+                                  }
+                                  onInspect={() => handleOpenEvidence(m, { kind: "product", id: pid })}
+                                />
+                              ))}
+
+                              {m.response.cited_policy_sections.map((sec) => (
+                                <CitationPill
+                                  key={sec}
+                                  kind="policy"
+                                  id={sec}
+                                  active={
+                                    isInspectedMessage &&
+                                    selectedCitation?.kind === "policy" &&
+                                    selectedCitation.id === sec
+                                  }
+                                  onInspect={() => handleOpenEvidence(m, { kind: "policy", id: sec })}
+                                />
+                              ))}
+                            </div>
+
+                            <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                              <button
+                                type="button"
+                                onClick={() => void handleCopy(qid, m.response.answer_text)}
+                                className="rc-pressable inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
+                                aria-label="Copy assistant response"
+                              >
+                                {copiedQid === qid ? <Check className="h-3.5 w-3.5 text-[var(--verified)]" /> : <Copy className="h-3.5 w-3.5" />}
+                                {copiedQid === qid ? "Copied" : "Copy"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void sendQuery(m.userQuery, true)}
+                                className="rc-pressable inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
+                                title="Rerun this query in a clean verification thread"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                                Rerun
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                      )}
-                    </motion.div>
+                        )}
+                      </div>
+                    </motion.article>
                   </div>
                 );
               })}
 
-              {/* Immediate User Acknowledgement + Neutral Animated Backend Processing Indicator */}
-              {loading && pendingUserQuery && (
-                <div className="space-y-3">
-                  <motion.div
-                    variants={messageEntrance}
-                    initial="hidden"
-                    animate="visible"
-                    className="flex justify-end"
-                  >
-                    <div className="max-w-[85%] rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-secondary)] px-4 py-2.5 text-sm">
-                      {pendingUserQuery}
+              {/* Processing Indicator */}
+              {loading && (
+                <motion.div
+                  variants={messageEntrance}
+                  initial="hidden"
+                  animate="visible"
+                  className="space-y-3"
+                >
+                  {pendingUserQuery && (
+                    <div className="flex justify-end">
+                      <div className="max-w-[82%] rounded-2xl bg-[var(--bg-secondary)] px-4 py-2.5 rc-conversation-text text-[var(--text-primary)]">
+                        {pendingUserQuery}
+                      </div>
                     </div>
-                  </motion.div>
-                  <motion.div
-                    variants={messageEntrance}
-                    initial="hidden"
-                    animate="visible"
-                    className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-3 text-xs text-[var(--text-secondary)]"
-                  >
-                    <span className="flex h-6 w-6 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--accent)]">
+                  )}
+                  <div className="flex items-center gap-3 pl-0 sm:pl-8 text-xs text-[var(--text-secondary)]">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-card)] text-[var(--accent)]">
                       <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
-                    <div className="flex items-center gap-1.5" aria-hidden="true">
+                    <span>Checking official catalogue, store policies, and FactGate…</span>
+                    <span className="inline-flex items-center gap-1" aria-hidden="true">
                       <span className="rc-dot-1 h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
                       <span className="rc-dot-2 h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
                       <span className="rc-dot-3 h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-                    </div>
-                    <span>Retrieving evidence and verifying with FactGate…</span>
-                  </motion.div>
+                    </span>
+                  </div>
+                </motion.div>
+              )}
+
+              {errorMsg && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] p-3.5 text-xs text-[var(--danger)]">
+                  <span>{errorMsg}</span>
+                  {lastFailedQuery && (
+                    <button
+                      type="button"
+                      onClick={() => void sendQuery(lastFailedQuery)}
+                      className="rc-pressable inline-flex items-center gap-1 rounded-lg border border-[var(--danger)]/40 bg-[var(--bg-card)] px-2.5 py-1 font-medium text-[var(--danger)]"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      Retry
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -837,14 +1089,14 @@ export default function AssistantPage() {
         <AnimatePresence>
           {showScrollDown && (
             <motion.button
-              type="button"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}
-              transition={{ duration: MOTION_DURATIONS.micro, ease: MOTION_EASE }}
+              transition={{ duration: MOTION_DURATIONS.micro }}
+              type="button"
               onClick={() => scrollToBottom(true)}
-              className="rc-pressable absolute bottom-24 right-6 z-20 inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-md hover:border-[var(--accent)]"
-              aria-label="Scroll to bottom"
+              className="rc-pressable absolute bottom-24 right-6 z-20 inline-flex items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-elevated)] hover:border-[var(--accent)]"
+              aria-label="Scroll to latest message"
             >
               <ArrowDown className="h-3.5 w-3.5" />
               Latest
@@ -852,28 +1104,14 @@ export default function AssistantPage() {
           )}
         </AnimatePresence>
 
-        {/* Auto-Expanding Chat Composer */}
-        <div className="border-t border-[var(--border)] bg-[var(--bg-card)] p-3 sm:p-4">
-          {errorMsg && (
-            <div className="mx-auto mb-2 flex max-w-3xl items-center justify-between rounded-lg border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-3 py-2 text-xs text-[var(--danger)]">
-              <span>{errorMsg}</span>
-              {lastFailedQuery && (
-                <button
-                  type="button"
-                  onClick={() => void sendQuery(lastFailedQuery)}
-                  className="inline-flex items-center gap-1 font-medium underline"
-                >
-                  <RotateCcw className="h-3 w-3" /> Retry
-                </button>
-              )}
-            </div>
-          )}
+        {/* ChatGPT-Inspired Sticky Composer */}
+        <div className="border-t border-[var(--border)] bg-[var(--bg-main)] px-4 py-3 sm:px-8">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void sendQuery(input);
             }}
-            className="mx-auto flex max-w-3xl items-end gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-main)] p-1.5 transition-colors focus-within:border-[var(--accent)]"
+            className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 py-2 shadow-[var(--shadow-subtle)] focus-within:border-[var(--accent)] transition-colors"
           >
             <label htmlFor="chat-composer" className="sr-only">
               Message RealityCheck
@@ -886,14 +1124,14 @@ export default function AssistantPage() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               maxLength={1000}
-              placeholder="Ask about products, prices, attributes, comparisons, or store policies… (Enter to send, Shift+Enter for newline)"
-              className="min-h-[44px] max-h-40 flex-1 resize-none bg-transparent px-2.5 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+              placeholder="Ask about products, prices, specs, comparisons, or store policies…"
+              className="min-h-[40px] max-h-40 flex-1 resize-none bg-transparent px-1.5 py-2 rc-conversation-text text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
             />
             {stopActive ? (
               <button
                 type="button"
                 onClick={handleStopAction}
-                className="rc-pressable inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-bg)] px-3.5 text-xs font-medium text-[var(--danger)]"
+                className="rc-pressable inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-bg)] px-3 text-xs font-medium text-[var(--danger)]"
                 aria-label={loading ? "Cancel request" : "Stop response presentation"}
               >
                 <Square className="h-3.5 w-3.5" />
@@ -903,17 +1141,17 @@ export default function AssistantPage() {
               <button
                 type="submit"
                 disabled={!input.trim()}
-                className="rc-pressable inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-40"
+                aria-label="Send message"
+                className="rc-pressable inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-40"
               >
-                <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                Send
+                <ArrowUp className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </form>
         </div>
       </section>
 
-      {/* Desktop Evidence Inspector Panel */}
+      {/* Desktop Evidence Inspector Panel (Closed by Default, Right Drawer) */}
       <AnimatePresence initial={false}>
         {inspectorOpen && (
           <motion.aside
@@ -921,11 +1159,11 @@ export default function AssistantPage() {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="hidden md:block w-80 shrink-0 border-l border-[var(--border)] bg-[var(--bg-secondary)]"
+            className="hidden md:block w-88 shrink-0 border-l border-[var(--border)] bg-[var(--bg-secondary)]"
             aria-label="Evidence inspector"
           >
             <EvidenceInspector
-              selected={selectedTurn}
+              selected={selectedInspected}
               initialCitation={selectedCitation}
               onClose={() => setInspectorOpen(false)}
             />
@@ -952,10 +1190,10 @@ export default function AssistantPage() {
               animate="visible"
               exit="exit"
               onClick={(e) => e.stopPropagation()}
-              className="h-[78vh] w-full rounded-t-2xl bg-[var(--bg-secondary)] shadow-xl"
+              className="h-[82vh] w-full rounded-t-2xl bg-[var(--bg-secondary)] shadow-xl"
             >
               <EvidenceInspector
-                selected={selectedTurn}
+                selected={selectedInspected}
                 initialCitation={selectedCitation}
                 onClose={() => setInspectorOpen(false)}
               />

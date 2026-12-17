@@ -9,7 +9,9 @@ import { EvidenceInspector } from "@/components/EvidenceInspector";
 import { ProgressiveMarkdown } from "@/components/ProgressiveMarkdown";
 import { CitationPill } from "@/components/CitationPopover";
 import { ToastHost } from "@/components/ToastHost";
+import { validateResponseEvidenceSync } from "@/lib/evidenceSync";
 import CataloguePage from "@/pages/CataloguePage";
+import AssistantPage from "@/pages/AssistantPage";
 import { useUIStore } from "@/store/useUIStore";
 import type { ProductOut } from "@/api/types";
 
@@ -20,7 +22,7 @@ const SAMPLE_PROD: ProductOut = {
   category: "Electronics Accessories",
   sub_category: "Bluetooth Speakers",
   description: "Compact portable speaker.",
-  attributes: { colour: "black", warranty_months: 6 },
+  attributes: { colour: "black", warranty_months: 6, battery_life_hours: 12 },
   price_inr: 549,
   mrp_inr: 1099,
   discount_inr: 550,
@@ -38,13 +40,19 @@ function renderWithProviders(ui: React.ReactElement, initialEntries = ["/"]) {
   );
 }
 
-describe("RealityCheck Frontend Components", () => {
+describe("RealityCheck Frontend Components & Evidence Integrity", () => {
   beforeEach(() => {
-    useUIStore.setState({ theme: "light", compareIds: [], sessions: [], activeConversationId: null });
+    useUIStore.setState({
+      theme: "light",
+      compareIds: [],
+      sessions: [],
+      activeConversationId: null,
+      inspectorOpen: false,
+    });
     vi.restoreAllMocks();
   });
 
-  it("renders navigation, footer, and toggles light/dark theme", () => {
+  it("renders navigation with grouped lab menu, footer, and toggles light/dark theme", () => {
     renderWithProviders(
       <Routes>
         <Route element={<Layout />}>
@@ -53,8 +61,14 @@ describe("RealityCheck Frontend Components", () => {
       </Routes>,
     );
     expect(screen.getByText("RealityCheck")).toBeInTheDocument();
-    expect(screen.getByText("EvalLab")).toBeInTheDocument();
-    expect(screen.getByText("Team Infinity Matrix · ZENITH’26 · Problem Statement RT-03")).toBeInTheDocument();
+    expect(screen.getByText("Discover")).toBeInTheDocument();
+    expect(screen.getByText("Verification & Lab")).toBeInTheDocument();
+    expect(screen.getByText("Team Infinity Matrix")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Verification & Lab/i }));
+    expect(screen.getByRole("menuitem", { name: /EvalLab/i })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /FactGate Lab/i })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /System Status/i })).toBeInTheDocument();
 
     const themeBtn = screen.getByLabelText(/Switch to dark theme/i);
     fireEvent.click(themeBtn);
@@ -62,9 +76,18 @@ describe("RealityCheck Frontend Components", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
-  it("renders FactGateBadge distinctly for all verification states", () => {
+  it("renders FactGateBadge distinctly and suppresses green Verified when evidence disagrees", () => {
     const { rerender } = render(<FactGateBadge status="VERIFIED" />);
     expect(screen.getByText("Facts & relevance verified")).toBeInTheDocument();
+
+    rerender(
+      <FactGateBadge
+        status="VERIFIED"
+        syncResult={{ ok: false, mismatchReasons: ["Response ID mismatch"] }}
+      />,
+    );
+    expect(screen.getByText("Evidence mismatch")).toBeInTheDocument();
+    expect(screen.queryByText(/verified/i)).not.toBeInTheDocument();
 
     rerender(
       <FactGateBadge
@@ -85,7 +108,7 @@ describe("RealityCheck Frontend Components", () => {
           verification_scope: "facts_only",
           adjustments: [],
           claim_results: [],
-          factgate_version: "realitycheck-2.1-factgate-v2",
+          factgate_version: "realitycheck-2.3-factgate-v2",
         }}
       />,
     );
@@ -99,6 +122,59 @@ describe("RealityCheck Frontend Components", () => {
 
     rerender(<FactGateBadge status="UNAVAILABLE" />);
     expect(screen.getByText("Verification unavailable")).toBeInTheDocument();
+  });
+
+  it("detects response vs evidence mismatches in validateResponseEvidenceSync", () => {
+    const mismatch = validateResponseEvidenceSync({
+      conversationId: "C-1",
+      activeConversationId: "C-1",
+      turn: 1,
+      messageId: "M-1",
+      responseId: "R-1",
+      userQuery: "Show in stock Wireless Earbuds under ₹2,000",
+      response: {
+        question_id: "Q-1",
+        action: "answer",
+        answer_text: "SKU-YCZ54RNA costs ₹1849.",
+        cited_product_ids: ["SKU-YCZ54RNA"],
+        cited_policy_sections: [],
+        stated_prices: [{ product_id: "SKU-YCZ54RNA", price_inr: 1849 }],
+        stated_facts: [],
+        latency_ms: 15,
+        tokens_in: 0,
+        tokens_out: 0,
+      },
+      recommendedProductIds: ["SKU-YCZ54RNA"],
+      supportingProductIds: [],
+      verification: {
+        claims_checked: 1,
+        claims_verified: 1,
+        claims_repaired: 0,
+        claims_blocked: 0,
+        invalid_citations_detected: 0,
+        constraint_violations_detected: 0,
+        verification_latency_ms: 0.2,
+        release_status: "VERIFIED",
+        passed_without_modification: true,
+        degraded_action: false,
+        adjustments: [],
+        factgate_version: "realitycheck-2.3-factgate-v2",
+        response_id: "R-1",
+        claim_results: [
+          {
+            claim_type: "product_citation",
+            product_id: "SKU-VSON1TNH",
+            field: null,
+            status: "VERIFIED",
+            repaired: false,
+            blocked: false,
+            detail: "Mismatched evidence SKU",
+          },
+        ],
+      },
+    });
+    expect(mismatch.ok).toBe(false);
+    expect(mismatch.mismatchReasons.join(" ")).toContain("SKU-VSON1TNH");
   });
 
   it("renders ProductCard with exact prices, missing rating semantics, and compare toggle", () => {
@@ -119,13 +195,22 @@ describe("RealityCheck Frontend Components", () => {
     });
   });
 
-  it("renders EvidenceInspector with FactGate diagnostics and structured claims", () => {
+  it("renders EvidenceInspector bound to turn with human-readable labels and collapsible diagnostics", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(SAMPLE_PROD), { status: 200, headers: { "Content-Type": "application/json" } }),
     );
     renderWithProviders(
       <EvidenceInspector
         selected={{
+          conversationId: "C-1",
+          activeConversationId: "C-1",
+          turn: 1,
+          messageId: "M-1",
+          questionId: "Q-1",
+          responseId: "R-1",
+          userQuery: "Tell me about SKU-JRA5EIMA",
+          recommendedProductIds: [],
+          supportingProductIds: ["SKU-JRA5EIMA"],
           response: {
             question_id: "Q-1",
             action: "answer",
@@ -166,15 +251,143 @@ describe("RealityCheck Frontend Components", () => {
               degraded_action: false,
               adjustments: [],
               claim_results: [],
-              factgate_version: "phase-5-factgate-v1",
+              factgate_version: "realitycheck-2.3-factgate-v2",
+              response_id: "R-1",
             },
           },
         }}
       />,
     );
-    expect(screen.getByText("Verified")).toBeInTheDocument();
+    expect(screen.getByText("Facts & relevance verified")).toBeInTheDocument();
+    expect(screen.getByText(/Turn 1/)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("Battery life")).toBeInTheDocument();
+      expect(screen.getByText("12 hrs")).toBeInTheDocument();
+    });
     expect(screen.getByText("3 / 3")).toBeInTheDocument();
     expect(screen.getByText("SKU-JRA5EIMA.warranty_months")).toBeInTheDocument();
+  });
+
+  it("keeps EvidenceInspector closed by default and ignores stale delayed fetches on rapid conversation switching", async () => {
+    let resolveConvA!: (r: Response) => void;
+    const convAPromise = new Promise<Response>((res) => {
+      resolveConvA = res;
+    });
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("/conversations/C-A/messages")) {
+        return convAPromise;
+      }
+      if (url.includes("/conversations/C-B/messages")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              conversation_id: "C-B",
+              total_turns: 1,
+              messages: [
+                {
+                  turn: 1,
+                  message_id: "M-B1",
+                  question_id: "Q-B1",
+                  response_id: "R-B1",
+                  user_query: "Is shipping free for ₹499?",
+                  action: "answer",
+                  answer_text: "Per Policy 2.1, standard shipping fee applies under ₹999.",
+                  cited_product_ids: [],
+                  recommended_product_ids: [],
+                  supporting_product_ids: [],
+                  cited_policy_sections: ["2.1"],
+                  stated_prices: [],
+                  stated_facts: [],
+                  reason_code: "POLICY_EXACT",
+                  latency_ms: 12.1,
+                  tokens_in: 0,
+                  tokens_out: 0,
+                  verification: {
+                    claims_checked: 1,
+                    claims_verified: 1,
+                    claims_repaired: 0,
+                    claims_blocked: 0,
+                    invalid_citations_detected: 0,
+                    constraint_violations_detected: 0,
+                    verification_latency_ms: 0.3,
+                    release_status: "VERIFIED",
+                    passed_without_modification: true,
+                    degraded_action: false,
+                    facts_verified: true,
+                    relevance_verified: true,
+                    policy_verified: true,
+                    comparison_verified: true,
+                    verification_scope: "full",
+                    adjustments: [],
+                    claim_results: [],
+                    factgate_version: "realitycheck-2.3-factgate-v2",
+                    response_id: "R-B1",
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      return Promise.resolve(new Response(JSON.stringify(SAMPLE_PROD), { status: 200 }));
+    });
+
+    useUIStore.setState({
+      sessions: [
+        { conversationId: "C-B", sessionToken: "TB", title: "Shipping question", updatedAt: "2026-12-17T00:00:00Z" },
+        { conversationId: "C-A", sessionToken: "TA", title: "Earbuds", updatedAt: "2026-12-17T00:00:00Z" },
+      ],
+      activeConversationId: "C-A",
+      inspectorOpen: false,
+    });
+
+    renderWithProviders(<AssistantPage />, ["/assistant"]);
+
+    // Switch rapidly to C-B BEFORE delayed C-A fetch resolves
+    fireEvent.click(screen.getByRole("button", { name: "Shipping question" }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/standard shipping fee applies/i)).toBeInTheDocument();
+    });
+    expect(useUIStore.getState().inspectorOpen).toBe(false);
+
+    // Delayed C-A response arrives late -> MUST NOT overwrite C-B's UI
+    await act(async () => {
+      resolveConvA(
+        new Response(
+          JSON.stringify({
+            conversation_id: "C-A",
+            total_turns: 1,
+            messages: [
+              {
+                turn: 1,
+                message_id: "M-A1",
+                question_id: "Q-A1",
+                response_id: "R-A1",
+                user_query: "Old delayed earbuds query",
+                action: "answer",
+                answer_text: "SKU-YCZ54RNA stale response",
+                cited_product_ids: ["SKU-YCZ54RNA"],
+                cited_policy_sections: [],
+                stated_prices: [],
+                stated_facts: [],
+                reason_code: "SEARCH",
+                latency_ms: 10,
+                tokens_in: 0,
+                tokens_out: 0,
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+    });
+
+    expect(screen.queryByText(/Old delayed earbuds query/)).not.toBeInTheDocument();
+    expect(screen.getByText(/standard shipping fee applies/i)).toBeInTheDocument();
   });
 
   it("renders ProgressiveMarkdown immediately for historical turns, instant mode, and reduced motion", () => {
@@ -189,12 +402,10 @@ describe("RealityCheck Frontend Components", () => {
     expect(screen.getByText(/Warranty: 6 months/)).toBeInTheDocument();
     expect(document.querySelector(".rc-cursor")).toBeNull();
 
-    // Fast/instant live mode must also reveal exact verified copy immediately
     rerender(<ProgressiveMarkdown text={verifiedText} animate={true} speed="instant" />);
     expect(screen.getByText("SKU-JRA5EIMA")).toBeInTheDocument();
     expect(screen.getByText(/₹549/)).toBeInTheDocument();
 
-    // Simulate OS prefers-reduced-motion: reduce
     vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
       matches: query.includes("prefers-reduced-motion"),
       media: query,
@@ -225,10 +436,8 @@ describe("RealityCheck Frontend Components", () => {
         onRevealComplete={onComplete}
       />,
     );
-    // Paused right after start should hold without calling onRevealComplete
     expect(onComplete).not.toHaveBeenCalled();
 
-    // Skipping via "Show complete response" (revealedComplete=true) must immediately show 100% of verified facts
     rerender(
       <ProgressiveMarkdown
         text={longText}

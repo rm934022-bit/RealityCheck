@@ -242,8 +242,24 @@ class ContextReferenceParser:
                 )
             )
 
-        # 8. Merge with PreviousConversationState when supplied (e.g. Turn 2 'lavender wali' or 'TPE wali 600 ke andar')
-        if previous_state is not None:
+        # 8. Merge with PreviousConversationState ONLY when the turn expresses genuine continuation/refinement signals
+        # (prevents non-shopping turns like "hi" / "hello" from inheriting prior product searches!).
+        has_curr_head_noun = bool(category_gate.matched_sub_categories or category_gate.matched_categories)
+        is_pagination_more = bool(_PAGINATION_MORE_RE.search(normalized_query))
+        should_continue_prior = bool(
+            previous_state is not None
+            and (
+                previous_state.awaiting_clarification
+                or has_curr_head_noun
+                or has_explicit_entity
+                or bool(refs)
+                or has_policy_topic
+                or current_constraints.has_hard_constraints
+                or has_refinement_signals
+                or is_pagination_more
+            )
+        )
+        if previous_state is not None and should_continue_prior:
             prior_c = previous_state.prior_constraints or ProductConstraints(
                 brand=previous_state.prior_brand,
                 product_line=previous_state.prior_product_line,
@@ -253,8 +269,6 @@ class ContextReferenceParser:
 
             # 8. Contextual refinement / pagination ("lavender wali", "TPE wali 600 ke andar", "more", "in stock?")
             # Require genuine refinement/pagination/clarification evidence — NEVER blindly swallow unrelated queries!
-            has_curr_head_noun = bool(category_gate.matched_sub_categories or category_gate.matched_categories)
-            is_pagination_more = bool(_PAGINATION_MORE_RE.search(normalized_query))
             if (
                 not has_curr_head_noun
                 and not has_explicit_entity

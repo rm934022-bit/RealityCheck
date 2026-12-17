@@ -55,4 +55,5 @@ class VerificationDiagnostics(BaseModel):
     degraded_action: bool = False
     adjustments: list[str] = Field(default_factory=list)
     claim_results: list[ClaimVerificationResult] = Field(default_factory=list)
-    factgate_version: str = "realitycheck-2.1-factgate-v2"
+    factgate_version: str = "realitycheck-2.3-factgate-v2"
+    response_id: str | None = None

@@ -79,13 +79,13 @@ export default function EvaluationPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-10">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-6">
-        <div>
-          <p className="font-mono-code text-xs uppercase tracking-wider text-[var(--accent)]">
+        <div className="space-y-1.5">
+          <p className="rc-technical-meta uppercase tracking-wider text-[var(--accent)]">
             EvalLab · Stored Benchmark Artifact · Run {summary.run_id} · Commit {summary.git_commit}
           </p>
-          <h1 className="mt-1 font-display text-3xl font-bold">Evaluation & Robustness Dashboard</h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Stored historical benchmark artifact (Timestamp: {summary.timestamp_utc ?? "recorded"}). Official development benchmark (`n=40`) is strictly separated from synthetic and frozen held-out suites; hidden test answers are never accessed.
+          <h1 className="rc-page-heading text-[var(--text-primary)]">Evaluation & Regression Dashboard</h1>
+          <p className="rc-supporting-text max-w-3xl text-[var(--text-secondary)]">
+            Stored historical benchmark artifact (Timestamp: {summary.timestamp_utc ?? "recorded"}). Official development (n=40) and synthetic/held-out datasets below represent <strong>regression benchmarks</strong>; independent blind prompts are evaluated separately via CLI without pre-inspection.
           </p>
         </div>
       </div>
@@ -97,15 +97,15 @@ export default function EvaluationPage() {
         animate="visible"
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <motion.div variants={cardStaggerItem} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-          <p className="text-xs text-[var(--text-secondary)]">Official Dev Score (n=40)</p>
+        <motion.div variants={cardStaggerItem} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-subtle)]">
+          <p className="text-xs text-[var(--text-secondary)]">Official Dev Regression (n=40)</p>
           <p className="mt-2 font-display text-3xl font-bold tabular-nums">{dev.primary_score.toFixed(4)}</p>
           <p className="mt-1 text-xs text-[var(--verified)]">
             Action {(dev.action_accuracy * 100).toFixed(0)}% · Grounded {(dev.grounded * 100).toFixed(0)}% · Helpful {(dev.helpful * 100).toFixed(0)}%
           </p>
         </motion.div>
 
-        <motion.div variants={cardStaggerItem} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
+        <motion.div variants={cardStaggerItem} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-subtle)]">
           <p className="text-xs text-[var(--text-secondary)]">Hallucinated Prices (Dev & Gen)</p>
           <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[var(--verified)]">
             {dev.hallucinated_prices + gen.hallucinated_prices}
@@ -115,8 +115,8 @@ export default function EvaluationPage() {
           </p>
         </motion.div>
 
-        <motion.div variants={cardStaggerItem} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-          <p className="text-xs text-[var(--text-secondary)]">Generalization (Synthetic, n={gen.total_cases})</p>
+        <motion.div variants={cardStaggerItem} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-subtle)]">
+          <p className="text-xs text-[var(--text-secondary)]">Synthetic Regression Suite (n={gen.total_cases})</p>
           <p className="mt-2 font-display text-3xl font-bold tabular-nums">
             {gen.passed_cases}/{gen.total_cases}
           </p>
@@ -125,7 +125,7 @@ export default function EvaluationPage() {
           </p>
         </motion.div>
 
-        <motion.div variants={cardStaggerItem} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
+        <motion.div variants={cardStaggerItem} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-subtle)]">
           <p className="text-xs text-[var(--text-secondary)]">Warm Latency & LLM Tokens</p>
           <p className="mt-2 font-display text-3xl font-bold tabular-nums">
             {latency_profile.mean_ms} <span className="text-base font-normal">ms</span>
@@ -138,12 +138,12 @@ export default function EvaluationPage() {
 
       {/* Charts */}
       <section className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-3">
+        <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-3">
           <div>
             <h2 className="font-display text-base font-semibold">Baseline vs RealityCheck (Dev n=40, %)</h2>
             <p className="text-xs text-[var(--text-secondary)]">Primary score (×100), action accuracy, groundedness, helpfulness.</p>
           </div>
-          <div className="h-64 w-full" aria-label="Baseline vs RealityCheck bar chart">
+          <div className="h-64 w-full min-w-0" aria-label="Baseline vs RealityCheck bar chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={compChartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
@@ -151,27 +151,27 @@ export default function EvaluationPage() {
                 <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="Primary Score" fill="#A67B5B" radius={[4, 4, 0, 0]} animationDuration={450} />
+                <Bar dataKey="Primary Score" fill="#967052" radius={[4, 4, 0, 0]} animationDuration={450} />
                 <Bar dataKey="Action Acc (%)" fill="#047857" radius={[4, 4, 0, 0]} animationDuration={500} />
-                <Bar dataKey="Grounded (%)" fill="#57534E" radius={[4, 4, 0, 0]} animationDuration={550} />
+                <Bar dataKey="Grounded (%)" fill="#78716C" radius={[4, 4, 0, 0]} animationDuration={550} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-3">
+        <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-3">
           <div>
             <h2 className="font-display text-base font-semibold">PriceGuard Stress Breakdown (n={pg.total} cases)</h2>
             <p className="text-xs text-[var(--text-secondary)]">Detected, repaired, blocked, and escaped price errors.</p>
           </div>
-          <div className="h-64 w-full" aria-label="PriceGuard stress breakdown chart">
+          <div className="h-64 w-full min-w-0" aria-label="PriceGuard stress breakdown chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={priceGuardChartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="metric" tick={{ fontSize: 11 }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Bar dataKey="count" fill="#A67B5B" radius={[4, 4, 0, 0]} animationDuration={450} />
+                <Bar dataKey="count" fill="#967052" radius={[4, 4, 0, 0]} animationDuration={450} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -180,14 +180,14 @@ export default function EvaluationPage() {
 
       {/* Latency Distribution Chart + Offline Readiness */}
       <section className="grid gap-6 lg:grid-cols-12">
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-3 lg:col-span-7">
+        <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-3 lg:col-span-7">
           <div>
             <h2 className="font-display text-base font-semibold">Cold Warmup vs Warm Latency (ms)</h2>
             <p className="text-xs text-[var(--text-secondary)]">
               Warm sample size n={latency_profile.warm_sample_size}; peak traced memory {latency_profile.tracemalloc_peak_mb} MB.
             </p>
           </div>
-          <div className="h-60 w-full" aria-label="Latency profile chart">
+          <div className="h-60 w-full min-w-0" aria-label="Latency profile chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={latencyChartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
@@ -200,13 +200,13 @@ export default function EvaluationPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-3 lg:col-span-5">
+        <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-3 lg:col-span-5">
           <h2 className="font-display text-base font-semibold">Offline & Integrity Checks</h2>
           <div className="space-y-1.5 text-xs">
             {Object.entries(offline_readiness.checks).map(([k, ok]) => (
-              <div key={k} className="flex items-center justify-between py-1 border-b border-[var(--border)] last:border-0">
-                <span className="font-mono-code text-[var(--text-secondary)]">{k}</span>
-                <span className={ok ? "font-semibold text-[var(--verified)]" : "font-semibold text-[var(--danger)]"}>
+              <div key={k} className="flex items-center justify-between gap-2 py-1 border-b border-[var(--border)] last:border-0">
+                <span className="min-w-0 break-all font-mono-code text-[var(--text-secondary)]">{k}</span>
+                <span className={ok ? "shrink-0 font-semibold text-[var(--verified)]" : "shrink-0 font-semibold text-[var(--danger)]"}>
                   {ok ? "PASS" : "FAIL"}
                 </span>
               </div>
@@ -217,19 +217,19 @@ export default function EvaluationPage() {
 
       {/* Run History & Known Limitations */}
       <section className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-3">
+        <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-3">
           <h2 className="font-display text-base font-semibold">Stored Evaluation Runs</h2>
           <div className="divide-y divide-[var(--border)] text-xs">
             {runsQ.data?.runs.map((r) => (
-              <div key={r.run_id} className="flex items-center justify-between py-2">
-                <div>
-                  <span className="font-mono-code font-semibold">{r.run_id}</span>
+              <div key={r.run_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <div className="min-w-0">
+                  <span className="font-mono-code font-semibold break-all">{r.run_id}</span>
                   <span className="ml-2 text-[var(--text-secondary)]">({r.phase})</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedRunId((prev) => (prev === r.run_id ? "" : r.run_id))}
-                  className="text-[var(--accent)] hover:underline"
+                  className="shrink-0 text-[var(--accent)] hover:underline"
                 >
                   {selectedRunId === r.run_id ? "Hide JSON" : "Inspect JSON"}
                 </button>
@@ -252,7 +252,7 @@ export default function EvaluationPage() {
           </AnimatePresence>
         </div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-3">
+        <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-3">
           <h2 className="font-display text-base font-semibold">Known Limitations & Failure Audit</h2>
           <p className="text-xs text-[var(--text-secondary)]">
             Current Phase 6 failure count: <span className="font-mono-code font-semibold">{failuresQ.data?.total_failures ?? 0}</span>

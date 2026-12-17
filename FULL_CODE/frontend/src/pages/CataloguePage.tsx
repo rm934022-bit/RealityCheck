@@ -126,12 +126,22 @@ export default function CataloguePage() {
   const isError = debouncedSearch ? searchQ.isError : listQ.isError;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
+  const activeFilterChips: Array<{ key: string; label: string; onClear: () => void }> = [];
+  if (debouncedSearch) activeFilterChips.push({ key: "q", label: `Query: "${debouncedSearch}"`, onClear: () => { setSearchInput(""); setDebouncedSearch(""); } });
+  if (category) activeFilterChips.push({ key: "category", label: `Category: ${category}`, onClear: () => updateParam("category", "") });
+  if (subCategory) activeFilterChips.push({ key: "sub_category", label: `Line: ${subCategory}`, onClear: () => updateParam("sub_category", "") });
+  if (brand) activeFilterChips.push({ key: "brand", label: `Brand: ${brand}`, onClear: () => updateParam("brand", "") });
+  if (minPrice) activeFilterChips.push({ key: "min_price", label: `Min ₹${minPrice}`, onClear: () => updateParam("min_price", "") });
+  if (maxPrice) activeFilterChips.push({ key: "max_price", label: `Max ₹${maxPrice}`, onClear: () => updateParam("max_price", "") });
+  if (stockStatus) activeFilterChips.push({ key: "stock_status", label: `Stock: ${stockStatus.replace(/_/g, " ")}`, onClear: () => updateParam("stock_status", "") });
+  if (minRating) activeFilterChips.push({ key: "min_rating", label: `Rating ≥ ${minRating}★`, onClear: () => updateParam("min_rating", "") });
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold">Official Catalogue</h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          <h1 className="rc-page-heading text-[var(--text-primary)]">Official Catalogue</h1>
+          <p className="mt-1 rc-supporting-text text-[var(--text-secondary)]">
             {totalCount.toLocaleString("en-IN")} matching products · Read-only authoritative Saffron Retail Group snapshot
           </p>
         </div>
@@ -272,15 +282,30 @@ export default function CataloguePage() {
           </select>
         </div>
 
-        <div className="flex items-center justify-between pt-1 text-xs">
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          >
-            <X className="h-3.5 w-3.5" />
-            Clear filters
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {activeFilterChips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={chip.onClear}
+                className="rc-pressable inline-flex items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg-secondary)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                aria-label={`Remove filter ${chip.label}`}
+              >
+                {chip.label}
+                <X className="h-3 w-3 text-[var(--text-secondary)]" aria-hidden="true" />
+              </button>
+            ))}
+            {activeFilterChips.length > 0 && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex items-center gap-1 px-2 py-0.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                Clear all
+              </button>
+            )}
+          </div>
           {debouncedSearch && (
             <span className="text-[var(--text-secondary)]">
               Hybrid search active (showing top {products.length} ranked matches)

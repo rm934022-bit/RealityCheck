@@ -52,15 +52,15 @@ export default function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
-            <p className="font-mono-code text-xs uppercase tracking-widest text-[var(--accent)]">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
               Understand · Retrieve · Verify · Prove
             </p>
-            <h1 className="font-display text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl lg:text-6xl">
+            <h1 className="rc-hero-heading text-[var(--text-primary)]">
               Shop with certainty.
             </h1>
-            <p className="max-w-2xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-              A conversational shopping assistant that verifies product facts against the official catalogue and store
-              policies.
+            <p className="max-w-2xl rc-conversation-text text-[var(--text-secondary)]">
+              A grounded conversational shopping assistant that verifies every price, specification, and store policy
+              against the official catalogue before displaying an answer.
             </p>
 
             <form onSubmit={handleHeroSubmit} className="flex flex-col gap-2.5 sm:flex-row">
@@ -113,35 +113,42 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Original Abstract Material Artwork (never presented as SKU photography) */}
+          {/* Clean Editorial Verification Illustration (not product photography) */}
           <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-secondary)] p-6">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-secondary)] p-6 space-y-4">
+              <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 shadow-[var(--shadow-subtle)]">
+                <p className="text-xs font-medium text-[var(--accent)]">Live Verification Guarantee</p>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  Every SKU price & store policy is checked before rendering.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1 text-xs">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[var(--verified)]/25 bg-[var(--verified-bg)] px-2 py-0.5 font-medium text-[var(--verified)]">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Facts & relevance verified
+                  </span>
+                  <span className="rounded-md border border-[var(--border)] bg-[var(--bg-secondary)] px-2 py-0.5 font-medium text-[var(--text-secondary)]">
+                    Offline SQLite + FAISS
+                  </span>
+                </div>
+              </div>
               <svg
-                viewBox="0 0 400 280"
+                viewBox="0 0 400 165"
                 className="h-auto w-full"
                 role="img"
                 aria-label="Abstract architectural material blocks representing catalogue verification"
               >
-                <rect x="20" y="24" width="160" height="104" rx="12" fill="var(--bg-card)" stroke="var(--border-strong)" />
-                <rect x="38" y="44" width="64" height="8" rx="4" fill="var(--accent)" opacity="0.85" />
-                <rect x="38" y="64" width="120" height="6" rx="3" fill="var(--border-strong)" />
-                <rect x="38" y="78" width="96" height="6" rx="3" fill="var(--border)" />
-                <circle cx="152" cy="100" r="10" fill="var(--verified-bg)" stroke="var(--verified)" />
+                <rect x="16" y="16" width="172" height="120" rx="12" fill="var(--bg-card)" stroke="var(--border-strong)" />
+                <rect x="34" y="36" width="68" height="8" rx="4" fill="var(--accent)" opacity="0.85" />
+                <rect x="34" y="56" width="124" height="6" rx="3" fill="var(--border-strong)" />
+                <rect x="34" y="70" width="96" height="6" rx="3" fill="var(--border)" />
+                <rect x="34" y="98" width="76" height="18" rx="6" fill="var(--verified-bg)" />
 
-                <rect x="200" y="54" width="180" height="118" rx="12" fill="var(--bg-card)" stroke="var(--border-strong)" />
-                <rect x="220" y="76" width="88" height="8" rx="4" fill="var(--text-primary)" opacity="0.8" />
-                <rect x="220" y="96" width="136" height="6" rx="3" fill="var(--border-strong)" />
-                <rect x="220" y="110" width="110" height="6" rx="3" fill="var(--border)" />
-                <rect x="220" y="134" width="68" height="18" rx="5" fill="var(--verified-bg)" />
-
-                <rect x="64" y="156" width="220" height="96" rx="12" fill="var(--bg-card)" stroke="var(--accent)" />
-                <rect x="86" y="178" width="112" height="8" rx="4" fill="var(--accent)" />
-                <rect x="86" y="198" width="174" height="6" rx="3" fill="var(--border-strong)" />
-                <rect x="86" y="214" width="140" height="6" rx="3" fill="var(--border)" />
+                <rect x="210" y="28" width="174" height="120" rx="12" fill="var(--bg-card)" stroke="var(--accent)" />
+                <rect x="230" y="50" width="92" height="8" rx="4" fill="var(--text-primary)" opacity="0.8" />
+                <rect x="230" y="70" width="132" height="6" rx="3" fill="var(--border-strong)" />
+                <rect x="230" y="84" width="108" height="6" rx="3" fill="var(--border)" />
+                <circle cx="352" cy="116" r="10" fill="var(--verified-bg)" stroke="var(--verified)" />
               </svg>
-              <p className="mt-3 text-xs text-[var(--text-muted)]">
-                Abstract showroom material study · Every SKU fact is verified against read-only SQLite before release.
-              </p>
             </div>
           </div>
         </div>

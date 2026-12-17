@@ -151,20 +151,21 @@ export default function VerificationLabPage() {
       <div className="space-y-2 border-b border-[var(--border)] pb-6">
         <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--warning)]/30 bg-[var(--warning-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--warning)]">
           <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-          Controlled Error Injection Playground
+          Live Verification Demonstration
         </span>
-        <h1 className="font-display text-3xl font-bold">FactGate Lab</h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Propose an intentionally incorrect claim against an authoritative catalogue record and inspect how{" "}
-          <span className="font-mono-code">POST /api/v1/verification/verify</span> detects, repairs, or blocks it.
+        <h1 className="rc-page-heading text-[var(--text-primary)]">FactGate Lab</h1>
+        <p className="rc-supporting-text max-w-2xl text-[var(--text-secondary)]">
+          Proposed claim → Authoritative evidence → Verification outcome. Test how{" "}
+          <span className="rc-technical-meta">POST /api/v1/verification/verify</span> catches, repairs, or blocks
+          errors deterministically before any response reaches shoppers.
         </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Controls & Authoritative Record */}
-        <div className="space-y-5 lg:col-span-5">
-          <form onSubmit={handleRun} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 space-y-4">
-            <h2 className="font-display text-base font-semibold">1. Configure Controlled Error</h2>
+        <div className="min-w-0 space-y-5 lg:col-span-5">
+          <form onSubmit={handleRun} className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-subtle)] space-y-4">
+            <h2 className="rc-card-heading text-[var(--text-primary)]">1. Proposed Claim</h2>
             <div className="space-y-1.5">
               <label htmlFor="lab-sku" className="text-xs font-medium text-[var(--text-secondary)]">
                 Target Official SKU
@@ -228,23 +229,23 @@ export default function VerificationLabPage() {
 
           {prodQ.data && (
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] p-5 space-y-2 text-xs">
-              <h3 className="font-display text-sm font-semibold">Original Authoritative Record</h3>
+              <h3 className="rc-card-heading text-[var(--text-primary)]">2. Authoritative Evidence</h3>
               <p className="font-medium text-[var(--text-primary)]">{prodQ.data.title}</p>
               <div className="grid grid-cols-2 gap-2 tabular-nums">
-                <div>price_inr: <span className="font-semibold">{formatInr(prodQ.data.price_inr)}</span></div>
-                <div>mrp_inr: <span className="font-semibold">{formatInr(prodQ.data.mrp_inr)}</span></div>
-                <div>stock_status: <span className="font-semibold">{prodQ.data.stock_status}</span></div>
-                <div>discount_inr: <span className="font-semibold">{formatInr(prodQ.data.discount_inr)}</span></div>
+                <div>Selling price: <span className="font-semibold">{formatInr(prodQ.data.price_inr)}</span></div>
+                <div>MRP: <span className="font-semibold">{formatInr(prodQ.data.mrp_inr)}</span></div>
+                <div>Availability: <span className="font-semibold">{prodQ.data.stock_status}</span></div>
+                <div>Discount: <span className="font-semibold">{formatInr(prodQ.data.discount_inr)}</span></div>
               </div>
             </div>
           )}
         </div>
 
         {/* Live FactGate Output */}
-        <div className="lg:col-span-7">
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6 space-y-5">
+        <div className="min-w-0 lg:col-span-7">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-[var(--shadow-subtle)] space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-              <h2 className="font-display text-base font-semibold">2. FactGate Verification Outcome</h2>
+              <h2 className="rc-card-heading text-[var(--text-primary)]">3. Verification Outcome</h2>
               {result && <FactGateBadge verification={result.diagnostics} status={result.diagnostics.release_status} />}
             </div>
 

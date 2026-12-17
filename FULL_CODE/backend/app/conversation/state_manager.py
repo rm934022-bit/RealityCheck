@@ -198,6 +198,10 @@ class ConversationStateManager:
         comparison_target_ids: list[str],
         verification: VerificationDiagnostics | None = None,
         session_token: str | None = None,
+        message_id: str | None = None,
+        response_id: str | None = None,
+        recommended_product_ids: list[str] | None = None,
+        supporting_product_ids: list[str] | None = None,
     ) -> ConversationState:
         """Persist updated ConversationState and turn log atomically."""
         prior = prepared.prior_state
@@ -208,8 +212,15 @@ class ConversationStateManager:
         new_queries = [*prior.user_queries, plan.original_query]
         new_responses = [*prior.assistant_responses, record.answer_text]
 
-        # Independent policy questions do NOT clobber active shopping constraints or displayed products!
-        if transition == TopicTransitionType.INDEPENDENT_POLICY_QUESTION:
+        # Independent policy questions & pure non-reset unknown/greeting turns do NOT clobber active shopping constraints or displayed products!
+        is_non_reset_paused_unknown = (
+            reason_code == "INSUFFICIENT_QUERY_EVIDENCE"
+            and transition != TopicTransitionType.NEW_PRODUCT_SEARCH
+            and not record.cited_product_ids
+            and not record.cited_policy_sections
+            and prior.current_turn > 0
+        )
+        if transition == TopicTransitionType.INDEPENDENT_POLICY_QUESTION or is_non_reset_paused_unknown:
             next_state = prior.model_copy(
                 update={
                     "current_turn": prepared.effective_turn,
@@ -287,11 +298,15 @@ class ConversationStateManager:
 
         turn_msg = ConversationTurnMessage(
             turn=prepared.effective_turn,
+            message_id=message_id,
             question_id=record.question_id,
+            response_id=response_id,
             user_query=plan.original_query,
             action=record.action,
             answer_text=record.answer_text,
             cited_product_ids=list(record.cited_product_ids),
+            recommended_product_ids=list(recommended_product_ids or []),
+            supporting_product_ids=list(supporting_product_ids or []),
             cited_policy_sections=list(record.cited_policy_sections),
             stated_prices=list(record.stated_prices),
             stated_facts=list(record.stated_facts),

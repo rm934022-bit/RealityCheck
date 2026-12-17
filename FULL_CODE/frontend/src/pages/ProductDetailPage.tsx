@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, GitCompare, MessageSquare, Star } from "lucide-react";
 import { api } from "@/api/client";
 import { CategoryIllustration } from "@/components/CategoryIllustration";
-import { formatAttributeValue, formatInr, formatStockLabel } from "@/lib/utils";
+import { formatAttributeLabel, formatAttributeValue, formatInr, formatStockLabel } from "@/lib/utils";
 import { useUIStore } from "@/store/useUIStore";
 
 export default function ProductDetailPage() {
@@ -117,19 +117,24 @@ export default function ProductDetailPage() {
       </div>
 
       {/* Authoritative Attributes Table */}
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6 space-y-4">
-        <h2 className="font-display text-lg font-semibold">Authoritative Structured Attributes</h2>
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-[var(--shadow-subtle)] space-y-4">
+        <h2 className="rc-section-heading text-[var(--text-primary)]">Specifications & Authoritative Details</h2>
         <div className="divide-y divide-[var(--border)] text-sm">
           {Object.entries(p.attributes).map(([k, v]) => (
-            <div key={k} className="flex items-center justify-between py-2.5">
-              <span className="font-mono-code text-xs text-[var(--text-secondary)]">{k}</span>
-              <span className="font-medium text-[var(--text-primary)]">{formatAttributeValue(v)}</span>
+            <div key={k} className="flex items-center justify-between gap-4 py-2.5">
+              <div className="min-w-0">
+                <span className="font-medium text-[var(--text-primary)]">{formatAttributeLabel(k)}</span>
+                <span className="ml-2 hidden sm:inline rc-technical-meta text-[var(--text-secondary)]">{k}</span>
+              </div>
+              <span className="text-right font-medium text-[var(--text-primary)]">
+                {formatAttributeValue(v, k)}
+              </span>
             </div>
           ))}
           {!hasWarranty && (
-            <div className="flex items-center justify-between py-2.5">
-              <span className="font-mono-code text-xs text-[var(--text-secondary)]">warranty_months</span>
-              <span className="text-xs text-[var(--text-secondary)]">
+            <div className="flex items-center justify-between gap-4 py-2.5">
+              <span className="font-medium text-[var(--text-primary)]">Warranty</span>
+              <span className="text-right text-xs text-[var(--text-secondary)]">
                 Not specified — No brand warranty per{" "}
                 <Link to="/policies#sec-3.1" className="text-[var(--accent)] underline">
                   Policy 3.1
