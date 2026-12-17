@@ -155,15 +155,16 @@ def _worker_loop() -> int:
     import faiss
 
     faiss.omp_set_num_threads(1)
-    loaded_indexes: dict[str, tuple[str, float, Any]] = {}
+    loaded_indexes: dict[str, tuple[str, tuple[int, int], Any]] = {}
 
-    def _get_or_read(index_key: str, index_path: str) -> Any:
-        mtime = os.path.getmtime(index_path)
+    def _get_or_read(index_key: str, index_path: str, *, force_reload: bool = False) -> Any:
+        st = os.stat(index_path)
+        sig = (st.st_mtime_ns, st.st_size)
         cached = loaded_indexes.get(index_key)
-        if cached is not None and cached[0] == index_path and cached[1] == mtime:
+        if not force_reload and cached is not None and cached[0] == index_path and cached[1] == sig:
             return cached[2]
         idx = faiss.read_index(index_path)
-        loaded_indexes[index_key] = (index_path, mtime, idx)
+        loaded_indexes[index_key] = (index_path, sig, idx)
         return idx
 
     for raw_line in sys.stdin:
@@ -185,7 +186,7 @@ def _worker_loop() -> int:
                 faiss.write_index(id_index, req["output_path"])
                 resp = {"ok": True, "ntotal": int(id_index.ntotal)}
             elif cmd == "load":
-                idx = _get_or_read(req["index_key"], req["index_path"])
+                idx = _get_or_read(req["index_key"], req["index_path"], force_reload=True)
                 resp = {"ok": True, "ntotal": int(idx.ntotal), "d": int(idx.d)}
             elif cmd == "search":
                 idx = _get_or_read(req["index_key"], req["index_path"])

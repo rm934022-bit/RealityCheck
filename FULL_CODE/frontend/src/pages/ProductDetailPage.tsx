@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, GitCompare, MessageSquare, Star } from "lucide-react";
-import { api } from "@/api/client";
+import { ApiError, api } from "@/api/client";
 import { CategoryIllustration } from "@/components/CategoryIllustration";
 import { formatAttributeLabel, formatAttributeValue, formatInr, formatStockLabel } from "@/lib/utils";
 import { useUIStore } from "@/store/useUIStore";
@@ -9,21 +9,33 @@ import { useUIStore } from "@/store/useUIStore";
 export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { compareIds, addCompareId, removeCompareId } = useUIStore();
+  const { compareIds, addCompareId, removeCompareId, catalogueMode } = useUIStore();
 
   const prodQ = useQuery({
-    queryKey: ["product", id],
+    queryKey: ["product", catalogueMode, id],
     queryFn: ({ signal }) => api.getProduct(id!, signal),
     enabled: Boolean(id),
+    retry: false,
   });
 
   if (prodQ.isLoading) {
     return <div className="mx-auto max-w-5xl px-4 py-14 text-sm text-[var(--text-secondary)]">Loading product…</div>;
   }
   if (prodQ.isError || !prodQ.data) {
+    const archivedErr = prodQ.error instanceof ApiError && prodQ.error.code === "PRODUCT_ARCHIVED" ? prodQ.error : null;
     return (
       <div className="mx-auto max-w-5xl px-4 py-14 space-y-3">
-        <p className="text-sm text-[var(--danger)]">Product {id} not found in the official catalogue.</p>
+        {archivedErr ? (
+          <div className="rounded-xl border border-[var(--warning)]/40 bg-[var(--warning-bg)] p-4 text-sm">
+            <p className="font-semibold text-[var(--warning)]">Product Removed from Sandbox Catalogue</p>
+            <p className="mt-1 text-[var(--text-primary)]">
+              {String(archivedErr.details?.previous_title ?? id)} (<span className="font-mono-code">{id}</span>) was removed at sandbox revision{" "}
+              {String(archivedErr.details?.deleted_revision ?? "—")} and can no longer be recommended or cited.
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-[var(--danger)]">Product {id} not found in the active {catalogueMode} catalogue.</p>
+        )}
         <Link to="/catalogue" className="text-sm text-[var(--accent)] hover:underline">
           ← Back to Catalogue
         </Link>

@@ -3,12 +3,13 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, FileText, Package, ShieldAlert, X } from "lucide-react";
-import { api } from "@/api/client";
+import { ApiError, api } from "@/api/client";
 import type { SubmissionRecord, TurnDiagnostics, VerificationDiagnostics } from "@/api/types";
 import { FactGateBadge } from "@/components/FactGateBadge";
 import { validateResponseEvidenceSync } from "@/lib/evidenceSync";
 import { MOTION_DURATIONS, MOTION_EASE } from "@/lib/motion";
 import { formatAttributeLabel, formatAttributeValue, formatInr, formatStockLabel } from "@/lib/utils";
+import { useUIStore } from "@/store/useUIStore";
 
 export interface InspectedMessage {
   conversationId: string;
@@ -32,6 +33,7 @@ interface Props {
 }
 
 export function EvidenceInspector({ selected, initialCitation, onClose }: Props) {
+  const { catalogueMode } = useUIStore();
   const [activeCit, setActiveCit] = useState<{ kind: "product" | "policy"; id: string } | null>(null);
 
   const selectionIdentity = selected
@@ -79,13 +81,14 @@ export function EvidenceInspector({ selected, initialCitation, onClose }: Props)
   }, [selectionIdentity, initialCitation]);
 
   const prodQ = useQuery({
-    queryKey: ["evidence-product", selectionIdentity, activeCit?.kind === "product" ? activeCit.id : ""],
+    queryKey: ["evidence-product", catalogueMode, selectionIdentity, activeCit?.kind === "product" ? activeCit.id : ""],
     queryFn: ({ signal }) => api.getProduct(activeCit!.id, signal),
     enabled: Boolean(selected) && activeCit?.kind === "product" && Boolean(activeCit.id),
+    retry: false,
   });
 
   const polQ = useQuery({
-    queryKey: ["evidence-policy", selectionIdentity, activeCit?.kind === "policy" ? activeCit.id : ""],
+    queryKey: ["evidence-policy", catalogueMode, selectionIdentity, activeCit?.kind === "policy" ? activeCit.id : ""],
     queryFn: ({ signal }) => api.getPolicySection(activeCit!.id, signal),
     enabled: Boolean(selected) && activeCit?.kind === "policy" && Boolean(activeCit.id),
   });
@@ -430,6 +433,14 @@ export function EvidenceInspector({ selected, initialCitation, onClose }: Props)
                     </dl>
                   </div>
                 </>
+              ) : prodQ.error instanceof ApiError && prodQ.error.code === "PRODUCT_ARCHIVED" ? (
+                <div className="space-y-1 text-xs">
+                  <p className="font-semibold text-[var(--warning)]">Product no longer available (removed from sandbox)</p>
+                  <p className="text-[var(--text-secondary)]">
+                    {String(prodQ.error.details?.previous_title ?? activeCit.id)} was archived at sandbox revision{" "}
+                    {String(prodQ.error.details?.deleted_revision ?? "—")}. Historical reference preserved; excluded from new recommendations.
+                  </p>
+                </div>
               ) : (
                 <p className="text-[var(--danger)]">Failed to load authoritative product record.</p>
               )}

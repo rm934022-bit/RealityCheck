@@ -106,6 +106,7 @@ function splitCanonicalRecommendationProse(
 export default function AssistantPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const {
+    catalogueMode,
     sessions,
     activeConversationId,
     upsertSession,
@@ -153,13 +154,17 @@ export default function AssistantPage() {
 
   activeCidRef.current = activeConversationId;
 
-  const activeSession = sessions.find((s) => s.conversationId === activeConversationId) ?? null;
+  const modeSessions = useMemo(
+    () => sessions.filter((s) => (s.catalogueMode ?? "official") === catalogueMode),
+    [sessions, catalogueMode],
+  );
+  const activeSession = modeSessions.find((s) => s.conversationId === activeConversationId) ?? null;
 
   const filteredSessions = useMemo(() => {
     const q = sidebarSearch.trim().toLowerCase();
-    if (!q) return sessions;
-    return sessions.filter((s) => s.title.toLowerCase().includes(q) || s.conversationId.toLowerCase().includes(q));
-  }, [sessions, sidebarSearch]);
+    if (!q) return modeSessions;
+    return modeSessions.filter((s) => s.title.toLowerCase().includes(q) || s.conversationId.toLowerCase().includes(q));
+  }, [modeSessions, sidebarSearch]);
 
   // Derive inspected message strictly from immutable (conversationId, messageId, responseId) within current messages
   const selectedInspected: InspectedMessage | null = useMemo(() => {
@@ -391,6 +396,7 @@ export default function AssistantPage() {
         sessionToken: tok,
         title: messages.length === 0 || forceNewConversation ? query.slice(0, 44) : activeSession?.title || query.slice(0, 44),
         updatedAt: new Date().toISOString(),
+        catalogueMode,
       });
 
       const qid = res.response.question_id;

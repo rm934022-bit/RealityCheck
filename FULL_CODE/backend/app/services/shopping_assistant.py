@@ -228,6 +228,12 @@ class ShoppingAssistantService:
             self._policy_repo = PolicyRepository(self._db_path)
             meta_repo = MetadataRepository(self._db_path)
             readiness = meta_repo.get_readiness()
+            all_meta = meta_repo.get_all_metadata()
+            sbx_rev = all_meta.get("sandbox_revision")
+            sbx_fp = all_meta.get("sqlite_catalogue_sha256", "")
+            effective_ds_checksum = (
+                f"sandbox-rev-{sbx_rev}:{sbx_fp[:12]}" if sbx_rev else readiness.catalogue_sha256
+            )
 
             self._intel_svc = get_cached_intelligence_service(
                 db_path=self._db_path,
@@ -241,7 +247,7 @@ class ShoppingAssistantService:
             self._state_mgr = ConversationStateManager(
                 conversations_db_path=self._conv_db_path,
                 product_repo=self._product_repo,
-                dataset_checksum=readiness.catalogue_sha256,
+                dataset_checksum=effective_ds_checksum,
             )
             self._variant_engine = VariantFactAgreementEngine(
                 self._product_repo, self._clarification_mgr
@@ -900,3 +906,26 @@ def get_cached_shopping_assistant_service(
                     enable_optional_llm=enable_optional_llm,
                 )
     return _ASSISTANT_CACHE[key]
+
+
+def invalidate_shopping_assistant_cache(
+    *,
+    db_path: Path | None = None,
+    indexes_dir: Path | None = None,
+) -> int:
+    """Evict cached ShoppingAssistantService instances so FactGate, Lexicon, and StateManager pick up new revision."""
+    with _ASSISTANT_CACHE_LOCK:
+        if db_path is None and indexes_dir is None:
+            n = len(_ASSISTANT_CACHE)
+            _ASSISTANT_CACHE.clear()
+            return n
+        db_s = str(db_path.resolve()) if db_path is not None else None
+        idx_s = str(indexes_dir.resolve()) if indexes_dir is not None else None
+        victim_keys = [
+            k
+            for k in _ASSISTANT_CACHE
+            if (db_s is None or k[0] == db_s) and (idx_s is None or k[2] == idx_s)
+        ]
+        for k in victim_keys:
+            _ASSISTANT_CACHE.pop(k, None)
+        return len(victim_keys)

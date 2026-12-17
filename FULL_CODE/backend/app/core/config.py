@@ -41,17 +41,32 @@ class Settings(BaseSettings):
 
     app_name: str = "RealityCheck"
     team_name: str = "Team Infinity Matrix"
-    app_version: str = "2.0.0"
+    app_version: str = "2.4.0"
     env: str = "production"
 
     data_dir: Path = Field(default=FULL_CODE_DIR / "data")
     db_path: Path = Field(default=FULL_CODE_DIR / "storage" / "realitycheck.db")
     conversations_db_path: Path = Field(default=FULL_CODE_DIR / "storage" / "conversations.db")
     indexes_dir: Path = Field(default=FULL_CODE_DIR / "storage" / "indexes")
+    sandbox_db_path: Path = Field(default=FULL_CODE_DIR / "storage" / "sandbox" / "realitycheck_sandbox.db")
+    sandbox_conversations_db_path: Path = Field(
+        default=FULL_CODE_DIR / "storage" / "sandbox" / "conversations_sandbox.db"
+    )
+    sandbox_indexes_dir: Path = Field(default=FULL_CODE_DIR / "storage" / "sandbox" / "indexes")
+    sandbox_admin_db_path: Path = Field(default=FULL_CODE_DIR / "storage" / "sandbox" / "admin_state.db")
+    admin_credentials_path: Path = Field(
+        default=FULL_CODE_DIR / "storage" / "sandbox" / "admin_credentials.json"
+    )
     models_dir: Path = Field(default=FULL_CODE_DIR / "models")
     reports_dir: Path = Field(default=FULL_CODE_DIR / "evaluation" / "reports")
     embedding_model_name: str = "all-MiniLM-L6-v2"
     enable_optional_llm: bool = False
+
+    admin_username: str = "admin"
+    admin_password_hash: str | None = None
+    admin_password: str | None = None
+    admin_session_secret: str | None = None
+    admin_session_ttl_seconds: int = Field(default=28800, ge=300, le=86400)
 
     api_prefix: str = "/api/v1"
     default_page_size: int = Field(default=20, ge=1, le=100)
@@ -62,6 +77,11 @@ class Settings(BaseSettings):
         "db_path",
         "conversations_db_path",
         "indexes_dir",
+        "sandbox_db_path",
+        "sandbox_conversations_db_path",
+        "sandbox_indexes_dir",
+        "sandbox_admin_db_path",
+        "admin_credentials_path",
         "models_dir",
         "reports_dir",
         mode="before",

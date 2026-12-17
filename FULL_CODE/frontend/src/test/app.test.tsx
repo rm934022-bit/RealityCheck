@@ -12,6 +12,8 @@ import { ToastHost } from "@/components/ToastHost";
 import { validateResponseEvidenceSync } from "@/lib/evidenceSync";
 import CataloguePage from "@/pages/CataloguePage";
 import AssistantPage from "@/pages/AssistantPage";
+import AdminLayout from "@/pages/admin/AdminLayout";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useUIStore } from "@/store/useUIStore";
 import type { ProductOut } from "@/api/types";
 
@@ -557,5 +559,79 @@ describe("RealityCheck Frontend Components & Evidence Integrity", () => {
     );
     expect(screen.getByText("Conversational interaction — no catalogue or policy facts cited.")).toBeInTheDocument();
     expect(screen.queryByText(/Facts: Unverified/i)).not.toBeInTheDocument();
+  });
+
+  it("renders Admin login gate without hardcoded password secrets and toggles Official/Sandbox mode cleanly", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
+      if (url.includes("/admin/auth/session")) {
+        return new Response(
+          JSON.stringify({
+            authenticated: false,
+            configured: true,
+            username: null,
+            expires_at_utc: null,
+            sandbox_initialized: false,
+            sandbox_revision: 0,
+            sync_status: "uninitialized",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          active_mode: "official",
+          official_immutable: true,
+          official_checksum_ok: true,
+          official_product_count: 5000,
+          sandbox_initialized: false,
+          sandbox_product_count: 0,
+          sandbox_revision: 0,
+          sandbox_fingerprint: "",
+          sync_status: "uninitialized",
+          last_sync_error: null,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+
+    renderWithProviders(
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/admin" element={<AdminLayout />} />
+        </Route>
+      </Routes>,
+      ["/admin"],
+    );
+
+    await waitFor(() => expect(screen.getByText("Admin Portal Sign In")).toBeInTheDocument());
+    const pwInput = screen.getByLabelText("Password") as HTMLInputElement;
+    expect(pwInput.value).toBe("");
+
+    const modeBtn = screen.getByRole("button", { name: /Toggle catalogue mode/i });
+    expect(modeBtn).toHaveTextContent("Official");
+    fireEvent.click(modeBtn);
+    expect(useUIStore.getState().catalogueMode).toBe("sandbox");
+    expect(modeBtn).toHaveTextContent("Sandbox");
+  });
+
+  it("renders accessible ConfirmDialog for destructive admin confirmations", () => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <ConfirmDialog
+        open={true}
+        title="Remove SKU-SBX12345?"
+        description="Removes from active sandbox indexes."
+        confirmLabel="Confirm Remove"
+        onConfirm={onConfirm}
+        onCancel={onCancel}
+      />,
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent("Remove SKU-SBX12345?");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Remove" }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
