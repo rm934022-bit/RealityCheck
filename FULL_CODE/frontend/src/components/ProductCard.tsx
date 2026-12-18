@@ -48,7 +48,9 @@ export function ProductCard({ product, layout = "grid", onInspectEvidence }: Pro
       <div className={layout === "list" ? "flex items-center gap-4 min-w-0 flex-1" : "flex flex-col gap-3"}>
         <CategoryIllustration
           category={product.category}
-          className={layout === "list" ? "h-20 w-24 shrink-0 rounded-lg" : "h-28 w-full rounded-lg"}
+          subCategory={product.sub_category}
+          variant={layout === "list" ? "compact" : "card"}
+          className={layout === "list" ? "h-20 w-28 shrink-0 rounded-lg" : "h-32 w-full rounded-lg"}
         />
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">

@@ -164,6 +164,10 @@ html {
   transition: background-color 180ms ease, color 180ms ease;
 }
 
+.dark .rc-illustration-img {
+  filter: brightness(1.18) saturate(0.95);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

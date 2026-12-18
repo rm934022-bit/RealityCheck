@@ -43,9 +43,15 @@ export default function ProductDetailPage() {
 
       <div className="grid gap-8 md:grid-cols-12">
         <div className="md:col-span-5">
-          <CategoryIllustration category={p.category} className="h-64 w-full" />
+          <CategoryIllustration
+            category={p.category}
+            subCategory={p.sub_category}
+            variant="detail"
+            className="h-64 w-full"
+          />
           <p className="mt-2 text-xs text-[var(--text-muted)]">
-            Illustrative category graphic. The official catalogue does not store product photographs.
+            Representative category/subcategory illustration. The official catalogue does not store verified product
+            photographs, and graphics are never used as specification evidence.
           </p>
         </div>
 

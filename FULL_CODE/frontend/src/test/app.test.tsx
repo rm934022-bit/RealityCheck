@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Layout } from "@/components/Layout";
 import { BrandLogo } from "@/components/BrandLogo";
+import { CategoryIllustration, resolveIllustrationAsset } from "@/components/CategoryIllustration";
 import { FactGateBadge } from "@/components/FactGateBadge";
 import { ProductCard } from "@/components/ProductCard";
 import { EvidenceInspector } from "@/components/EvidenceInspector";
@@ -575,5 +576,58 @@ describe("RealityCheck Frontend Components & Evidence Integrity", () => {
     const logoRender = render(<BrandLogo className="h-4 w-4" />);
     expect(logoRender.container.querySelectorAll("svg path").length).toBe(2);
     expect(container.querySelectorAll("header svg path").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("dynamically resolves local SVG illustrations across all 10 official categories with fallback", () => {
+    const officialCategories = [
+      "Apparel",
+      "Bags & Luggage",
+      "Beauty & Personal Care",
+      "Electronics Accessories",
+      "Footwear",
+      "Home & Kitchen",
+      "Small Appliances",
+      "Sports & Fitness",
+      "Stationery & Office",
+      "Toys & Games",
+    ];
+    for (const cat of officialCategories) {
+      const res = resolveIllustrationAsset(cat);
+      expect(res.matchedLevel).toBe("category");
+      expect(res.primary).toMatch(/^\/illustrations\/categories\/[a-z0-9-]+\.svg$/);
+    }
+
+    const sub = resolveIllustrationAsset("Electronics Accessories", "Wireless Earbuds");
+    expect(sub.matchedLevel).toBe("subcategory");
+    expect(sub.primary).toBe("/illustrations/subcategories/wireless-earbuds.svg");
+    expect(sub.categoryFallback).toBe("/illustrations/categories/electronics-accessories.svg");
+
+    const unk = resolveIllustrationAsset("Unmapped Category");
+    expect(unk.matchedLevel).toBe("fallback");
+    expect(unk.primary).toBe("/illustrations/categories/default.svg");
+  });
+
+  it("renders lazy-loaded representative illustration with clear label and graceful error fallback", () => {
+    render(
+      <CategoryIllustration
+        category="Electronics Accessories"
+        subCategory="Wireless Earbuds"
+        variant="card"
+      />,
+    );
+    const img = screen.getByRole("img");
+    expect(img).toHaveAttribute("loading", "lazy");
+    expect(img).toHaveAttribute("width", "160");
+    expect(img).toHaveAttribute("height", "112");
+    expect(img).toHaveAttribute("src", "/illustrations/subcategories/wireless-earbuds.svg");
+    expect(screen.getByText("Representative illustration")).toBeInTheDocument();
+
+    // Error cascade: subcategory -> category -> default -> inline SVG
+    fireEvent.error(img);
+    expect(img).toHaveAttribute("src", "/illustrations/categories/electronics-accessories.svg");
+    fireEvent.error(img);
+    expect(img).toHaveAttribute("src", "/illustrations/categories/default.svg");
+    fireEvent.error(img);
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 });

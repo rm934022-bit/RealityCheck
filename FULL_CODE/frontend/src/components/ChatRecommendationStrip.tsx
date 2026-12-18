@@ -84,8 +84,10 @@ export function ChatRecommendationStrip({ productIds, animate, onInspectProduct,
               <div className="flex items-start gap-3">
                 <CategoryIllustration
                   category={p.category}
-                  className="h-11 w-11 shrink-0 rounded-lg"
+                  subCategory={p.sub_category}
+                  className="h-14 w-20 shrink-0 rounded-lg"
                   compact
+                  variant="compact"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
