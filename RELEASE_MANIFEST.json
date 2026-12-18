@@ -4,8 +4,8 @@
   "competition": "ZENITH'26 RT-03 / R3",
   "application_version": "2.3.2",
   "release_timestamp_utc": "2026-12-18T07:00:00Z",
-  "pre_cleanup_git_commit": "e78189b",
-  "pre_cleanup_git_tag": "v2.3.2-pre-cleanup",
+  "pre_cleanup_git_commit": "6bc4459",
+  "pre_cleanup_git_tag": "v2.3.2-pre-strict-cleanup",
   "preserved_v2_4_git_commit": "6ec2f5d",
   "preserved_v2_3_1_git_commit": "5c874d7",
   "git_branch": "realitycheck-2.3.2-final",
@@ -163,10 +163,6 @@
     "regeneration_authorized": false,
     "authorized_generation_command": "FULL_CODE/.venv/bin/python FULL_CODE/scripts/generate_predictions.py --questions FULL_CODE/data/questions_test.csv --out submission/R3_predictions.jsonl",
     "authorized_validation_command": "FULL_CODE/.venv/bin/python FULL_CODE/scripts/validate_submission.py --submission submission/R3_predictions.jsonl --questions FULL_CODE/data/questions_test.csv --out-report FULL_CODE/evaluation/reports/submission_validation_report.json"
-  },
-  "portable_backup": {
-    "archive_path": "../R3_handover_backup/RealityCheck_v2.2.0_portable_backup.tgz",
-    "manifest_path": "../R3_handover_backup/backup_manifest_v2.2_sha256.txt"
   },
   "environment": {
     "os": "macOS-27.0-arm64-arm-64bit-Mach-O",

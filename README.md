@@ -123,10 +123,8 @@ RealityCheck eliminates hallucinated retail claims by making **authoritative str
 ```text
 .
 ├── README.md
-├── COMPETITION_RULES.md
-├── CODE_QUALITY_REPORT.md
-├── HACKATHON_COMPLIANCE_REPORT.md
-├── RELEASE_MANIFEST.json
+├── FINAL_VALIDATION_REPORT.md        # Consolidated audit, security, cleanup & compliance report
+├── RELEASE_MANIFEST.json             # Machine-readable release metadata & checksums
 ├── .gitignore
 ├── submission/
 │   └── R3_predictions.jsonl          # Preserved v2.0.0 submission (do not overwrite unauthorized)
@@ -140,9 +138,12 @@ RealityCheck eliminates hallucinated retail claims by making **authoritative str
     ├── data/                         # Official immutable CSV/JSONL/MD datasets
     ├── models/                       # Pre-cached MiniLM & optional Qwen GGUF
     ├── storage/                      # Generated local SQLite DBs & FAISS/FTS5 indexes
-    ├── evaluation/reports/           # Stored JSON/JSONL evaluation artifacts (EvalLab)
-    ├── docs/                         # PACK_README.md, MODELS.md, ARCHITECTURE, CHANGELOG,
-    │                                 # HANDOVER, PROGRESS, REPOSITORY_CLEANUP_REPORT & archive/
+    ├── evaluation/
+    │   ├── factual_oracle.py         # Independent SQLite/policy fact oracle
+    │   └── reports/                  # Stored JSON/JSONL evaluation artifacts (EvalLab)
+    ├── docs/
+    │   ├── PACK_README.md            # Official competition problem pack README (unchanged)
+    │   └── MODELS.md                 # Official model recommendations & licences (unchanged)
     ├── scripts/                      # Data prep, indexing, prediction CLI, readiness & startup
     ├── backend/
     │   ├── app/
