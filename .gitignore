@@ -33,19 +33,19 @@ __pycache__/
 coverage.xml
 htmlcov/
 
-# Packaging / build artifacts
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
+# Packaging / build artifacts (anchored to repo root so frontend/src/lib/ is never ignored)
+/build/
+/develop-eggs/
+/dist/
+/downloads/
+/eggs/
+/.eggs/
+/lib/
+/lib64/
+/parts/
+/sdist/
+/var/
+/wheels/
 *.egg-info/
 .installed.cfg
 *.egg
