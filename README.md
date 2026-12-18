@@ -14,8 +14,8 @@
 - **Active Production Mode:** Deterministic bilingual NLP, SQLite FTS5 + RapidFuzz + `all-MiniLM-L6-v2` FAISS hybrid retrieval, and FactGate 2.0 (`enable_optional_llm=False`, `0` instruction LLM tokens)
 
 > [!IMPORTANT]
-> **Competition Submission Status:**  
-> [submission/R3_predictions.jsonl](submission/R3_predictions.jsonl) (`150` lines, SHA-256 `4885342bcecd1a84b9a40606c981cf2d97869d0213c25de894257fcad9ef7846`) was preserved untouched from the earlier `v2.0.0` freeze per release guardrails. Do **not** overwrite or regenerate `questions_test.csv` predictions until explicitly authorized.
+> **Competition Submission Status (`ZE26R01_R3`):**  
+> [submission/R3_predictions.jsonl](submission/R3_predictions.jsonl) (`150` lines, SHA-256 `746a420d142d71f212f9922278c3d8ccfa7b17b9018ca3711cd97b3e18844277`) was generated on the authorized final frozen release (`719bce0`) against `FULL_CODE/data/questions_test.csv` and validated `150/150` (`0` hallucinated prices, `0` invalid citations, `45.35/47.32 ms` mean/P95 latency, `0/0` tokens).
 
 ---
 
@@ -130,7 +130,7 @@ RealityCheck eliminates hallucinated retail claims by making **authoritative str
 ├── RELEASE_MANIFEST.json             # Machine-readable release metadata & checksums
 ├── .gitignore
 ├── submission/
-│   └── R3_predictions.jsonl          # Preserved v2.0.0 submission (do not overwrite unauthorized)
+│   └── R3_predictions.jsonl          # Final validated 150-question predictions (from frozen 719bce0)
 └── FULL_CODE/
     ├── .env.example
     ├── requirements.txt
@@ -163,7 +163,7 @@ RealityCheck eliminates hallucinated retail claims by making **authoritative str
     │   │   ├── llm/                  # Optional local GGUF interface (disabled by default)
     │   │   ├── schemas/              # Pydantic API & submission models
     │   │   └── services/             # ShoppingAssistantService & dataset loaders
-    │   └── tests/                    # 25 Pytest test suites (202 tests)
+    │   └── tests/                    # 27 Pytest test suites (209 tests)
     └── frontend/
         ├── index.html
         ├── public/                   # favicon.svg & site.webmanifest

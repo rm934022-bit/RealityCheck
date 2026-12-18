@@ -15,7 +15,7 @@
       "docs/PACK_README.md": "5748876a5a4ce1ab5938f4eecadd7708d296f66c0061296b76f725149d22a768",
       "docs/MODELS.md": "2fbeadf9c35592eb4fd893dae6f47560e12d615a1e8735f6e57e01650fffcba1",
       "evaluate.py": "5851e37e11acc7e0368e4af23b3b9a400cf28bd167ec81faa0f91d0fc46578df",
-      "download_models.py": "0b4a830da9a2505b7c099b46f76c1963c8e4c7fdbf1c10651c9fb0c12b102b4",
+      "download_models.py": "0b4a830da9a2505b70a03b92d5d6f1963c8e4c7fdbf1c10651c9fb0c12b102b4",
       "sample_submission.jsonl": "a35ac646f28e52a52fd257b7c0e8e8407e97b6d3e0319c1bd32e9f0758fba0a5",
       "baseline/baseline.py": "f236db4784661eb2fb016308fed0c8a497522e9176c857e3655d257a79eccb1b",
       "data/catalogue.csv": "3e1b5532f7cdeeb3bc8fdceb29a8e4eea23e01b3b85e07aa867bda5adfa2943a",
@@ -23,7 +23,7 @@
       "data/policy.md": "300e0997b4fbdd03a3d19b46f1324266399b4f513be07fa995648a9f446b53c6",
       "data/questions_dev.csv": "7cc88812bf54ff1786f9637fc51a69a88db71d079ec06c082adbd7b9a99ab5ea",
       "data/questions_dev_truth.jsonl": "cb4ae5d4854442803245c63e1ae72847cf0b5952e297fb7f05aafc0af96b19dc",
-      "data/questions_test.csv": "07741690f52595e55d2d43d3c526367180f5de67ab64675805874ea5216078"
+      "data/questions_test.csv": "07741690f52595e55d8f2d43d3c526367180f5de67ab64675805874ea5216078"
     }
   },
   "active_model_configuration": {
@@ -68,12 +68,12 @@
   },
   "backend_test_results": {
     "command": "HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 FULL_CODE/.venv/bin/pytest FULL_CODE/backend/tests -q",
-    "passed": 202,
+    "passed": 209,
     "failed": 0
   },
   "frontend_test_results": {
     "vitest_command": "npm test -- --run",
-    "vitest_passed": 13,
+    "vitest_passed": 16,
     "vitest_failed": 0,
     "typescript_errors": 0,
     "production_build_path": "FULL_CODE/frontend/dist/index.html"
@@ -156,11 +156,29 @@
     }
   },
   "submission_validation_status": {
-    "status": "OUTDATED_FROM_RELEASE_2_0",
+    "status": "REGENERATED_FROM_FINAL_FROZEN_719bce0_AND_VALIDATED",
+    "team_id": "ZE26R01",
+    "usecase_id": "R3",
+    "submission_archive_name": "ZE26R01_R3.zip",
     "existing_file": "submission/R3_predictions.jsonl",
     "lines": 150,
-    "existing_sha256": "4885342bcecd1a84b9a40606c981cf2d97869d0213c25de894257fcad9ef7846",
-    "regeneration_authorized": false,
+    "sha256": "746a420d142d71f212f9922278c3d8ccfa7b17b9018ca3711cd97b3e18844277",
+    "previous_v2_0_0_sha256": "4885342bcecd1a84b9a40606c981cf2d97869d0213c25de894257fcad9ef7846",
+    "regeneration_authorized": true,
+    "generated_at_utc": "2026-12-18T21:21:38Z",
+    "source_implementation_commit": "719bce09714f4e80a5f999b01ded01470d100a79",
+    "action_distribution": {
+      "answer": 76,
+      "clarify": 31,
+      "refuse": 43
+    },
+    "hallucinated_prices": 0,
+    "invalid_citations": 0,
+    "mean_latency_ms": 45.35,
+    "p95_latency_ms": 47.32,
+    "tokens_in_total": 0,
+    "tokens_out_total": 0,
+    "validation_report": "FULL_CODE/evaluation/reports/submission_validation_report.json",
     "authorized_generation_command": "FULL_CODE/.venv/bin/python FULL_CODE/scripts/generate_predictions.py --questions FULL_CODE/data/questions_test.csv --out submission/R3_predictions.jsonl",
     "authorized_validation_command": "FULL_CODE/.venv/bin/python FULL_CODE/scripts/validate_submission.py --submission submission/R3_predictions.jsonl --questions FULL_CODE/data/questions_test.csv --out-report FULL_CODE/evaluation/reports/submission_validation_report.json"
   },
@@ -180,7 +198,7 @@
   "known_limitations": [
     "OW-162 broad ambiguous noun mapping ('need bags for 15 inch laptop' matches Laptop Sleeves vs Backpacks via shared fits_laptop_upto_in attribute).",
     "Previously inspected benchmarks are regression suites rather than unseen held-out test metrics; blind prompts use FULL_CODE/scripts/run_blind_eval.py.",
-    "Existing submission/R3_predictions.jsonl belongs to RealityCheck 2.0 and is outdated relative to RealityCheck 2.2 (c5fcaed).",
+    "Final submission/R3_predictions.jsonl regenerated with authorization from frozen commit 719bce0 and validated 150/150 (ZE26R01_R3.zip).",
     "Qwen2.5-1.5B-Instruct-GGUF (1.0 GB, Apache-2.0) is present locally on disk but disabled by default (use_optional_llm=False).",
     "On ultra-narrow 375x812 mobile viewports, /system exhibits 165px horizontal overflow due to full 64-char SHA-256 display lines; all other 8 routes have 0px horizontal overflow."
   ]

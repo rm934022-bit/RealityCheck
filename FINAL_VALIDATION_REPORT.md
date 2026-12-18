@@ -27,7 +27,7 @@ All separate prior milestone, handover, progress, code-audit, quality, complianc
 ├── README.md                         # Single comprehensive project README (24 sections)
 ├── RELEASE_MANIFEST.json             # Release metadata, model/FAISS fingerprints & official hashes
 ├── submission/
-│   └── R3_predictions.jsonl          # Preserved v2.0.0 predictions (do not regenerate without authorization)
+│   └── R3_predictions.jsonl          # Final validated 150-question predictions (frozen commit 719bce0)
 └── FULL_CODE/
     ├── .env.example                  # Non-secret environment configuration template
     ├── requirements.txt              # Reproducible pinned Python dependencies (3.13.14)
@@ -55,7 +55,7 @@ All separate prior milestone, handover, progress, code-audit, quality, complianc
     ├── storage/.gitkeep              # Keeps generated offline SQLite & FAISS/FTS5 directory (git-ignored contents)
     ├── backend/
     │   ├── app/                      # Modular FastAPI + domain core + SQLite/FAISS/FTS5 packages (106 modules)
-    │   └── tests/                    # 25 Pytest test files (202 verified automated tests)
+    │   └── tests/                    # 27 Pytest test files (209 verified automated tests)
     └── frontend/                     # Strict TypeScript + React 19 UI, custom shield favicon, Vitest & Playwright E2E
 ```
 
@@ -96,8 +96,8 @@ Every removal followed import tracing, reference checks across `backend/`, `fron
 | Clean Architecture & Hardcoding Integrity | **PASS** | Strict Interface / Core Logic / Data+AI separation; `0` hardcoded prices/SKUs; `?mode=ro` parameterized SQLite + FactGate 2.0 + PriceGuard |
 | Security, Privacy & Error Handling | **PASS** | `0` committed secrets, strict CORS allowlist, `1 MiB` request cap, security headers, `X-Session-Token` isolation, sanitized `503`/`500` responses |
 | Reproducibility, Config & Documentation | **PASS** | Single root `README.md` + `FINAL_VALIDATION_REPORT.md` + official `PACK_README.md`/`MODELS.md`; pinned `requirements.txt` + `package-lock.json`; `.env.example`; clean `.gitignore` |
-| Meaningful Testing & Official Evaluation | **PASS** *(Line % unmeasured)* | `202` backend Pytest + `13` Vitest + `54` Playwright checks passing (`1.0000` dev score, `0` HP); *note:* `pytest-cov` not installed offline |
-| Official Assets & Submission Protection | **PASS** | `12/12` official SHA-256 checksums exact; `submission/R3_predictions.jsonl` preserved untouched (`4885342bcecd1a84b9a40606c981cf2d97869d0213c25de894257fcad9ef7846`) |
+| Meaningful Testing & Official Evaluation | **PASS** *(Line % unmeasured)* | `209` backend Pytest + `16` Vitest + Playwright offline E2E checks passing (`1.0000` dev score, `0` HP); *note:* `pytest-cov` not installed offline |
+| Official Assets & Submission Protection | **PASS** | `12/12` official SHA-256 checksums exact; authorized `submission/R3_predictions.jsonl` regenerated from frozen `719bce0` (`150/150` validated, `0` HP, SHA-256 `746a420d142d71f212f9922278c3d8ccfa7b17b9018ca3711cd97b3e18844277`) |
 
 ---
 
@@ -110,7 +110,7 @@ Every removal followed import tracing, reference checks across `backend/`, `fron
 | **TypeScript Compile & Vitest** | `cd FULL_CODE/frontend && npx tsc -b && npm test -- --run && npm run build` | `0` TS errors · **`16 passed`** · Vite build **`396 ms`** |
 | **Jury Feedback & Admin E2E (Offline Chrome)** | Unavailable search (`keychain`) -> `"Request this product"` -> SQLite persist -> `/admin/feedback` `Resolved` + note -> server restart -> reload + `375px` mobile | **PASS**: `0` console/page errors, `0 px` horizontal overflow, full persistence across server restart, `401`/`403`/`409` verified |
 | **Official Development Evaluator** | `generate_predictions.py` (`questions_dev.csv`) + unchanged `FULL_CODE/evaluate.py` | **Primary Score: `1.0000`** (`n=40`, `100%` action/grounded/helpful, **`0`** hallucinated prices, `0.0` tokens) |
-| **Readiness & 12 Official Checksums** | `FULL_CODE/.venv/bin/python FULL_CODE/scripts/check_readiness.py --prestart` | **`READINESS CHECK PASSED`** (`12/12` official files match; submission SHA-256 unchanged) |
+| **Readiness & 12 Official Checksums** | `FULL_CODE/.venv/bin/python FULL_CODE/scripts/check_readiness.py --prestart` | **`READINESS CHECK PASSED`** (`12/12` official files match; final `R3_predictions.jsonl` `150/150` validated) |
 | **Production Docker Container & Restart Persistence** | `docker build -t realitycheck:prod .` + `docker run` (`PORT=8080`, persistent volume `/app/FULL_CODE/persistent`) | **PASS (`2.39 GB`)**: `10/10` SPA routes HTTP `200`, container `check_readiness.py` **PASS**, container `evaluate.py` **`1.0000`** (`73.7 ms` mean), chat/catalogue/policy/FactGate/EvalLab/feedback/admin verified, feedback & conversation persisted across container replacement |
 
 ---
@@ -119,4 +119,4 @@ Every removal followed import tracing, reference checks across `backend/`, `fron
 
 1. **Uninstalled Offline Linters / Coverage Tooling:** `ruff`, `mypy`, `eslint`, `prettier`, and `pytest-cov` are not present in the offline environment and were not executed externally.
 2. **Oversized Core Modules:** `13` backend files (`> 500` lines, e.g., `fact_gate.py`, `shopping_assistant.py`) remain structurally large by design to preserve stable audited NLU/verification behavior without risky splits.
-3. **Functional Edge Notes:** Open-world noun ambiguity `OW-162` (`Laptop Sleeves` vs `Backpacks`), narrow-viewport (`375px`) horizontal overflow on `/system` SHA-256 strings, and the preserved `v2.0.0` `submission/R3_predictions.jsonl` (awaiting authorization to regenerate for `questions_test.csv`) remain unchanged.
+3. **Functional Edge Notes:** Open-world noun ambiguity `OW-162` (`Laptop Sleeves` vs `Backpacks`), narrow-viewport (`375px`) horizontal overflow on `/system` SHA-256 strings, and regenerated `submission/R3_predictions.jsonl` from frozen `719bce0` (`150/150` validated, prior `v2.0.0` copy backed up externally) are documented in `RELEASE_MANIFEST.json`.
