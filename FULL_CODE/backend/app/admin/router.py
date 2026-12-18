@@ -91,11 +91,16 @@ def build_admin_router() -> APIRouter:
         mgr: Annotated[SandboxCatalogueManager, Depends(get_sandbox_manager)],
     ) -> AdminSessionResponse:
         client_host = request.client.host if request.client else "unknown"
+        is_https = (
+            request.url.scheme == "https"
+            or request.headers.get("x-forwarded-proto", "").strip().lower() == "https"
+        )
         res = auth.login(
             username=payload.username,
             password=payload.password,
             client_key=client_host,
             response=response,
+            secure_cookie=is_https,
         )
         mgr.ensure_initialized()
         st = mgr.synchronizer.get_status()

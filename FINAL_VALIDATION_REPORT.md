@@ -35,7 +35,7 @@ All separate prior milestone, handover, progress, code-audit, quality, complianc
     ├── evaluate.py                   # Official competition scorer (unchanged)
     ├── sample_submission.jsonl       # Official format reference (unchanged)
     ├── baseline/baseline.py          # Official baseline reference (unchanged)
-    ├── data/                         # Official competition datasets & truth (unchanged, git-ignored)
+    ├── data/                         # Official competition datasets & truth (12 official SHA-256 matched; tracked for Railway Docker builds)
     ├── docs/
     │   ├── PACK_README.md            # Official competition problem pack guide (unchanged)
     │   └── MODELS.md                 # Official model specification & licences (unchanged)
@@ -105,12 +105,13 @@ Every removal followed import tracing, reference checks across `backend/`, `fron
 
 | Check | Command / Scope | Measured Result |
 |---|---|---|
-| **Backend Automated Tests** | `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 FULL_CODE/.venv/bin/pytest FULL_CODE/backend/tests -q` | **`209 passed`** in `56.21s` (`27` test suites including `test_product_recognition_and_coverage.py` & `test_feedback_and_admin.py`) |
+| **Backend Automated Tests** | `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 FULL_CODE/.venv/bin/pytest FULL_CODE/backend/tests -q` | **`209 passed`** in `33.58s` (`27` test suites including `test_product_recognition_and_coverage.py` & `test_feedback_and_admin.py`) |
 | **Product Recognition & Coverage** | `10` categories · `91` subcategories · `5,000` SKUs/titles · `100+` out-of-catalogue nouns | **`10/10`** categories, **`91/91`** subcategories, **`5,000/5,000`** SKUs, **`0`** false product citations on `100+` absent items |
 | **TypeScript Compile & Vitest** | `cd FULL_CODE/frontend && npx tsc -b && npm test -- --run && npm run build` | `0` TS errors · **`16 passed`** · Vite build **`396 ms`** |
 | **Jury Feedback & Admin E2E (Offline Chrome)** | Unavailable search (`keychain`) -> `"Request this product"` -> SQLite persist -> `/admin/feedback` `Resolved` + note -> server restart -> reload + `375px` mobile | **PASS**: `0` console/page errors, `0 px` horizontal overflow, full persistence across server restart, `401`/`403`/`409` verified |
 | **Official Development Evaluator** | `generate_predictions.py` (`questions_dev.csv`) + unchanged `FULL_CODE/evaluate.py` | **Primary Score: `1.0000`** (`n=40`, `100%` action/grounded/helpful, **`0`** hallucinated prices, `0.0` tokens) |
 | **Readiness & 12 Official Checksums** | `FULL_CODE/.venv/bin/python FULL_CODE/scripts/check_readiness.py --prestart` | **`READINESS CHECK PASSED`** (`12/12` official files match; submission SHA-256 unchanged) |
+| **Production Docker Container & Restart Persistence** | `docker build -t realitycheck:prod .` + `docker run` (`PORT=8080`, persistent volume `/app/FULL_CODE/persistent`) | **PASS (`2.39 GB`)**: `10/10` SPA routes HTTP `200`, container `check_readiness.py` **PASS**, container `evaluate.py` **`1.0000`** (`73.7 ms` mean), chat/catalogue/policy/FactGate/EvalLab/feedback/admin verified, feedback & conversation persisted across container replacement |
 
 ---
 

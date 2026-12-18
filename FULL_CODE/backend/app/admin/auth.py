@@ -149,6 +149,7 @@ class AdminAuthManager:
         password: str,
         client_key: str,
         response: Response,
+        secure_cookie: bool = False,
     ) -> dict[str, Any]:
         self._check_rate_limit(client_key)
         creds = self._resolve_configured_credentials()
@@ -195,6 +196,7 @@ class AdminAuthManager:
             key=ADMIN_SESSION_COOKIE,
             value=full_token,
             httponly=True,
+            secure=secure_cookie,
             samesite="lax",
             max_age=ttl_seconds,
             path="/api/v1/admin",

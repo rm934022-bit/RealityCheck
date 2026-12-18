@@ -3,8 +3,9 @@
 # Team Infinity Matrix
 # =============================================================================
 
-# Official competition pack data & cached offline models (excluded per guidelines)
-data/
+# Official competition data in FULL_CODE/data/ is tracked for reproducible Railway/Docker builds;
+# ignore only stray root /data downloads and large downloaded model weights
+/data/
 models/
 
 # Environment variables & secrets (keep .env.example tracked)
@@ -67,6 +68,7 @@ FULL_CODE/frontend/tsconfig.tsbuildinfo
 FULL_CODE/storage/*.db*
 FULL_CODE/storage/indexes/
 FULL_CODE/storage/sandbox/
+FULL_CODE/storage/persistent/
 FULL_CODE/models/
 
 # Temporary, log, OS, and editor files

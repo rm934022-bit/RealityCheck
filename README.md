@@ -205,6 +205,7 @@ See [FULL_CODE/.env.example](FULL_CODE/.env.example). No external API keys or cr
 | `REALITYCHECK_DB_PATH` | `"storage/realitycheck.db"` | Generated SQLite catalogue & policy database |
 | `REALITYCHECK_CONVERSATIONS_DB_PATH` | `"storage/conversations.db"` | Persistent conversation memory SQLite store |
 | `REALITYCHECK_FEEDBACK_DB_PATH` | `"storage/feedback.db"` | Persistent SQLite customer feedback & review audit store |
+| `REALITYCHECK_PERSISTENT_DIR` | `None` *(set `/app/FULL_CODE/persistent` on Railway)* | Auto-routes `conversations.db`, `feedback.db`, and `sandbox/` onto mounted volume |
 | `REALITYCHECK_INDEXES_DIR` | `"storage/indexes"` | FTS5 & FAISS index directory |
 | `REALITYCHECK_MODELS_DIR` | `"models"` | Pre-cached local Hugging Face / GGUF models |
 | `REALITYCHECK_REPORTS_DIR` | `"evaluation/reports"` | Stored EvalLab report directory |
@@ -219,7 +220,7 @@ See [FULL_CODE/.env.example](FULL_CODE/.env.example). No external API keys or cr
 
 ## 12. Dataset Location & Initialization
 
-Official competition files reside in `FULL_CODE/data/` and are **git-ignored** (`data/` in `.gitignore`) and preserved byte-for-byte (`12/12` SHA-256 verified):
+Official synthetic competition files reside in `FULL_CODE/data/` (root `/data/` is git-ignored; `FULL_CODE/data/` is tracked for standalone GitHub/Railway Docker builds) and are preserved byte-for-byte (`12/12` SHA-256 verified):
 
 ```bash
 # 1. Validate official CSV/JSONL/MD files and build SQLite database (storage/realitycheck.db)
@@ -250,18 +251,46 @@ export TRANSFORMERS_OFFLINE=1
 
 ---
 
-## 14. Application Startup Instructions
+## 14. Application Startup & Railway Docker Deployment
+
+### Local Production Run
 
 ```bash
 # 1. Pre-start readiness & 12-file competition checksum gate
 FULL_CODE/.venv/bin/python FULL_CODE/scripts/check_readiness.py --prestart
 
-# 2. Start same-origin offline production server (FastAPI + React dist on http://127.0.0.1:8000)
+# 2. Configure PBKDF2 admin password locally (gitignored) or export REALITYCHECK_ADMIN_PASSWORD_HASH
+FULL_CODE/.venv/bin/python FULL_CODE/scripts/configure_admin.py --username admin
+
+# 3. Start same-origin offline production server (FastAPI + React dist on http://127.0.0.1:8000)
 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 ./FULL_CODE/scripts/start_production.sh
 ```
 
 - **Web Application:** `http://127.0.0.1:8000/`
 - **Interactive OpenAPI Docs:** `http://127.0.0.1:8000/docs`
+
+### Single-Service Docker & Railway Deployment
+
+The repository ships a multi-stage [Dockerfile](Dockerfile), [.dockerignore](.dockerignore), [railway.toml](railway.toml), and [docker_entrypoint.sh](FULL_CODE/scripts/docker_entrypoint.sh) that build the React UI, cache pinned `all-MiniLM-L6-v2` weights (keeping optional Qwen disabled and omitted), pre-build the immutable Official `realitycheck.db` + FTS5/FAISS indexes, bind `0.0.0.0:${PORT:-8000}`, and expose `/api/v1/health`.
+
+1. **Local Docker verification:**
+   ```bash
+   docker build -t realitycheck:prod .
+   docker volume create rc_persistent
+   docker run -d --name realitycheck -p 8000:8000 \
+     -e PORT=8000 \
+     -e REALITYCHECK_PERSISTENT_DIR=/app/FULL_CODE/persistent \
+     -e REALITYCHECK_ADMIN_USERNAME=admin \
+     -e REALITYCHECK_ADMIN_PASSWORD_HASH='<pbkdf2_sha256_hash>' \
+     -e REALITYCHECK_ADMIN_SESSION_SECRET='<random_hex_secret>' \
+     -v rc_persistent:/app/FULL_CODE/persistent \
+     realitycheck:prod
+   ```
+2. **Railway setup:**
+   - Connect Railway to `https://github.com/rm934022-bit/RealityCheck.git` (uses `railway.toml` -> `Dockerfile`, healthcheck `/api/v1/health`).
+   - Attach a **Railway Persistent Volume** mounted at **`/app/FULL_CODE/persistent`** so customer feedback (`feedback.db`), conversations (`conversations.db`), admin sessions, and sandbox catalogue state persist across restarts without shadowing baked Official catalogue assets in `/app/FULL_CODE/storage/`.
+   - Set environment variables: `REALITYCHECK_PERSISTENT_DIR=/app/FULL_CODE/persistent`, `REALITYCHECK_ADMIN_USERNAME=admin`, `REALITYCHECK_ADMIN_PASSWORD_HASH` (generated via `configure_admin.py --print-env-only`), `REALITYCHECK_ADMIN_SESSION_SECRET`, `REALITYCHECK_ENABLE_OPTIONAL_LLM=false`, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`.
+   - `RAILWAY_PUBLIC_DOMAIN` is automatically added to CORS allowed origins and HTTPS admin cookies are enabled behind Railway's TLS proxy.
 
 ---
 

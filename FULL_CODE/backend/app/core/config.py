@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # FULL_CODE/ directory (backend/app/core/config.py -> parents[3] == FULL_CODE)
@@ -47,6 +48,7 @@ class Settings(BaseSettings):
 
     data_dir: Path = Field(default=FULL_CODE_DIR / "data")
     db_path: Path = Field(default=FULL_CODE_DIR / "storage" / "realitycheck.db")
+    persistent_dir: Path | None = None
     conversations_db_path: Path = Field(default=FULL_CODE_DIR / "storage" / "conversations.db")
     feedback_db_path: Path = Field(default=FULL_CODE_DIR / "storage" / "feedback.db")
     indexes_dir: Path = Field(default=FULL_CODE_DIR / "storage" / "indexes")
@@ -85,6 +87,7 @@ class Settings(BaseSettings):
     @field_validator(
         "data_dir",
         "db_path",
+        "persistent_dir",
         "conversations_db_path",
         "feedback_db_path",
         "indexes_dir",
@@ -99,8 +102,41 @@ class Settings(BaseSettings):
         mode="before",
     )
     @classmethod
-    def _normalize_paths(cls, value: str | Path) -> Path:
+    def _normalize_paths(cls, value: str | Path | None) -> Path | None:
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return None
         return resolve_safe_path(value, base_dir=FULL_CODE_DIR)
+
+    @model_validator(mode="after")
+    def _apply_persistent_and_railway_defaults(self) -> Settings:
+        if self.persistent_dir is not None:
+            pdir = self.persistent_dir
+            if "conversations_db_path" not in self.model_fields_set:
+                self.conversations_db_path = pdir / "conversations.db"
+            if "feedback_db_path" not in self.model_fields_set:
+                self.feedback_db_path = pdir / "feedback.db"
+            if "sandbox_dir" not in self.model_fields_set:
+                self.sandbox_dir = pdir / "sandbox"
+            sdir = self.sandbox_dir
+            if "sandbox_db_path" not in self.model_fields_set:
+                self.sandbox_db_path = sdir / "sandbox_catalogue.db"
+            if "sandbox_conversations_db_path" not in self.model_fields_set:
+                self.sandbox_conversations_db_path = sdir / "conversations.db"
+            if "sandbox_indexes_dir" not in self.model_fields_set:
+                self.sandbox_indexes_dir = sdir / "indexes"
+            if "sandbox_admin_db_path" not in self.model_fields_set:
+                self.sandbox_admin_db_path = sdir / "admin_state.db"
+            if "admin_credentials_path" not in self.model_fields_set:
+                self.admin_credentials_path = sdir / ".admin_credentials.json"
+
+        for env_key in ("RAILWAY_PUBLIC_DOMAIN", "PUBLIC_ORIGIN", "RAILWAY_STATIC_URL"):
+            raw = (os.environ.get(env_key) or "").strip().rstrip("/")
+            if not raw:
+                continue
+            origin = raw if raw.startswith(("http://", "https://")) else f"https://{raw}"
+            if origin not in self.cors_allowed_origins:
+                self.cors_allowed_origins.append(origin)
+        return self
 
 
 @lru_cache(maxsize=1)
