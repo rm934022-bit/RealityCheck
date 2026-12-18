@@ -149,6 +149,13 @@ export default function AssistantPage() {
   const prevCidRef = useRef<string | null>(null);
   const consumedUrlQueryRef = useRef<string | null>(null);
   const skipHistoryFetchForCidRef = useRef<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   activeCidRef.current = activeConversationId;
 
@@ -541,7 +548,8 @@ export default function AssistantPage() {
       await navigator.clipboard.writeText(text);
       setCopiedQid(qid);
       showToast("Response copied to clipboard", "success");
-      window.setTimeout(() => setCopiedQid((cur) => (cur === qid ? null : cur)), 1800);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedQid((cur) => (cur === qid ? null : cur)), 1800);
     } catch {
       showToast("Clipboard unavailable in this browser context", "warning");
     }

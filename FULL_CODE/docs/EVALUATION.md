@@ -39,5 +39,5 @@ Never place blind test prompts into git-tracked benchmark suites prior to runnin
 ---
 
 ## 2. Outdated Submission Notice
-- Existing [submission/R3_predictions.jsonl](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/submission/R3_predictions.jsonl) (`150` lines) was generated during **RealityCheck 2.0** (`mean 43.93 ms`, `0` tokens) and is **OUTDATED**.
+- Existing [submission/R3_predictions.jsonl](../../submission/R3_predictions.jsonl) (`150` lines) was generated during **RealityCheck 2.0** (`mean 43.93 ms`, `0` tokens) and is **OUTDATED**.
 - Run `generate_predictions.py` + `validate_submission.py` on `questions_test.csv` only when authorized.

@@ -7,15 +7,16 @@ engine and batch evaluator remain completely independent of HTTP transport.
 
 from __future__ import annotations
 
-from pathlib import Path
+import logging
 from typing import Annotated, Any
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Path as ApiPath, Query, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.core.config import FULL_CODE_DIR, Settings, get_settings
+from app.core.config import FULL_CODE_DIR, MAX_REQUEST_BODY_BYTES, Settings, get_settings
 from app.core.exceptions import InvalidFilterError, RealityCheckError
 from app.intelligence import IntelligenceService, get_cached_intelligence_service
 from app.intelligence.contracts import (
@@ -72,6 +73,16 @@ from app.services.shopping_assistant import (
     get_cached_shopping_assistant_service,
 )
 from app.conversation.contracts import ConversationState
+
+
+logger = logging.getLogger("realitycheck.api")
+
+_SENSITIVE_DETAIL_KEYS: frozenset[str] = frozenset({"db_path", "path", "error", "traceback"})
+
+
+def _sanitize_error_details(details: dict[str, Any]) -> dict[str, Any]:
+    """Strip internal filesystem paths and raw driver error strings before HTTP serialization."""
+    return {k: v for k, v in details.items() if k not in _SENSITIVE_DETAIL_KEYS}
 
 
 def _parse_typed_query_scalar(raw_val: str) -> Any:
@@ -157,12 +168,12 @@ class FactGateVerifyRequest(BaseModel):
 
     question_id: str = Field(default="Q-VERIFY", min_length=1, max_length=128)
     action: FinalAction
-    answer_text: str = ""
-    cited_product_ids: list[str] = Field(default_factory=list)
-    cited_policy_sections: list[str] = Field(default_factory=list)
-    stated_prices: list[StatedPrice] = Field(default_factory=list)
-    stated_facts: list[StatedFact] = Field(default_factory=list)
-    conversation_queries: list[str] = Field(default_factory=list)
+    answer_text: str = Field(default="", max_length=20_000)
+    cited_product_ids: list[str] = Field(default_factory=list, max_length=50)
+    cited_policy_sections: list[str] = Field(default_factory=list, max_length=30)
+    stated_prices: list[StatedPrice] = Field(default_factory=list, max_length=50)
+    stated_facts: list[StatedFact] = Field(default_factory=list, max_length=100)
+    conversation_queries: list[str] = Field(default_factory=list, max_length=50)
     hard_constraints: ProductConstraints | None = None
 
 
@@ -206,10 +217,51 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     )
     app.state.settings = active_settings
 
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=active_settings.cors_allowed_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "X-Session-Token"],
+    )
+
+    @app.middleware("http")
+    async def _security_headers_and_size_guard(request: Request, call_next: Any) -> Any:
+        raw_cl = request.headers.get("content-length")
+        if raw_cl is not None:
+            try:
+                if int(raw_cl) > MAX_REQUEST_BODY_BYTES:
+                    payload = ErrorResponse(
+                        error=ErrorDetail(
+                            code="PAYLOAD_TOO_LARGE",
+                            message=f"Request body exceeds maximum allowed size ({MAX_REQUEST_BODY_BYTES} bytes).",
+                            details={"max_bytes": MAX_REQUEST_BODY_BYTES},
+                        )
+                    )
+                    return JSONResponse(status_code=413, content=payload.model_dump(mode="json"))
+            except ValueError:
+                pass
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        return response
+
     @app.exception_handler(RealityCheckError)
     async def _handle_domain_error(_request: Request, exc: RealityCheckError) -> JSONResponse:
+        if exc.http_status >= 500:
+            logger.warning("Domain infrastructure error %s: %s (%s)", exc.code, exc.message, exc.details)
+        safe_message = (
+            "Authoritative catalogue database is unavailable or uninitialized."
+            if exc.code == "DATABASE_NOT_READY"
+            else exc.message
+        )
         payload = ErrorResponse(
-            error=ErrorDetail(code=exc.code, message=exc.message, details=exc.details)
+            error=ErrorDetail(
+                code=exc.code,
+                message=safe_message,
+                details=_sanitize_error_details(exc.details),
+            )
         )
         return JSONResponse(status_code=exc.http_status, content=payload.model_dump(mode="json"))
 
@@ -233,7 +285,8 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         return JSONResponse(status_code=422, content=payload.model_dump(mode="json"))
 
     @app.exception_handler(Exception)
-    async def _handle_unexpected_error(_request: Request, _exc: Exception) -> JSONResponse:
+    async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        logger.exception("Unhandled error during %s %s: %s", request.method, request.url.path, type(exc).__name__)
         payload = ErrorResponse(
             error=ErrorDetail(
                 code="INTERNAL_SERVER_ERROR",

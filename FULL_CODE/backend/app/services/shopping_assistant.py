@@ -55,7 +55,7 @@ from app.retrieval.diagnostics import compute_ambiguity_summary
 from app.schemas.submission import FinalAction, SubmissionRecord
 from app.llm.contracts import LLMStatusResponse
 from app.llm.local_llm import OptionalLocalLLMService
-from app.verification.contracts import VerificationDiagnostics, VerificationStatus
+from app.verification.contracts import VerificationDiagnostics
 from app.verification.fact_gate import FactGate
 from app.verification.preliminary_gate import SafetyGateReport
 

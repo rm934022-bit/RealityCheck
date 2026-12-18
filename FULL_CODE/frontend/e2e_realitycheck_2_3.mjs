@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
 
 const BASE = process.env.RC_URL || "http://127.0.0.1:8016";
-const CHROME_PATH = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const SHOT_DIR =
-  process.env.RC_SHOT_DIR ||
-  "/Users/rajamani/.gemini/antigravity/brain/531089ba-0d17-444c-bc9f-ab68127ccda6/screenshots";
+const CHROME_PATH = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const SHOT_DIR = process.env.RC_SHOT_DIR || path.join(os.tmpdir(), "realitycheck-e2e-screenshots");
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 
 const browser = await chromium.launch({

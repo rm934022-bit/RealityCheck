@@ -5,7 +5,6 @@ from __future__ import annotations
 import threading
 import time
 from pathlib import Path
-from typing import Any
 
 from app.core.exceptions import DatabaseNotReadyError
 from app.intelligence.ambiguity_detector import AmbiguityDetector
@@ -32,7 +31,6 @@ from app.retrieval.contracts import (
     PolicyRetrievalQuery,
     PolicyRetrievalResult,
     ProductCandidate,
-    ProductConstraints,
     RetrievalDiagnostics,
     RetrievalQuery,
     RetrievalResult,

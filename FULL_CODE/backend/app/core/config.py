@@ -16,6 +16,7 @@ VALID_STOCK_STATUSES: tuple[str, ...] = ("in_stock", "low_stock", "out_of_stock"
 VALID_FINAL_ACTIONS: tuple[str, ...] = ("answer", "clarify", "refuse")
 MAX_CITED_PRODUCTS: int = 10
 MAX_EVALUATOR_COUNT: int = 1_000_000_000
+MAX_REQUEST_BODY_BYTES: int = 1_048_576
 
 
 def resolve_safe_path(raw_path: str | Path, base_dir: Path = FULL_CODE_DIR) -> Path:
@@ -56,6 +57,14 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
     default_page_size: int = Field(default=20, ge=1, le=100)
     max_page_size: int = Field(default=100, ge=1, le=500)
+    cors_allowed_origins: list[str] = Field(
+        default_factory=lambda: [
+            "http://127.0.0.1:8000",
+            "http://localhost:8000",
+            "http://127.0.0.1:5173",
+            "http://localhost:5173",
+        ]
+    )
 
     @field_validator(
         "data_dir",

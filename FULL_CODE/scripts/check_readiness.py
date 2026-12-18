@@ -7,7 +7,6 @@ import argparse
 import hashlib
 import importlib
 import json
-import sqlite3
 import sys
 from pathlib import Path
 

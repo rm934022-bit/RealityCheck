@@ -24,7 +24,7 @@
 ---
 
 ## 3. Offline Frontend Assets
-All fonts (locally hosted fonts in `FULL_CODE/frontend/public/`), Lucide icons, Vite-bundled React UI (`FULL_CODE/frontend/dist/`), and charts (Recharts) are bundled locally. Confirmed `0` external requests (`google-fonts`, CDNs, etc.) across all 9 routes in offline Chromium verification.
+All fonts (bundled locally via `@fontsource/*` packages into `FULL_CODE/frontend/dist/assets/*.woff2`), Lucide icons, Vite-bundled React UI (`FULL_CODE/frontend/dist/`), local SVG favicon/manifest in `FULL_CODE/frontend/public/`, and charts (Recharts) are served from the local origin. Confirmed `0` external requests (`google-fonts`, CDNs, etc.) across all 9 routes in offline Chromium verification.
 
 ---
 

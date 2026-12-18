@@ -26,7 +26,7 @@ from app.retrieval.entity_resolver import EntityResolver
 from app.retrieval.fuzzy_search import FuzzyAndNgramSearchEngine
 from app.retrieval.lexical_search import LexicalSearchEngine
 from app.retrieval.lexicon import CatalogueLexicon
-from app.retrieval.normalizer import NormalizedQuery, QueryNormalizer, compact_alnum
+from app.retrieval.normalizer import NormalizedQuery, QueryNormalizer
 from app.retrieval.rank_fusion import FusedCandidateEntry, WeightedRankFuser
 from app.retrieval.semantic_search import SemanticSearchEngine
 from app.schemas.api import ProductOut

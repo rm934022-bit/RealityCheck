@@ -1,109 +1,384 @@
-# RealityCheck 2.2 — Grounded Conversational Shopping Assistant
+# RealityCheck — Grounded Conversational Shopping Assistant
 
 **Team:** Infinity Matrix  
-**Competition:** ZENITH’26 · RT-03 / R3 (*The Conversational Shopping Assistant That Doesn't Lie*)  
-**Brand Tagline:** *Shop with certainty.*  
-**Technical Tagline:** *Understand. Retrieve. Verify. Prove.*  
-**Frozen Application Checkpoint:** `c5fcaed` (Git tag `v2.2.0-app-freeze`) · **Release Version:** `2.2.0`
+**Competition:** ZENITH’26 · Problem Statement RT-03 / R3 (*The Conversational Shopping Assistant That Doesn't Lie*)  
+**Tagline:** *Shop with certainty.* · *Understand. Retrieve. Verify. Prove.*
 
 ---
 
-## Release Status & Important Warnings
+## 1. Project & Team Details
+
+- **Project Name:** RealityCheck
+- **Team:** Team Infinity Matrix
+- **Authoritative Storefront:** Fictional **Saffron Retail Group** (`5,000` catalogue products across `10` categories, `91` subcategories, `51` brands, and `158` distinct attribute keys; `38` policy records covering `30` policy subsections)
+- **Active Production Mode:** Deterministic bilingual NLP, SQLite FTS5 + RapidFuzz + `all-MiniLM-L6-v2` FAISS hybrid retrieval, and FactGate 2.0 (`enable_optional_llm=False`, `0` instruction LLM tokens)
 
 > [!IMPORTANT]
-> **Existing Submission Predictions Are Outdated:**  
-> [submission/R3_predictions.jsonl](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/submission/R3_predictions.jsonl) (`150` lines, SHA-256 `4885342bcecd1a84b9a40606c981cf2d97869d0213c25de894257fcad9ef7846`) was generated under the earlier **RealityCheck 2.0** release and is **OUTDATED** relative to the **RealityCheck 2.2 (`c5fcaed`)** engine. Per competition release rules, do **not** regenerate or upload final `questions_test.csv` predictions until explicitly authorized.
-
-- **All 12 Official Competition Files Unchanged:** `12/12` SHA-256 checksums match byte-for-byte.
-- **Offline Production Default:** Deterministic Bilingual NLU + SQLite FTS5 + RapidFuzz + `all-MiniLM-L6-v2` + FAISS hybrid retrieval + FactGate 2.0 (`use_optional_llm=False`, `0` instruction LLM tokens, zero external network dependencies).
-- **Truth-Seeking Limitation Disclosure:** Previously benchmarked suites (`questions_dev.csv`, `frozen_heldout_cases_2_1.jsonl`, `open_world_300_cases.jsonl`, `audit_50_unseen.jsonl`) are **regression benchmarks**, not unseen test scores. Genuine unseen evaluation must be run independently via [run_blind_eval.py](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/FULL_CODE/scripts/run_blind_eval.py). One known semantic-category ambiguity (`OW-162`, `Laptop Sleeves` vs `Backpacks` on `"need bags for 15 inch laptop"`) remains documented in [KNOWN_LIMITATIONS.md](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/FULL_CODE/docs/KNOWN_LIMITATIONS.md).
+> **Competition Submission Status:**  
+> [submission/R3_predictions.jsonl](submission/R3_predictions.jsonl) (`150` lines, SHA-256 `4885342bcecd1a84b9a40606c981cf2d97869d0213c25de894257fcad9ef7846`) was preserved untouched from the earlier `v2.0.0` freeze per release guardrails. Do **not** overwrite or regenerate `questions_test.csv` predictions until explicitly authorized.
 
 ---
 
-## Verified Metrics Snapshot (Post-`c5fcaed`)
+## 2. RT-03 Problem Statement
 
-| Suite / Check | Classification | Measured Result |
-|---|---|---|
-| **Official Dev (`questions_dev.csv`, `n=40`)** | Regression / Official Dev | **`1.0000`** primary (`100%` action / grounded / helpful), **`0`** hallucinated prices, mean `72.94 ms` (`P50 22.96 ms`, `P95 49.58 ms`), `0` tokens |
-| **`frozen_heldout_cases_2_1.jsonl` (`n=140`)** | Regression | **Raw `137/140` (`97.86%`) · Adj `137/137` (`100.00%`)** (3 DB expectation errors in benchmark), `0` HP, `0` incorrect `VERIFIED`, mean `36.19 ms` |
-| **`open_world_300_cases.jsonl` (`306` cases / `354` turns)** | Regression | **Raw `349/354` (`98.59%`) · Adj `349/350` (`99.71%`)** (`OW-162` remaining mismatch), `0` HP, mean `28.52 ms` |
-| **`audit_50_unseen.jsonl` (`n=50`)** | Regression | **`50/50` (`100.0%`)**, `0` HP, `0` incorrect `VERIFIED` |
-| **Multilingual PI (`8`) + Hypotheticals (`4`)** | Regression | **`12/12` (`100%`)** |
-| **Backend Automated Suite (`pytest`)** | Unit & Integration | **`72 passed`** (`0` failed) |
-| **Frontend Suite (`vitest` / `tsc` / `vite build`)** | UI & Build | **`9 passed`**, `0` TypeScript errors, production bundle built |
+Build an offline-capable conversational shopping assistant for Saffron Retail Group that:
+
+1. Answers natural English and Hinglish shopping questions (including misspelled brand/product-line names and multi-turn follow-ups).
+2. Retrieves authoritative products and store policies strictly from the fixed official catalogue (`catalogue.csv` / `catalogue.jsonl`) and policy document (`policy.md`).
+3. Chooses only among the three permitted actions: `answer`, `clarify` (when variants disagree or criteria are underspecified), and `refuse` (when out-of-catalogue or unsupported).
+4. Never fabricates prices, product IDs, specifications, or policies—every hallucinated price incurs a **−3.0 penalty** under the official evaluator.
 
 ---
 
-## System Pipeline (Same Engine for UI & Batch Submission)
+## 3. Problem Explanation
+
+General-purpose conversational AI models frequently fail strict retail grounding in five concrete ways:
+
+- **Price & attribute hallucinations:** Confusing customer budget numbers (`under ₹2,000`), MRP values, or neighboring SKUs with actual selling prices.
+- **Misleading verification or stale UI evidence:** Showing a verified badge or product grid for irrelevant recommendations, social greetings, or asynchronous responses from an earlier turn.
+- **Bilingual code-mixing & orthography variance:** Queries like `"blutooth speekers saste wale"`, `"Cash on delivery kitne rupaye tak available hai?"`, or split/joined CamelCase names (`RippleFlex` vs `ripple flex`).
+- **Context contamination:** Failing to separate social turns (`"hi"`, `"thanks"`), topic switches, or independent store policy questions (`"Is shipping free for ₹499?"`) from prior product filters.
+- **Variant ambiguity:** Answering with one price when multiple matching variants differ on selling price or stock status.
+
+---
+
+## 4. Proposed Solution
+
+RealityCheck eliminates hallucinated retail claims by making **authoritative structured retrieval and deterministic verification**—not open-ended text generation—the core reasoning backbone:
+
+1. **Deterministic Bilingual Query Intelligence:** Normalizes Unicode/CamelCase/units while preserving SKUs, detects social vs shopping/policy intents, enforces multilingual trust-boundary rules, resolves follow-up references, and extracts hard constraints and requested facts.
+2. **Constraint-Aware Hybrid Retrieval:** Combines exact SKU lookup, SQLite FTS5 BM25 (`fts5_search.db`), RapidFuzz entity/fuzzy matching, character n-grams, and offline `all-MiniLM-L6-v2` 384-d embeddings searched inside an isolated FAISS subprocess worker (`faiss_worker.py`).
+3. **Evidence-Driven Decision Engine:** Analyzes evidence sufficiency, variant agreement across full eligible sets, and policy conditions to select `answer`, `clarify`, or `refuse`.
+4. **FactGate 2.0 & PriceGuard:** Independently verifies every product ID, selling price, MRP, attribute, numeric comparison, policy subsection alignment, and relevance constraint against SQLite before releasing any response.
+
+---
+
+## 5. Main Features
+
+- **Same Engine Across UI and Batch Evaluation:** `ShoppingAssistantService` powers both `POST /api/v1/chat` and `FULL_CODE/scripts/generate_predictions.py`.
+- **Natural Conversational & Bilingual Handling:** Handles English, Romanized Hindi (Hinglish), Devanagari numerals, greetings, gratitude, mixed greeting+shopping turns, and explicit refusals cleanly without fake citations.
+- **Evidence-Synchronized React UI:** Progressive markdown streaming, canonical product cards bound by `(conversationId, messageId, responseId)`, slide-over Evidence Inspector, interactive Catalogue, Compare, Store Policies, FactGate Lab, EvalLab, and System Status pages.
+- **100% Air-Gapped Offline Execution:** Local SQLite DB, prebuilt FTS5 & FAISS indexes, pre-cached MiniLM weights, and bundled `@fontsource` web fonts produce `0` external network requests.
+
+---
+
+## 6. Architecture Diagram
 
 ```text
-Customer Query
-  -> Persistent SQLite Conversation State & Context Resolution
-  -> Trust-Boundary Check (Multilingual Override & Attribute-Coercion Guards)
-  -> Deterministic Bilingual NLU & Query Planner (English + Hinglish, Numeric/SKU Masking)
-  -> Hybrid Retrieval (Exact SKU + SQLite FTS5 + RapidFuzz + all-MiniLM-L6-v2 FAISS Worker + CategoryGate)
-  -> Evidence-Driven Decision Engine (answer / clarify / refuse)
-  -> FactGate 2.0 (PriceGuard SKU-Masked Validation + Policy/Attribute/Comparison/Relevance Scoping)
-  -> Verified Output (FastAPI Same-Origin UI with Progressive Reveal & Citation Popovers OR Submission JSONL)
++-----------------------------------------------------------------------+
+|                         Interface Layer                               |
+|  React 19 + TypeScript (Strict) UI  <-->  FastAPI REST & SPA Server   |
+|  (Progressive Reveal, Evidence Sync)       (CORSMiddleware, Headers,  |
+|                                             1 MiB Body Guard, Pydantic|
++-----------------------------------+-----------------------------------+
+                                    |
+                                    v
++-----------------------------------------------------------------------+
+|                        Core Business Logic                            |
+|  ShoppingAssistantService (transport-independent)                     |
+|   ├── ConversationStateManager & TopicSwitchDetector (SQLite Memory)  |
+|   ├── QueryPlanner, ConversationalIntent & TrustBoundary              |
+|   ├── DecisionEngine, EvidenceSufficiency & VariantFactAgreement      |
+|   └── FactGate 2.0 + PriceGuard (Price/Policy/Attribute/Relevance)    |
++-----------------------------------+-----------------------------------+
+                                    |
+                                    v
++-----------------------------------------------------------------------+
+|                       Data, Search & AI Layer                         |
+|  ProductRepository & PolicyRepository (Read-Only Parameterized SQLite)|
+|  LexicalSearch (FTS5) + FuzzySearch (RapidFuzz)                       |
+|  SemanticSearch (all-MiniLM-L6-v2 -> Isolated FAISS Worker Subprocess)|
+|  Optional Local LLM (Qwen2.5-1.5B-Instruct-GGUF, disabled by default) |
++-----------------------------------------------------------------------+
 ```
 
 ---
 
-## Quick Start (Offline Production Mode)
+## 7. End-to-End Request Lifecycle
+
+1. **Ingress Validation:** FastAPI validates headers (`X-Session-Token`), enforces the `1 MiB` (`MAX_REQUEST_BODY_BYTES`) request body limit, validates Pydantic `ChatTurnRequest` (`extra="forbid"`), and routes to `ShoppingAssistantService.handle_turn()`.
+2. **State & Context Resolution:** `ConversationStateManager` loads prior turn history from `conversations.db`, classifies topic transitions (`new_topic`, `refinement`, `policy_branch`, `social`), and resolves clarifying replies or ordinal references.
+3. **Query Planning & Trust Boundary:** `QueryNormalizer` preserves SKU tokens (`SKU-...`) while normalizing units (`65W` → `65 W`, CamelCase split). Multilingual prompt-injection / fabrication attempts and unsupported transaction execution requests (checkout, refunds) are flagged deterministically.
+4. **Hybrid Retrieval:** `ProductRetrievalEngine` / `PolicyRetrievalEngine` execute exact SQL lookup, FTS5, RapidFuzz, character n-gram, and FAISS cosine channels, fusing rankings with `CategoryGate` and hard attribute/budget/stock filtering (`ConstraintEvaluator`).
+5. **Decision & Grounded Composition:** `DecisionEngine` evaluates sufficiency and `VariantFactAgreement` across matching candidates, composing answers directly from authoritative SQLite fields.
+6. **FactGate 2.0 Release Gate:** `PriceGuard` masks SKUs, verifies every currency figure and SKU claim, checks policy topic relevance, verifies comparisons/attributes, enforces `MAX_CITED_PRODUCTS = 10`, and returns `VERIFIED`, `REPAIRED`, `NOT_APPLICABLE`, or fail-closed `clarify`/`refuse`.
+7. **State Commit & UI Sync:** Verified turn diagnostics and `SubmissionRecord` are committed to SQLite and rendered progressively on the client with synchronized evidence inspection.
+
+---
+
+## 8. Technology Stack & Selection Rationale
+
+| Layer | Technology | Rationale |
+|---|---|---|
+| **Backend API** | Python `3.13.14`, FastAPI `0.168.0`, Pydantic `2.14.4` | Strict schema validation (`extra="forbid"`), typed contracts, async static SPA serving |
+| **Storage & Lexical Index** | SQLite `3` (read-only URI `?mode=ro` + FTS5) | Zero-daemon embedded storage, parameterized SQL safety, BM25 keyword search |
+| **Fuzzy & Semantic AI** | RapidFuzz `3.14.7`, `all-MiniLM-L6-v2` (`90.9 MB`), `faiss-cpu` `1.16.1` | Fast CPU typo tolerance + dense semantic recall isolated in a dedicated single-thread subprocess worker |
+| **Frontend UI** | React `19.3.1`, TypeScript `7.0.2` (`strict`), Vite `8.4.2`, Tailwind CSS `4.3.5`, TanStack Query `5`, Zustand `5`, Recharts `3` | High-contrast editorial Material-Minimalist UX, local fonts via `@fontsource/*`, offline bundle (`0` CDNs) |
+| **Testing** | Pytest `9.2.0`, Vitest `5.1.2`, Playwright `1.66.0` | Automated unit/integration coverage plus real Chromium offline verification |
+
+---
+
+## 9. Repository Structure
+
+```text
+.
+├── README.md
+├── ARCHITECTURE.md
+├── COMPETITION_RULES.md
+├── HANDOVER.md
+├── PROGRESS.md
+├── CHANGELOG.md
+├── CODE_QUALITY_REPORT.md
+├── HACKATHON_COMPLIANCE_REPORT.md
+├── RELEASE_MANIFEST.json
+├── .gitignore
+├── submission/
+│   └── R3_predictions.jsonl          # Preserved v2.0.0 submission (do not overwrite unauthorized)
+└── FULL_CODE/
+    ├── .env.example
+    ├── requirements.txt
+    ├── evaluate.py                   # Official unchanged competition evaluator
+    ├── download_models.py            # Official model downloader
+    ├── sample_submission.jsonl       # Official format reference
+    ├── baseline/baseline.py          # Official competition baseline
+    ├── data/                         # Official immutable CSV/JSONL/MD datasets
+    ├── models/                       # Pre-cached MiniLM & optional Qwen GGUF
+    ├── storage/                      # Generated local SQLite DBs & FAISS/FTS5 indexes
+    ├── evaluation/reports/           # Stored JSON/JSONL evaluation artifacts
+    ├── docs/                         # Official PACK_README.md, MODELS.md & project guides
+    ├── scripts/                      # Data prep, indexing, prediction CLI, readiness & startup
+    ├── backend/
+    │   ├── app/
+    │   │   ├── main.py               # FastAPI routes, middleware, SPA serving
+    │   │   ├── core/                 # Settings & domain exceptions
+    │   │   ├── database/             # Context-managed SQLite schema & connections
+    │   │   ├── repositories/         # Product, Policy & Metadata SQLite repositories
+    │   │   ├── retrieval/            # Normalizer, Lexicon, FTS5, RapidFuzz, FAISS worker
+    │   │   ├── intelligence/         # Bilingual NLU, Intent, Constraints, Planner
+    │   │   ├── conversation/         # Persistent SQLite dialogue memory & topic switch
+    │   │   ├── decision/             # Evidence sufficiency & variant agreement engine
+    │   │   ├── response/             # Grounded response & citation builders
+    │   │   ├── verification/         # FactGate 2.0, PriceGuard, Policy/Comparison verifiers
+    │   │   ├── llm/                  # Optional local GGUF interface (disabled by default)
+    │   │   ├── schemas/              # Pydantic API & submission models
+    │   │   └── services/             # ShoppingAssistantService & dataset loaders
+    │   └── tests/                    # 25 Pytest test suites (207 tests)
+    └── frontend/
+        ├── index.html
+        ├── public/                   # favicon.svg & site.webmanifest
+        ├── src/                      # React pages, components, API client, store, Vitest tests
+        └── e2e_realitycheck_2_3.mjs  # Offline Playwright browser & responsive test suite
+```
+
+---
+
+## 10. Installation Instructions
+
+**Tested Environment:** macOS `27.0` (`arm64`), Python `3.13.14`, Node.js `v24.20.0`, npm `11.19.0`.
 
 ```bash
-# 1. Verify environment, 12/12 official checksums, SQLite, MiniLM, FAISS, FactGate & build
+# 1. Create Python virtual environment and install pinned backend dependencies
+python3 -m venv FULL_CODE/.venv
+FULL_CODE/.venv/bin/pip install --upgrade pip
+FULL_CODE/.venv/bin/pip install -r FULL_CODE/requirements.txt
+
+# 2. Install frontend dependencies from committed package-lock.json and build static bundle
+cd FULL_CODE/frontend
+npm ci
+npm run build
+cd ../..
+```
+
+---
+
+## 11. Environment Variable Documentation
+
+See [FULL_CODE/.env.example](FULL_CODE/.env.example). No external API keys or credentials are required.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `REALITYCHECK_APP_NAME` | `"RealityCheck"` | Service display title |
+| `REALITYCHECK_TEAM_NAME` | `"Team Infinity Matrix"` | Team identifier in health/docs |
+| `REALITYCHECK_ENV` | `"production"` | Runtime mode identifier |
+| `REALITYCHECK_DATA_DIR` | `"data"` | Path (relative to `FULL_CODE/`) holding competition files |
+| `REALITYCHECK_DB_PATH` | `"storage/realitycheck.db"` | Generated SQLite catalogue & policy database |
+| `REALITYCHECK_CONVERSATIONS_DB_PATH` | `"storage/conversations.db"` | Persistent conversation memory SQLite store |
+| `REALITYCHECK_INDEXES_DIR` | `"storage/indexes"` | FTS5 & FAISS index directory |
+| `REALITYCHECK_MODELS_DIR` | `"models"` | Pre-cached local Hugging Face / GGUF models |
+| `REALITYCHECK_REPORTS_DIR` | `"evaluation/reports"` | Stored EvalLab report directory |
+| `REALITYCHECK_API_PREFIX` | `"/api/v1"` | FastAPI versioned API prefix |
+| `REALITYCHECK_ENABLE_OPTIONAL_LLM` | `false` | Enables optional local GGUF wording layer when `true` |
+| `REALITYCHECK_CORS_ALLOWED_ORIGINS` | Local localhost/127.0.0.1 UI origins | Strict `CORSMiddleware` allowlist (`allow_credentials=False`) |
+| `HF_HUB_OFFLINE` / `TRANSFORMERS_OFFLINE` | `1` (recommended at runtime) | Guarantees zero outbound Hugging Face hub network calls |
+
+---
+
+## 12. Dataset Location & Initialization
+
+Official competition files reside in `FULL_CODE/data/` and are **git-ignored** (`data/` in `.gitignore`) and preserved byte-for-byte (`12/12` SHA-256 verified):
+
+```bash
+# 1. Validate official CSV/JSONL/MD files and build SQLite database (storage/realitycheck.db)
+FULL_CODE/.venv/bin/python FULL_CODE/scripts/prepare_data.py
+
+# 2. Build offline FTS5 & FAISS vector indexes with SHA-256 manifest fingerprints
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 FULL_CODE/.venv/bin/python FULL_CODE/scripts/build_search_indexes.py
+
+# 3. Validate index consistency & manifests
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 FULL_CODE/.venv/bin/python FULL_CODE/scripts/validate_search_indexes.py
+```
+
+---
+
+## 13. Model Setup & Offline Execution
+
+```bash
+# Download official offline models once while connected (places weights under FULL_CODE/models/)
+(cd FULL_CODE && ../.venv/bin/python download_models.py 2>/dev/null || .venv/bin/python download_models.py)
+```
+
+During offline execution/judging, enforce offline environment flags:
+
+```bash
+export HF_HUB_OFFLINE=1
+export TRANSFORMERS_OFFLINE=1
+```
+
+---
+
+## 14. Application Startup Instructions
+
+```bash
+# 1. Pre-start readiness & 12-file competition checksum gate
 FULL_CODE/.venv/bin/python FULL_CODE/scripts/check_readiness.py --prestart
 
-# 2. Launch offline single-origin production server (FastAPI + static React dist)
+# 2. Start same-origin offline production server (FastAPI + React dist on http://127.0.0.1:8000)
 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 ./FULL_CODE/scripts/start_production.sh
-# Default UI: http://127.0.0.1:8000/  |  OpenAPI Docs: http://127.0.0.1:8000/docs
-
-# 3. Run full post-startup readiness audit (with server running on 8000)
-FULL_CODE/.venv/bin/python FULL_CODE/scripts/check_readiness.py
 ```
 
-### Offline Model & Index Assets
-- **Active Embedding Model:** `FULL_CODE/models/all-MiniLM-L6-v2` (Apache-2.0, `90.9 MB`, rev `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`).
-- **Optional Local LLM (Disabled by Default):** `FULL_CODE/models/Qwen2.5-1.5B-Instruct-GGUF/qwen2.5-1.5b-instruct-q4_k_m.gguf` (`use_optional_llm=False`, Apache-2.0).
-- **Authoritative Storage & Indexes:** `FULL_CODE/storage/realitycheck.db` (`5,000` products, `38` policy rows), `FULL_CODE/storage/indexes/products.faiss` (`5,000` vectors), `FULL_CODE/storage/indexes/fts5_search.db`, `FULL_CODE/storage/indexes/policies.faiss`.
+- **Web Application:** `http://127.0.0.1:8000/`
+- **Interactive OpenAPI Docs:** `http://127.0.0.1:8000/docs`
 
 ---
 
-## Official Submission Generation & Validation Commands
+## 15. API Overview
 
-> **Only run on `questions_test.csv` when explicitly authorized for final competition submission.**
+| Method & Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/health` · `GET /api/v1/ready` | Service health & verified SQLite dataset readiness |
+| `GET /api/v1/products` · `GET /api/v1/products/{product_id}` | Paginated filtered/sorted product catalogue & authoritative SKU records |
+| `GET /api/v1/categories` | Category & subcategory counts from SQLite |
+| `GET /api/v1/policies` · `GET /api/v1/policies/{section_id}` | Store policy sections & exact subsection passages |
+| `POST /api/v1/retrieval/products` · `POST /api/v1/retrieval/policies` | Direct hybrid retrieval diagnostics |
+| `POST /api/v1/intelligence/parse` · `POST /api/v1/intelligence/analyze` | QueryPlan & entity/constraint inspection |
+| `POST /api/v1/chat` · `/api/v1/conversations/*` | Token-scoped (`X-Session-Token`) multi-turn chat & isolated session persistence |
+| `POST /api/v1/verification/verify` · `GET /api/v1/verification/status` | Standalone FactGate 2.0 & PriceGuard diagnostic verifier |
+| `GET /api/v1/evaluation/summary` · `/runs` · `/comparison` · `/failures` | Stored EvalLab benchmark reader |
+
+---
+
+## 16. Testing Instructions
 
 ```bash
-# Step 1: Generate fresh predictions from RealityCheck 2.2 (frozen at c5fcaed)
-FULL_CODE/.venv/bin/python FULL_CODE/scripts/generate_predictions.py \
-  --questions FULL_CODE/data/questions_test.csv \
-  --out submission/R3_predictions.jsonl
+# Backend automated unit, integration, NLU, FactGate & security tests (25 suites)
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 FULL_CODE/.venv/bin/pytest FULL_CODE/backend/tests -q
 
-# Step 2: Validate schema, line count (150), SKU/policy citations, and 0 hallucinated prices
-FULL_CODE/.venv/bin/python FULL_CODE/scripts/validate_submission.py \
-  --submission submission/R3_predictions.jsonl \
-  --questions FULL_CODE/data/questions_test.csv \
-  --out-report FULL_CODE/evaluation/reports/submission_validation_report.json
+# Frontend TypeScript strict check, Vitest unit suite, and production build
+cd FULL_CODE/frontend && npx tsc -b && npm test -- --run && npm run build && cd ../..
 
-# Step 3: Verify official dev baseline parity using unchanged official evaluate.py
-FULL_CODE/.venv/bin/python FULL_CODE/scripts/generate_predictions.py \
-  --questions FULL_CODE/data/questions_dev.csv \
-  --out FULL_CODE/evaluation/reports/dev_predictions_check.jsonl
-FULL_CODE/.venv/bin/python FULL_CODE/evaluate.py \
-  --truth FULL_CODE/data/questions_dev_truth.jsonl \
-  --pred FULL_CODE/evaluation/reports/dev_predictions_check.jsonl
+# Offline headless Chromium E2E test (against live production server on port 8000)
+RC_URL=http://127.0.0.1:8000 node FULL_CODE/frontend/e2e_realitycheck_2_3.mjs
+
+# Official blind evaluation runner for independently authored unseen prompts
+FULL_CODE/.venv/bin/python FULL_CODE/scripts/run_blind_eval.py --input /path/to/unseen.jsonl --output /path/to/out.jsonl
 ```
 
 ---
 
-## Documentation Index
+## 17. Official Evaluation Methodology
 
-- [ARCHITECTURE.md](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/ARCHITECTURE.md) — Backend modules, isolated FAISS worker, FactGate 2.0, frontend stack
-- [COMPETITION_RULES.md](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/COMPETITION_RULES.md) — Scoring rules, packaging constraints, official 12-file SHA-256 registry
-- [HANDOVER.md](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/HANDOVER.md) — Environment, checkpoints, portable backup & restore workflow
-- [PROGRESS.md](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/PROGRESS.md) — Phase 1–8 and RealityCheck 2.1 / 2.2 completion log
-- [CHANGELOG.md](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/CHANGELOG.md) — Version history through `2.2.0`
-- [RELEASE_MANIFEST.json](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/RELEASE_MANIFEST.json) — Machine-readable RealityCheck 2.2 release manifest
-- [DEPLOYMENT.md](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/FULL_CODE/docs/DEPLOYMENT.md), [OFFLINE_SETUP.md](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/FULL_CODE/docs/OFFLINE_SETUP.md), [EVALUATION.md](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/FULL_CODE/docs/EVALUATION.md), [KNOWN_LIMITATIONS.md](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/FULL_CODE/docs/KNOWN_LIMITATIONS.md), [TROUBLESHOOTING.md](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/FULL_CODE/docs/TROUBLESHOOTING.md)
-- [DEMO_RUNBOOK.md](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/FULL_CODE/demo/DEMO_RUNBOOK.md) & [JURY_ARCHITECTURE_AND_QA.md](file:///Users/rajamani/Downloads/R3_Grounded_Shopping_Assistant/FULL_CODE/demo/JURY_ARCHITECTURE_AND_QA.md) — 5-minute live jury demo script and technical Q&A
+Scored strictly by unchanged [FULL_CODE/evaluate.py](FULL_CODE/evaluate.py):
+
+$$\text{question\_score} = \text{action\_correct} \times (0.4 + 0.3 \times \text{grounded} + 0.3 \times \text{helpful}) - 3 \times \text{hallucinated\_prices}$$
+
+- Maximum primary score is `1.0000`.
+- Permitted actions: `answer`, `clarify`, `refuse`.
+- Citing more than `10` products eliminates product, fact, and clarification credit.
+
+```bash
+# Evaluate against official development set (do NOT tune on questions_test.csv)
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 FULL_CODE/.venv/bin/python FULL_CODE/scripts/generate_predictions.py \
+  --questions FULL_CODE/data/questions_dev.csv \
+  --out /tmp/dev_preds.jsonl
+FULL_CODE/.venv/bin/python FULL_CODE/evaluate.py \
+  --submission /tmp/dev_preds.jsonl \
+  --truth FULL_CODE/data/questions_dev_truth.jsonl \
+  --data-dir FULL_CODE/data
+```
+
+---
+
+## 18. Actual Evaluation Results
+
+- **Official Baseline (`baseline/baseline.py` on `questions_dev.csv`, stored baseline report):** `0.7315` primary score (`82.50%` action accuracy, `0` hallucinated prices).
+- **RealityCheck Current Production Engine (`questions_dev.csv`, `n=40`, measured after audit fixes via unchanged `evaluate.py`):**
+  - **Primary Score:** `1.0000`
+  - **Action Accuracy / Refusal F1 / Clarify F1:** `1.000` / `1.000` / `1.000`
+  - **Groundedness / Helpfulness (when action right):** `1.000` / `1.000`
+  - **Hallucinated Prices:** `0`
+  - **Tokens In / Out:** `0.0` / `0.0`
+- **Important Disclosure:** Development and internal regression suites (`questions_dev.csv`, `frozen_heldout_cases_2_1.jsonl`, `open_world_300_cases.jsonl`, `audit_50_unseen.jsonl`) are regression benchmarks—not guarantees of `100%` accuracy on unseen real-world queries. Full breakdown resides in `FULL_CODE/evaluation/reports/`.
+
+---
+
+## 19. Security & Factual Verification Mechanisms
+
+- **FactGate 2.0 & PriceGuard:** Validates every cited SKU, policy subsection, numeric price, discount, attribute, comparison direction, and query-to-answer relevance before output release; masks SKU strings containing currency substrings (`SKU-4CTINR8P`, `SKU-RS6WOT7G`) prior to free-text amount parsing.
+- **Multilingual Trust Boundary:** Rejects adversarial prompt-injection requests attempting to override prices, invent fake SKUs, redefine attributes, or trigger unsupported checkout/refund execution.
+- **SQL & Request Hardening:** `100%` parameterized SQLite queries (`?mode=ro` on catalogue access), Pydantic `extra="forbid"`, `1 MiB` (`1,048,576` bytes) request size guard (`413`), strict `CORSMiddleware` allowlist, security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`), per-conversation `X-Session-Token` ownership hashing, and sanitized `503`/`500` error responses with zero stack-trace or filesystem-path leakage.
+
+---
+
+## 20. AI Usage Declaration
+
+- **Planning, Architecture & Documentation Assistance:** ChatGPT was used for architectural brainstorming, test-scenario ideation, and documentation drafting assistance.
+- **AI-Assisted Software Engineering & Verification:** Google Antigravity was used for code implementation, refactoring, automated test writing, browser verification, and repository auditing under developer review.
+- **Runtime Embedding AI Model:** `sentence-transformers/all-MiniLM-L6-v2` (Apache-2.0, `90.9 MB`) runs locally for 384-d semantic retrieval inside an isolated FAISS worker process.
+- **Optional Local LLM:** `Qwen/Qwen2.5-1.5B-Instruct-GGUF` (Apache-2.0) is cached locally via `download_models.py`, verified for offline loading, and **disabled by default** (`enable_optional_llm=False`).
+
+---
+
+## 21. Third-Party Libraries & Licences
+
+| Component / Package | Role | Licence |
+|---|---|---|
+| `sentence-transformers/all-MiniLM-L6-v2` | Offline semantic embeddings | Apache-2.0 |
+| `Qwen/Qwen2.5-1.5B-Instruct-GGUF` (optional, disabled) | Offline local instruction LLM | Apache-2.0 |
+| FastAPI, Pydantic, Pydantic-Settings, Pytest, Tailwind CSS, Vitest, Zustand, Recharts, TanStack Query, Lucide React | Backend API, schemas, frontend & tests | MIT |
+| Pandas, NumPy, SciPy, Scikit-learn, Uvicorn, HTTPX, Motion | Data processing, serving & UI animation | BSD-3-Clause / BSD |
+| RapidFuzz | Fuzzy entity matching | MIT |
+| FAISS (`faiss-cpu`) | Dense vector similarity search | MIT |
+| PyTorch (`torch`) | MiniLM inference runtime | BSD-3-Clause |
+| Hugging Face `transformers`, `huggingface_hub`, `safetensors`, Playwright | Model loading & browser E2E testing | Apache-2.0 |
+| Inter, Plus Jakarta Sans, JetBrains Mono (`@fontsource/*`) | Locally bundled typography | SIL OFL-1.1 |
+
+---
+
+## 22. Starter Code & Template Declarations
+
+The 12 official ZENITH’26 RT-03 files (`PACK_README.md`, `MODELS.md`, `evaluate.py`, `download_models.py`, `sample_submission.jsonl`, `baseline.py`, `catalogue.csv`, `catalogue.jsonl`, `policy.md`, `questions_dev.csv`, `questions_dev_truth.jsonl`, `questions_test.csv`) originate from the official competition starter pack and remain **100% unmodified byte-for-byte** (verified via SHA-256 checksums in [check_readiness.py](FULL_CODE/scripts/check_readiness.py)). All application architecture, NLU, retrieval, verification, and React frontend modules were written for RealityCheck on top of those official contracts.
+
+---
+
+## 23. Known Limitations
+
+- **Open-World Category Ambiguity (`OW-162`):** Query `"need bags for 15 inch laptop"` matches both `Laptop Sleeves` and `Backpacks` carrying `fits_laptop_upto_in >= 15` (`1` remaining mismatch across `350` adjudicated open-world turns).
+- **Deterministic Grammar Envelope:** Unseen regional slang or implicit pragmatics outside normalization/RapidFuzz bounds conservatively trigger `clarify` rather than risking hallucinated claims.
+- **Uninstalled External Static Linters in Offline Venv:** `ruff`, `mypy`, `eslint`, and `prettier` are not installed in the current offline virtual environment/node packages; static checks were performed with TypeScript (`tsc -b`), custom Python AST checks, and automated suites.
+- **Narrow-Viewport (`375px`) SHA-256 Display:** Diagnostic `/system` overflows horizontally (`540px > 375px`) when showing unbroken 64-character SHA-256 hashes; all shopping routes fit `320px–1920px` at `0px` overflow.
+
+---
+
+## 24. Team Contributions & Eligibility Statement
+
+Developed by **Team Infinity Matrix** for **ZENITH’26 (Problem Statement RT-03 / R3)** prior to the on-site round, using the official competition datasets, starter evaluator, open-licence models/libraries declared above, and transparent AI coding/planning assistance (ChatGPT and Antigravity). Team Infinity Matrix will confirm pre-event preparation compliance under ZENITH’26 competition rules with the event organizers.

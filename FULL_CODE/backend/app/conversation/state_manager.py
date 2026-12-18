@@ -22,7 +22,6 @@ from app.conversation.topic_switch_detector import TopicSwitchDetector
 from app.intelligence.contracts import QueryPlan, RequestedFact
 from app.intelligence.conversational_intent import PURE_CONVERSATIONAL_INTENTS
 from app.repositories.product_repository import ProductRepository
-from app.retrieval.contracts import ProductConstraints
 from app.schemas.api import ProductOut
 from app.schemas.submission import SubmissionRecord
 from app.schemas.verification import VerificationDiagnostics

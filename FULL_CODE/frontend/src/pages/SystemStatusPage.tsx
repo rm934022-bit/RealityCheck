@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Flame } from "lucide-react";
 import { api } from "@/api/client";
@@ -10,6 +10,13 @@ export default function SystemStatusPage() {
   const [warmupMs, setWarmupMs] = useState<number | null>(null);
   const [warmupErr, setWarmupErr] = useState<string | null>(null);
   const [copiedSha, setCopiedSha] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const readyQ = useQuery({ queryKey: ["ready"], queryFn: ({ signal }) => api.getReady(signal) });
   const retQ = useQuery({ queryKey: ["ret-status"], queryFn: ({ signal }) => api.getRetrievalStatus(signal) });
@@ -33,7 +40,8 @@ export default function SystemStatusPage() {
       await navigator.clipboard.writeText(sha);
       setCopiedSha(true);
       showToast("Catalogue SHA-256 copied", "success");
-      window.setTimeout(() => setCopiedSha(false), 1800);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedSha(false), 1800);
     } catch {
       showToast("Clipboard unavailable", "warning");
     }
