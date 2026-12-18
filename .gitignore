@@ -64,7 +64,6 @@ FULL_CODE/frontend/build/
 *.sqlite3
 FULL_CODE/storage/*.db*
 FULL_CODE/storage/indexes/
-FULL_CODE/storage/sandbox/
 
 # Temporary, OS, and editor files
 *.tmp

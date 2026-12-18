@@ -1,0 +1,17 @@
+{
+  "name": "RealityCheck — Shop with Certainty",
+  "short_name": "RealityCheck",
+  "description": "Grounded conversational shopping assistant for Saffron Retail Group.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF9F6",
+  "theme_color": "#967052",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

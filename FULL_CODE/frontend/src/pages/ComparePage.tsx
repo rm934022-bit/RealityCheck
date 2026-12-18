@@ -7,14 +7,13 @@ import { formatAttributeLabel, formatAttributeValue, formatInr, formatStockLabel
 import { useUIStore } from "@/store/useUIStore";
 
 export default function ComparePage() {
-  const { compareIds, addCompareId, removeCompareId, clearCompareIds, showToast, catalogueMode } = useUIStore();
+  const { compareIds, addCompareId, removeCompareId, clearCompareIds, showToast } = useUIStore();
   const [skuInput, setSkuInput] = useState("");
 
   const queries = useQueries({
     queries: compareIds.map((pid) => ({
-      queryKey: ["product", catalogueMode, pid],
+      queryKey: ["product", pid],
       queryFn: ({ signal }: { signal: AbortSignal }) => api.getProduct(pid, signal),
-      retry: false,
     })),
   });
 

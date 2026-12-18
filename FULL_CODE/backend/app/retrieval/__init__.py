@@ -113,7 +113,6 @@ class RetrievalService:
 
 
 _SERVICE_CACHE: dict[tuple[str, str, str, str], RetrievalService] = {}
-_SERVICE_CACHE_LOCK = threading.Lock()
 
 
 def get_cached_retrieval_service(
@@ -131,35 +130,10 @@ def get_cached_retrieval_service(
         embedding_model_name,
     )
     if key not in _SERVICE_CACHE:
-        with _SERVICE_CACHE_LOCK:
-            if key not in _SERVICE_CACHE:
-                _SERVICE_CACHE[key] = RetrievalService(
-                    db_path=db_path,
-                    indexes_dir=indexes_dir,
-                    models_dir=models_dir,
-                    embedding_model_name=embedding_model_name,
-                )
+        _SERVICE_CACHE[key] = RetrievalService(
+            db_path=db_path,
+            indexes_dir=indexes_dir,
+            models_dir=models_dir,
+            embedding_model_name=embedding_model_name,
+        )
     return _SERVICE_CACHE[key]
-
-
-def invalidate_retrieval_service_cache(
-    *,
-    db_path: Path | None = None,
-    indexes_dir: Path | None = None,
-) -> int:
-    """Evict cached RetrievalService instances whose db_path or indexes_dir changed."""
-    with _SERVICE_CACHE_LOCK:
-        if db_path is None and indexes_dir is None:
-            n = len(_SERVICE_CACHE)
-            _SERVICE_CACHE.clear()
-            return n
-        db_s = str(db_path.resolve()) if db_path is not None else None
-        idx_s = str(indexes_dir.resolve()) if indexes_dir is not None else None
-        victim_keys = [
-            k
-            for k in _SERVICE_CACHE
-            if (db_s is None or k[0] == db_s) and (idx_s is None or k[1] == idx_s)
-        ]
-        for k in victim_keys:
-            _SERVICE_CACHE.pop(k, None)
-        return len(victim_keys)

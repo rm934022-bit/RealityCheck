@@ -5,12 +5,10 @@ import { ChevronLeft, ChevronRight, LayoutGrid, List, Search, X } from "lucide-r
 import { api } from "@/api/client";
 import type { StockStatus } from "@/api/types";
 import { ProductCard } from "@/components/ProductCard";
-import { useUIStore } from "@/store/useUIStore";
 
 const PAGE_SIZE = 24;
 
 export default function CataloguePage() {
-  const { catalogueMode } = useUIStore();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [searchInput, setSearchInput] = useState(searchParams.get("q") || "");
@@ -57,7 +55,7 @@ export default function CataloguePage() {
   };
 
   const categoriesQ = useQuery({
-    queryKey: ["categories", catalogueMode],
+    queryKey: ["categories"],
     queryFn: ({ signal }) => api.getCategories(signal),
   });
 
@@ -66,7 +64,6 @@ export default function CataloguePage() {
   const listQ = useQuery({
     queryKey: [
       "catalogue-list",
-      catalogueMode,
       page,
       category,
       subCategory,
@@ -99,7 +96,7 @@ export default function CataloguePage() {
   });
 
   const searchQ = useQuery({
-    queryKey: ["catalogue-search", catalogueMode, debouncedSearch, category, subCategory, brand, minPrice, maxPrice, stockStatus],
+    queryKey: ["catalogue-search", debouncedSearch, category, subCategory, brand, minPrice, maxPrice, stockStatus],
     queryFn: ({ signal }) =>
       api.searchProductsHybrid(
         {

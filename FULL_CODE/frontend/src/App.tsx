@@ -13,13 +13,6 @@ const PoliciesPage = lazy(() => import("@/pages/PoliciesPage"));
 const EvaluationPage = lazy(() => import("@/pages/EvaluationPage"));
 const VerificationLabPage = lazy(() => import("@/pages/VerificationLabPage"));
 const SystemStatusPage = lazy(() => import("@/pages/SystemStatusPage"));
-const AdminLayout = lazy(() => import("@/pages/admin/AdminLayout"));
-const AdminDashboardPage = lazy(() => import("@/pages/admin/AdminDashboardPage"));
-const AdminCataloguePage = lazy(() => import("@/pages/admin/AdminCataloguePage"));
-const AdminProductFormPage = lazy(() => import("@/pages/admin/AdminProductFormPage"));
-const AdminInventoryPage = lazy(() => import("@/pages/admin/AdminInventoryPage"));
-const AdminAuditPage = lazy(() => import("@/pages/admin/AdminAuditPage"));
-const AdminSettingsPage = lazy(() => import("@/pages/admin/AdminSettingsPage"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -56,15 +49,6 @@ export default function App() {
                 <Route path="/evaluation" element={<EvaluationPage />} />
                 <Route path="/verification" element={<VerificationLabPage />} />
                 <Route path="/system" element={<SystemStatusPage />} />
-                <Route path="/admin" element={<AdminLayout />}>
-                  <Route index element={<AdminDashboardPage />} />
-                  <Route path="catalogue" element={<AdminCataloguePage />} />
-                  <Route path="products/new" element={<AdminProductFormPage />} />
-                  <Route path="products/:id/edit" element={<AdminProductFormPage />} />
-                  <Route path="inventory" element={<AdminInventoryPage />} />
-                  <Route path="audit" element={<AdminAuditPage />} />
-                  <Route path="settings" element={<AdminSettingsPage />} />
-                </Route>
                 <Route path="*" element={<HomePage />} />
               </Route>
             </Routes>

@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { useQueries } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { Archive, ExternalLink, GitCompare, Package, Star } from "lucide-react";
-import { ApiError, api } from "@/api/client";
+import { ExternalLink, GitCompare, Package, Star } from "lucide-react";
+import { api } from "@/api/client";
 import { CategoryIllustration } from "@/components/CategoryIllustration";
 import { cardStaggerContainer, cardStaggerItem } from "@/lib/motion";
 import { formatAttributeLabel, formatAttributeValue, formatInr, formatStockLabel } from "@/lib/utils";
@@ -29,31 +29,19 @@ const HIGHLIGHT_ATTR_KEYS = [
 ];
 
 export function ChatRecommendationStrip({ productIds, animate, onInspectProduct, columns = 2 }: Props) {
-  const { compareIds, addCompareId, removeCompareId, showToast, catalogueMode } = useUIStore();
+  const { compareIds, addCompareId, removeCompareId, showToast } = useUIStore();
   const displayIds = productIds.slice(0, 6);
 
   const queries = useQueries({
     queries: displayIds.map((pid) => ({
-      queryKey: ["product", catalogueMode, pid],
+      queryKey: ["product", pid],
       queryFn: ({ signal }: { signal: AbortSignal }) => api.getProduct(pid, signal),
-      staleTime: 30_000,
-      retry: false,
+      staleTime: 60_000,
     })),
   });
 
   const resolved = queries.map((q) => q.data).filter((p): p is NonNullable<typeof p> => Boolean(p));
-  const archivedEntries = queries
-    .map((q, idx) => ({ pid: displayIds[idx], err: q.error }))
-    .filter((x) => x.err instanceof ApiError && x.err.code === "PRODUCT_ARCHIVED")
-    .map((x) => {
-      const ae = x.err as ApiError;
-      return {
-        product_id: x.pid,
-        previous_title: String(ae.details?.previous_title ?? x.pid),
-        deleted_revision: ae.details?.deleted_revision,
-      };
-    });
-  if (resolved.length === 0 && archivedEntries.length === 0) return null;
+  if (resolved.length === 0) return null;
 
   const gridCols =
     columns === 3 && resolved.length >= 3
@@ -196,24 +184,6 @@ export function ChatRecommendationStrip({ productIds, animate, onInspectProduct,
           </motion.article>
         );
       })}
-      {archivedEntries.map((arch) => (
-        <motion.article
-          key={arch.product_id}
-          variants={cardStaggerItem}
-          className="flex flex-col justify-between rounded-xl border border-[var(--warning)]/35 bg-[var(--warning-bg)] p-4 text-xs"
-        >
-          <div className="flex items-start gap-2.5">
-            <Archive className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warning)]" aria-hidden="true" />
-            <div className="space-y-1">
-              <p className="font-medium text-[var(--text-primary)]">{arch.previous_title}</p>
-              <p className="font-mono-code text-[11px] text-[var(--text-secondary)]">{arch.product_id}</p>
-              <p className="text-[var(--warning)]">
-                Removed / no longer available (sandbox revision {String(arch.deleted_revision ?? "—")})
-              </p>
-            </div>
-          </div>
-        </motion.article>
-      ))}
     </motion.div>
   );
 }

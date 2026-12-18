@@ -537,15 +537,3 @@ def get_cached_attribute_registry(db_path: Path) -> AttributeRegistry:
             if key not in _REGISTRY_CACHE:
                 _REGISTRY_CACHE[key] = AttributeRegistry.build_from_sqlite(db_path)
     return _REGISTRY_CACHE[key]
-
-
-def invalidate_attribute_registry_cache(db_path: Path | None = None) -> int:
-    """Evict cached AttributeRegistry entries after sandbox catalogue mutations."""
-    with _REG_LOCK:
-        if db_path is None:
-            n = len(_REGISTRY_CACHE)
-            _REGISTRY_CACHE.clear()
-            return n
-        target = str(db_path.resolve())
-        existed = _REGISTRY_CACHE.pop(target, None)
-        return 1 if existed is not None else 0

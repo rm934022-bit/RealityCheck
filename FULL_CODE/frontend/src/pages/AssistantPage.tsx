@@ -13,14 +13,13 @@ import {
   Pencil,
   RotateCcw,
   Search,
-  ShieldCheck,
-  Sparkles,
   Square,
   Trash2,
   X,
 } from "lucide-react";
 import { api, ApiError } from "@/api/client";
 import type { AssistantTurnResult, VerificationDiagnostics } from "@/api/types";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ChatRecommendationStrip } from "@/components/ChatRecommendationStrip";
 import { CitationPill } from "@/components/CitationPopover";
 import { EvidenceInspector, type InspectedMessage } from "@/components/EvidenceInspector";
@@ -106,7 +105,6 @@ function splitCanonicalRecommendationProse(
 export default function AssistantPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const {
-    catalogueMode,
     sessions,
     activeConversationId,
     upsertSession,
@@ -154,17 +152,13 @@ export default function AssistantPage() {
 
   activeCidRef.current = activeConversationId;
 
-  const modeSessions = useMemo(
-    () => sessions.filter((s) => (s.catalogueMode ?? "official") === catalogueMode),
-    [sessions, catalogueMode],
-  );
-  const activeSession = modeSessions.find((s) => s.conversationId === activeConversationId) ?? null;
+  const activeSession = sessions.find((s) => s.conversationId === activeConversationId) ?? null;
 
   const filteredSessions = useMemo(() => {
     const q = sidebarSearch.trim().toLowerCase();
-    if (!q) return modeSessions;
-    return modeSessions.filter((s) => s.title.toLowerCase().includes(q) || s.conversationId.toLowerCase().includes(q));
-  }, [modeSessions, sidebarSearch]);
+    if (!q) return sessions;
+    return sessions.filter((s) => s.title.toLowerCase().includes(q) || s.conversationId.toLowerCase().includes(q));
+  }, [sessions, sidebarSearch]);
 
   // Derive inspected message strictly from immutable (conversationId, messageId, responseId) within current messages
   const selectedInspected: InspectedMessage | null = useMemo(() => {
@@ -396,7 +390,6 @@ export default function AssistantPage() {
         sessionToken: tok,
         title: messages.length === 0 || forceNewConversation ? query.slice(0, 44) : activeSession?.title || query.slice(0, 44),
         updatedAt: new Date().toISOString(),
-        catalogueMode,
       });
 
       const qid = res.response.question_id;
@@ -782,7 +775,7 @@ export default function AssistantPage() {
             >
               <div className="space-y-2.5">
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] px-3 py-1 text-xs font-medium text-[var(--accent)]">
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <BrandLogo className="h-3.5 w-3.5" />
                   RealityCheck · Grounded Shopping Assistant
                 </span>
                 <h1 className="rc-page-heading text-[var(--text-primary)]">What are you looking for?</h1>
@@ -881,7 +874,7 @@ export default function AssistantPage() {
                       {isConversationalTurn ? (
                         <div className="flex items-center gap-2">
                           <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-card)] text-[var(--accent)]">
-                            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                            <BrandLogo className="h-3.5 w-3.5" />
                           </span>
                           <span className="text-xs font-medium text-[var(--text-secondary)]">RealityCheck</span>
                         </div>
@@ -889,7 +882,7 @@ export default function AssistantPage() {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-card)] text-[var(--accent)]">
-                              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                              <BrandLogo className="h-3.5 w-3.5" />
                             </span>
                             <FactGateBadge
                               verification={ver}
@@ -1089,7 +1082,7 @@ export default function AssistantPage() {
                   )}
                   <div className="flex items-center gap-3 pl-0 sm:pl-8 text-xs text-[var(--text-secondary)]">
                     <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-card)] text-[var(--accent)]">
-                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      <BrandLogo className="h-3.5 w-3.5" />
                     </span>
                     <span>Checking official catalogue, store policies, and FactGate…</span>
                     <span className="inline-flex items-center gap-1" aria-hidden="true">

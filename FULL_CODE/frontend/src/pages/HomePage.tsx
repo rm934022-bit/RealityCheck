@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CheckCircle2, Search, ShieldCheck, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, Search, XCircle } from "lucide-react";
 import { api } from "@/api/client";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ProductCard } from "@/components/ProductCard";
 
 const SAMPLE_QUERIES = [
@@ -345,7 +346,7 @@ export default function HomePage() {
 
       {/* G. Final CTA */}
       <section className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 lg:px-8">
-        <ShieldCheck className="mx-auto h-8 w-8 text-[var(--accent)]" aria-hidden="true" />
+        <BrandLogo className="mx-auto h-8 w-8 text-[var(--accent)]" />
         <h2 className="mt-3 font-display text-2xl font-bold">Start a conversation with RealityCheck</h2>
         <p className="mx-auto mt-2 max-w-xl text-sm text-[var(--text-secondary)]">
           Every answer cites its exact SKU or policy subsection and passes FactGate verification before display.

@@ -1,14 +1,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type CatalogueMode = "official" | "sandbox";
-
 export interface SavedSession {
   conversationId: string;
   sessionToken: string;
   title: string;
   updatedAt: string;
-  catalogueMode?: CatalogueMode;
 }
 
 export type ResponseSpeed = "normal" | "fast" | "instant";
@@ -23,12 +20,6 @@ interface UIState {
   theme: "light" | "dark";
   toggleTheme: () => void;
   setTheme: (theme: "light" | "dark") => void;
-
-  catalogueMode: CatalogueMode;
-  setCatalogueMode: (mode: CatalogueMode) => void;
-
-  adminToken: string | null;
-  setAdminToken: (token: string | null) => void;
 
   responseSpeed: ResponseSpeed;
   setResponseSpeed: (speed: ResponseSpeed) => void;
@@ -53,7 +44,6 @@ interface UIState {
   upsertSession: (session: SavedSession) => void;
   renameSession: (conversationId: string, title: string) => void;
   removeSession: (conversationId: string) => void;
-  clearSandboxSessions: () => void;
   setActiveConversationId: (conversationId: string | null) => void;
 }
 
@@ -63,21 +53,6 @@ export const useUIStore = create<UIState>()(
       theme: "light",
       toggleTheme: () => set((s) => ({ theme: s.theme === "light" ? "dark" : "light" })),
       setTheme: (theme) => set({ theme }),
-
-      catalogueMode: "official",
-      setCatalogueMode: (catalogueMode) =>
-        set((s) => ({
-          catalogueMode,
-          activeConversationId:
-            s.activeConversationId &&
-            (s.sessions.find((x) => x.conversationId === s.activeConversationId)?.catalogueMode ?? "official") ===
-              catalogueMode
-              ? s.activeConversationId
-              : null,
-        })),
-
-      adminToken: null,
-      setAdminToken: (adminToken) => set({ adminToken }),
 
       responseSpeed: "normal",
       setResponseSpeed: (responseSpeed) => set({ responseSpeed }),
@@ -126,25 +101,12 @@ export const useUIStore = create<UIState>()(
             s.activeConversationId === conversationId ? (remaining[0]?.conversationId ?? null) : s.activeConversationId;
           return { sessions: remaining, activeConversationId: nextActive };
         }),
-      clearSandboxSessions: () =>
-        set((s) => {
-          const remaining = s.sessions.filter((x) => (x.catalogueMode ?? "official") !== "sandbox");
-          const activeWasSandbox =
-            s.activeConversationId !== null &&
-            (s.sessions.find((x) => x.conversationId === s.activeConversationId)?.catalogueMode ?? "official") ===
-              "sandbox";
-          return {
-            sessions: remaining,
-            activeConversationId: activeWasSandbox ? null : s.activeConversationId,
-          };
-        }),
       setActiveConversationId: (activeConversationId) => set({ activeConversationId }),
     }),
     {
       name: "realitycheck-ui-v1",
       partialize: (s) => ({
         theme: s.theme,
-        catalogueMode: s.catalogueMode,
         responseSpeed: s.responseSpeed,
         compareIds: s.compareIds,
         sessions: s.sessions,

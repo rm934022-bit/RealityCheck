@@ -6,16 +6,16 @@ import { useUIStore } from "@/store/useUIStore";
 
 export default function SystemStatusPage() {
   const qc = useQueryClient();
-  const { showToast, catalogueMode } = useUIStore();
+  const { showToast } = useUIStore();
   const [warmupMs, setWarmupMs] = useState<number | null>(null);
   const [warmupErr, setWarmupErr] = useState<string | null>(null);
   const [copiedSha, setCopiedSha] = useState(false);
 
-  const readyQ = useQuery({ queryKey: ["ready", catalogueMode], queryFn: ({ signal }) => api.getReady(signal) });
-  const retQ = useQuery({ queryKey: ["ret-status", catalogueMode], queryFn: ({ signal }) => api.getRetrievalStatus(signal) });
-  const decQ = useQuery({ queryKey: ["dec-status", catalogueMode], queryFn: ({ signal }) => api.getDecisionStatus(signal) });
-  const verQ = useQuery({ queryKey: ["ver-status", catalogueMode], queryFn: ({ signal }) => api.getVerificationStatus(signal) });
-  const llmQ = useQuery({ queryKey: ["llm-status", catalogueMode], queryFn: ({ signal }) => api.getLlmStatus(signal) });
+  const readyQ = useQuery({ queryKey: ["ready"], queryFn: ({ signal }) => api.getReady(signal) });
+  const retQ = useQuery({ queryKey: ["ret-status"], queryFn: ({ signal }) => api.getRetrievalStatus(signal) });
+  const decQ = useQuery({ queryKey: ["dec-status"], queryFn: ({ signal }) => api.getDecisionStatus(signal) });
+  const verQ = useQuery({ queryKey: ["ver-status"], queryFn: ({ signal }) => api.getVerificationStatus(signal) });
+  const llmQ = useQuery({ queryKey: ["llm-status"], queryFn: ({ signal }) => api.getLlmStatus(signal) });
   const evalQ = useQuery({ queryKey: ["eval-summary"], queryFn: ({ signal }) => api.getEvaluationSummary(signal) });
 
   const warmupMut = useMutation({
