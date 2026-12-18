@@ -2,12 +2,13 @@
   "application_name": "RealityCheck",
   "team_name": "Infinity Matrix",
   "competition": "ZENITH'26 RT-03 / R3",
-  "application_version": "2.2.0",
-  "release_timestamp_utc": "2026-12-15T12:00:00Z",
-  "frozen_app_git_commit": "c5fcaed",
-  "frozen_app_git_tag": "v2.2.0-app-freeze",
-  "preserved_v2_1_git_commit": "852dcd8",
-  "git_branch": "realitycheck-2.2-reliability-patch",
+  "application_version": "2.3.2",
+  "release_timestamp_utc": "2026-12-18T07:00:00Z",
+  "pre_cleanup_git_commit": "e78189b",
+  "pre_cleanup_git_tag": "v2.3.2-pre-cleanup",
+  "preserved_v2_4_git_commit": "6ec2f5d",
+  "preserved_v2_3_1_git_commit": "5c874d7",
+  "git_branch": "realitycheck-2.3.2-final",
   "official_dataset_checksums": {
     "status": "12/12 VERIFIED UNCHANGED",
     "files": {
@@ -66,13 +67,13 @@
     }
   },
   "backend_test_results": {
-    "command": "FULL_CODE/.venv/bin/python -m pytest FULL_CODE/backend/tests -q",
-    "passed": 72,
+    "command": "HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 FULL_CODE/.venv/bin/pytest FULL_CODE/backend/tests -q",
+    "passed": 202,
     "failed": 0
   },
   "frontend_test_results": {
-    "vitest_command": "npm test",
-    "vitest_passed": 9,
+    "vitest_command": "npm test -- --run",
+    "vitest_passed": 13,
     "vitest_failed": 0,
     "typescript_errors": 0,
     "production_build_path": "FULL_CODE/frontend/dist/index.html"
@@ -88,9 +89,8 @@
       "hallucinated_prices": 0,
       "tokens_in": 0,
       "tokens_out": 0,
-      "mean_latency_ms": 72.94,
-      "p50_latency_ms": 22.96,
-      "p95_latency_ms": 49.58
+      "mean_latency_ms": 146.73,
+      "p95_latency_ms": 97.74
     },
     "frozen_heldout_2_1_n140": {
       "raw_passed": 137,

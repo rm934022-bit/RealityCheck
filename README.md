@@ -123,11 +123,7 @@ RealityCheck eliminates hallucinated retail claims by making **authoritative str
 ```text
 .
 ├── README.md
-├── ARCHITECTURE.md
 ├── COMPETITION_RULES.md
-├── HANDOVER.md
-├── PROGRESS.md
-├── CHANGELOG.md
 ├── CODE_QUALITY_REPORT.md
 ├── HACKATHON_COMPLIANCE_REPORT.md
 ├── RELEASE_MANIFEST.json
@@ -144,8 +140,9 @@ RealityCheck eliminates hallucinated retail claims by making **authoritative str
     ├── data/                         # Official immutable CSV/JSONL/MD datasets
     ├── models/                       # Pre-cached MiniLM & optional Qwen GGUF
     ├── storage/                      # Generated local SQLite DBs & FAISS/FTS5 indexes
-    ├── evaluation/reports/           # Stored JSON/JSONL evaluation artifacts
-    ├── docs/                         # Official PACK_README.md, MODELS.md & project guides
+    ├── evaluation/reports/           # Stored JSON/JSONL evaluation artifacts (EvalLab)
+    ├── docs/                         # PACK_README.md, MODELS.md, ARCHITECTURE, CHANGELOG,
+    │                                 # HANDOVER, PROGRESS, REPOSITORY_CLEANUP_REPORT & archive/
     ├── scripts/                      # Data prep, indexing, prediction CLI, readiness & startup
     ├── backend/
     │   ├── app/
@@ -162,7 +159,7 @@ RealityCheck eliminates hallucinated retail claims by making **authoritative str
     │   │   ├── llm/                  # Optional local GGUF interface (disabled by default)
     │   │   ├── schemas/              # Pydantic API & submission models
     │   │   └── services/             # ShoppingAssistantService & dataset loaders
-    │   └── tests/                    # 25 Pytest test suites (207 tests)
+    │   └── tests/                    # 25 Pytest test suites (202 tests)
     └── frontend/
         ├── index.html
         ├── public/                   # favicon.svg & site.webmanifest

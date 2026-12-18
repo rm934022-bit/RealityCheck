@@ -29,6 +29,7 @@ __pycache__/
 .hypothesis/
 .coverage
 .coverage.*
+coverage.xml
 htmlcov/
 
 # Packaging / build artifacts
@@ -52,10 +53,11 @@ wheels/
 node_modules/
 FULL_CODE/frontend/dist/
 FULL_CODE/frontend/build/
+FULL_CODE/frontend/tsconfig.tsbuildinfo
 .npm
 .eslintcache
 
-# Generated local SQLite databases, journals, and derived search indexes
+# Generated local SQLite databases, journals, downloaded weights & derived search indexes
 *.db
 *.db-journal
 *.db-wal
@@ -64,8 +66,10 @@ FULL_CODE/frontend/build/
 *.sqlite3
 FULL_CODE/storage/*.db*
 FULL_CODE/storage/indexes/
+FULL_CODE/models/
 
-# Temporary, OS, and editor files
+# Temporary, log, OS, and editor files
+*.log
 *.tmp
 *.temp
 *.bak
@@ -73,6 +77,7 @@ FULL_CODE/storage/indexes/
 *.swo
 *.part
 *~
+score.json
 .DS_Store
 Thumbs.db
 .idea/
