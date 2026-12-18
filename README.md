@@ -56,8 +56,11 @@ RealityCheck eliminates hallucinated retail claims by making **authoritative str
 ## 5. Main Features
 
 - **Same Engine Across UI and Batch Evaluation:** `ShoppingAssistantService` powers both `POST /api/v1/chat` and `FULL_CODE/scripts/generate_predictions.py`.
+- **Product Recognition & Catalogue Coverage:** Normalizes `&` categories, covers all `10` official categories and `91` subcategories, resolves all `5,000` SKUs/titles, and grounds unrecognized nouns cleanly via SQLite FTS5 & lexicon checks so absent items (e.g., `keychain`, `umbrella`, `belt`) refuse accurately without unrelated recommendations.
+- **Customer Feedback & Missing-Product Requests:** Assistant messages include accessible thumbs-up/thumbs-down controls, a contextual **"Request this product"** flow on absent-product refusals, structured issue categories, optional comments, duplicate protection (`409`), and durable SQLite persistence (`feedback.db`) without ever mutating catalogue prices automatically.
+- **Authenticated Admin Portal (`/admin`) & Isolated Sandbox Catalogue:** Salted PBKDF2-HMAC-SHA256 login (`configure_admin.py` / environment variables), live customer feedback analytics (`total`, positive/negative, missing-product demand, incorrect-answer reports, `Pending`/`Under Review`/`Resolved`/`Rejected` workflow with admin notes & audit trail), and optional isolated Sandbox CRUD + inventory management synchronized with FTS5/FAISS while keeping the Official `5,000`-product catalogue immutable.
 - **Natural Conversational & Bilingual Handling:** Handles English, Romanized Hindi (Hinglish), Devanagari numerals, greetings, gratitude, mixed greeting+shopping turns, and explicit refusals cleanly without fake citations.
-- **Evidence-Synchronized React UI:** Progressive markdown streaming, canonical product cards bound by `(conversationId, messageId, responseId)`, slide-over Evidence Inspector, interactive Catalogue, Compare, Store Policies, FactGate Lab, EvalLab, and System Status pages.
+- **Evidence-Synchronized React UI:** Progressive markdown streaming, canonical product cards bound by `(conversationId, messageId, responseId)`, local bespoke SVG category/subcategory illustrations, slide-over Evidence Inspector, Catalogue, Compare, Store Policies, FactGate Lab, EvalLab, System Status, and Admin Portal pages.
 - **100% Air-Gapped Offline Execution:** Local SQLite DB, prebuilt FTS5 & FAISS indexes, pre-cached MiniLM weights, and bundled `@fontsource` web fonts produce `0` external network requests.
 
 ---
@@ -201,12 +204,15 @@ See [FULL_CODE/.env.example](FULL_CODE/.env.example). No external API keys or cr
 | `REALITYCHECK_DATA_DIR` | `"data"` | Path (relative to `FULL_CODE/`) holding competition files |
 | `REALITYCHECK_DB_PATH` | `"storage/realitycheck.db"` | Generated SQLite catalogue & policy database |
 | `REALITYCHECK_CONVERSATIONS_DB_PATH` | `"storage/conversations.db"` | Persistent conversation memory SQLite store |
+| `REALITYCHECK_FEEDBACK_DB_PATH` | `"storage/feedback.db"` | Persistent SQLite customer feedback & review audit store |
 | `REALITYCHECK_INDEXES_DIR` | `"storage/indexes"` | FTS5 & FAISS index directory |
 | `REALITYCHECK_MODELS_DIR` | `"models"` | Pre-cached local Hugging Face / GGUF models |
 | `REALITYCHECK_REPORTS_DIR` | `"evaluation/reports"` | Stored EvalLab report directory |
+| `REALITYCHECK_ADMIN_USERNAME` | `"admin"` | Administrator login username (configurable) |
+| `REALITYCHECK_ADMIN_PASSWORD_HASH` | `None` *(env or `configure_admin.py`)* | Salted `pbkdf2_sha256` hash (zero hardcoded credentials) |
 | `REALITYCHECK_API_PREFIX` | `"/api/v1"` | FastAPI versioned API prefix |
 | `REALITYCHECK_ENABLE_OPTIONAL_LLM` | `false` | Enables optional local GGUF wording layer when `true` |
-| `REALITYCHECK_CORS_ALLOWED_ORIGINS` | Local localhost/127.0.0.1 UI origins | Strict `CORSMiddleware` allowlist (`allow_credentials=False`) |
+| `REALITYCHECK_CORS_ALLOWED_ORIGINS` | Local localhost/127.0.0.1 UI origins | Strict `CORSMiddleware` allowlist (`allow_credentials=True` for admin cookie/Bearer auth) |
 | `HF_HUB_OFFLINE` / `TRANSFORMERS_OFFLINE` | `1` (recommended at runtime) | Guarantees zero outbound Hugging Face hub network calls |
 
 ---
@@ -270,6 +276,9 @@ HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 ./FULL_CODE/scripts/start_production.sh
 | `POST /api/v1/retrieval/products` · `POST /api/v1/retrieval/policies` | Direct hybrid retrieval diagnostics |
 | `POST /api/v1/intelligence/parse` · `POST /api/v1/intelligence/analyze` | QueryPlan & entity/constraint inspection |
 | `POST /api/v1/chat` · `/api/v1/conversations/*` | Token-scoped (`X-Session-Token`) multi-turn chat & isolated session persistence |
+| `POST /api/v1/feedback` · `GET /api/v1/feedback/session` | Persistent SQLite customer feedback & missing-product requests with duplicate protection |
+| `POST /api/v1/admin/auth/*` · `/api/v1/admin/feedback*` | Authenticated admin feedback metrics, search/filter, status triage & review audit trail |
+| `GET/POST/PUT/PATCH/DELETE /api/v1/admin/products*` | Authenticated isolated Sandbox catalogue/inventory CRUD synchronized with FTS5 & FAISS |
 | `POST /api/v1/verification/verify` · `GET /api/v1/verification/status` | Standalone FactGate 2.0 & PriceGuard diagnostic verifier |
 | `GET /api/v1/evaluation/summary` · `/runs` · `/comparison` · `/failures` | Stored EvalLab benchmark reader |
 
@@ -325,6 +334,9 @@ FULL_CODE/.venv/bin/python FULL_CODE/evaluate.py \
   - **Groundedness / Helpfulness (when action right):** `1.000` / `1.000`
   - **Hallucinated Prices:** `0`
   - **Tokens In / Out:** `0.0` / `0.0`
+- **Backend Automated Tests (`FULL_CODE/backend/tests/`):** `209 passed` (`27` suites, including official coverage for `10/10` categories, `91/91` subcategories, `5,000/5,000` SKUs/titles, `100+` out-of-catalogue queries, feedback workflows, duplicate protection, admin auth, and sandbox isolation).
+- **Frontend Unit & Build (`FULL_CODE/frontend/`):** `tsc -b` (`0` errors), Vitest (`16/16 passed`), Vite production bundle.
+- **Offline Browser E2E:** Verified full jury workflow offline (`keychain` absent refusal -> submit product request -> admin overview & feedback triage -> `Resolved` persistence across server restart -> `0 px` mobile overflow at `375px` -> `0` console/page errors).
 - **Important Disclosure:** Development and internal regression suites (`questions_dev.csv`, `frozen_heldout_cases_2_1.jsonl`, `open_world_300_cases.jsonl`, `audit_50_unseen.jsonl`) are regression benchmarks—not guarantees of `100%` accuracy on unseen real-world queries. Full breakdown resides in `FULL_CODE/evaluation/reports/`.
 
 ---

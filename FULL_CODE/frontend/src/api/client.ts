@@ -1,5 +1,14 @@
+import { useUIStore } from "@/store/useUIStore";
 import type {
+  AdminAuditListResponse,
+  AdminDashboardStatsResponse,
+  AdminProductCreatePayload,
+  AdminProductMutationResponse,
+  AdminProductUpdatePayload,
+  AdminSchemaResponse,
+  AdminSessionResponse,
   AssistantTurnResult,
+  CatalogueModeStatusResponse,
   CategoriesResponse,
   ConversationCreateResponse,
   ConversationMessagesResponse,
@@ -11,6 +20,16 @@ import type {
   EvaluationSummaryResponse,
   FactGateVerifyRequest,
   FactGateVerifyResponse,
+  FeedbackAuditEntry,
+  FeedbackCategory,
+  FeedbackCreatePayload,
+  FeedbackCreateResponse,
+  FeedbackListResponse,
+  FeedbackRecord,
+  FeedbackSentiment,
+  FeedbackSessionListResponse,
+  FeedbackStatsSummary,
+  FeedbackStatus,
   LLMStatusResponse,
   PaginatedProductsResponse,
   PolicyListResponse,
@@ -19,6 +38,8 @@ import type {
   ReadyResponse,
   RetrievalResult,
   RetrievalStatusResponse,
+  SandboxResetResponse,
+  SandboxSyncStatus,
   StockStatus,
   VerificationStatusResponse,
 } from "@/api/types";
@@ -44,12 +65,27 @@ async function apiFetch<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const url = `${BASE_URL}${path}`;
+  const { catalogueMode, adminToken } = useUIStore.getState();
   const headers = new Headers(options.headers);
+  if (!headers.has("X-RealityCheck-Catalogue-Mode")) {
+    headers.set("X-RealityCheck-Catalogue-Mode", catalogueMode);
+  }
+  const isAdminRoute = path.startsWith("/admin");
+  if (isAdminRoute) {
+    headers.set("X-Admin-CSRF", "1");
+    if (adminToken && !headers.has("Authorization")) {
+      headers.set("Authorization", `Bearer ${adminToken}`);
+    }
+  }
   if (options.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(url, {
+    ...options,
+    headers,
+    credentials: isAdminRoute ? "include" : options.credentials,
+  });
   if (!res.ok) {
     let code = `HTTP_${res.status}`;
     let message = res.statusText || "Request failed";
@@ -189,4 +225,134 @@ export const api = {
     apiFetch<EvaluationComparisonResponse>("/evaluation/comparison", { signal }),
   getEvaluationFailures: (signal?: AbortSignal) =>
     apiFetch<EvaluationFailuresResponse>("/evaluation/failures", { signal }),
+
+  submitFeedback: (payload: FeedbackCreatePayload, sessionToken?: string | null) =>
+    apiFetch<FeedbackCreateResponse>("/feedback", {
+      method: "POST",
+      headers: sessionToken ? { "X-Session-Token": sessionToken } : {},
+      body: JSON.stringify(payload),
+    }),
+  listSessionFeedback: (
+    conversationId: string,
+    sessionToken?: string | null,
+    signal?: AbortSignal,
+  ) =>
+    apiFetch<FeedbackSessionListResponse>(
+      `/feedback/session?conversation_id=${encodeURIComponent(conversationId)}`,
+      {
+        headers: sessionToken ? { "X-Session-Token": sessionToken } : {},
+        signal,
+      },
+    ),
+
+  getModeStatus: (signal?: AbortSignal) =>
+    apiFetch<CatalogueModeStatusResponse>("/mode", { signal }),
+
+  admin: {
+    getSession: (signal?: AbortSignal) => apiFetch<AdminSessionResponse>("/admin/auth/session", { signal }),
+    login: (payload: { username: string; password: string }) =>
+      apiFetch<AdminSessionResponse>("/admin/auth/login", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    logout: () => apiFetch<AdminSessionResponse>("/admin/auth/logout", { method: "POST" }),
+    getDashboard: (signal?: AbortSignal) => apiFetch<AdminDashboardStatsResponse>("/admin/dashboard", { signal }),
+    getSchema: (signal?: AbortSignal) => apiFetch<AdminSchemaResponse>("/admin/schema/attributes", { signal }),
+    listProducts: (
+      params: {
+        limit?: number;
+        offset?: number;
+        q?: string;
+        category?: string;
+        sub_category?: string;
+        brand?: string;
+        stock_status?: StockStatus;
+        sort_by?: "product_id" | "price_inr" | "mrp_inr" | "rating" | "review_count" | "title";
+        sort_dir?: "asc" | "desc";
+      },
+      signal?: AbortSignal,
+    ) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+      });
+      return apiFetch<PaginatedProductsResponse>(`/admin/products?${qs.toString()}`, { signal });
+    },
+    getProduct: (productId: string, signal?: AbortSignal) =>
+      apiFetch<ProductOut>(`/admin/products/${encodeURIComponent(productId)}`, { signal }),
+    createProduct: (payload: AdminProductCreatePayload) =>
+      apiFetch<AdminProductMutationResponse>("/admin/products", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    updateProduct: (productId: string, payload: AdminProductUpdatePayload) =>
+      apiFetch<AdminProductMutationResponse>(`/admin/products/${encodeURIComponent(productId)}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }),
+    updateStock: (productId: string, payload: { stock_status: StockStatus; reason?: string }) =>
+      apiFetch<AdminProductMutationResponse>(`/admin/products/${encodeURIComponent(productId)}/stock`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    bulkUpdateStock: (payload: { product_ids: string[]; stock_status: StockStatus; reason?: string }) =>
+      apiFetch<AdminProductMutationResponse>("/admin/inventory/bulk-stock", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    deleteProduct: (productId: string) =>
+      apiFetch<AdminProductMutationResponse>(`/admin/products/${encodeURIComponent(productId)}`, {
+        method: "DELETE",
+      }),
+    listAudit: (
+      params: { limit?: number; offset?: number; action?: string; product_id?: string; q?: string },
+      signal?: AbortSignal,
+    ) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+      });
+      return apiFetch<AdminAuditListResponse>(`/admin/audit?${qs.toString()}`, { signal });
+    },
+    restoreAudit: (auditId: number) =>
+      apiFetch<AdminProductMutationResponse>(`/admin/audit/${auditId}/restore`, { method: "POST" }),
+    getIndexStatus: (signal?: AbortSignal) => apiFetch<SandboxSyncStatus>("/admin/index-status", { signal }),
+    rebuildIndexes: () => apiFetch<SandboxSyncStatus>("/admin/index-rebuild", { method: "POST" }),
+    resetSandbox: (clearConversations = false) =>
+      apiFetch<SandboxResetResponse>("/admin/sandbox/reset", {
+        method: "POST",
+        body: JSON.stringify({ confirm: true, clear_conversations: clearConversations }),
+      }),
+    getFeedbackSummary: (signal?: AbortSignal) =>
+      apiFetch<FeedbackStatsSummary>("/admin/feedback/summary", { signal }),
+    listFeedback: (
+      params: {
+        limit?: number;
+        offset?: number;
+        status?: FeedbackStatus;
+        category?: FeedbackCategory;
+        sentiment?: FeedbackSentiment;
+        q?: string;
+      },
+      signal?: AbortSignal,
+    ) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+      });
+      return apiFetch<FeedbackListResponse>(`/admin/feedback?${qs.toString()}`, { signal });
+    },
+    getFeedbackDetail: (feedbackId: string, signal?: AbortSignal) =>
+      apiFetch<FeedbackRecord>(`/admin/feedback/${encodeURIComponent(feedbackId)}`, { signal }),
+    updateFeedbackStatus: (
+      feedbackId: string,
+      payload: { status: FeedbackStatus; admin_notes?: string | null },
+    ) =>
+      apiFetch<FeedbackRecord>(`/admin/feedback/${encodeURIComponent(feedbackId)}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    listFeedbackAudit: (limit = 50, signal?: AbortSignal) =>
+      apiFetch<FeedbackAuditEntry[]>(`/admin/feedback/audit?limit=${limit}`, { signal }),
+  },
 };

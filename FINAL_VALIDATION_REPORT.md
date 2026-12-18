@@ -101,15 +101,15 @@ Every removal followed import tracing, reference checks across `backend/`, `fron
 
 ---
 
-## 6. Actual Post-Cleanup Validation Results
+## 6. Latest Post-Enhancement Validation Results
 
 | Check | Command / Scope | Measured Result |
 |---|---|---|
-| **Backend Automated Tests** | `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 FULL_CODE/.venv/bin/pytest FULL_CODE/backend/tests -q` | **`202 passed`** in `38.46s` (`25` test suites) |
-| **TypeScript Compile & Vitest** | `cd FULL_CODE/frontend && npx tsc -b && npm test -- --run && npm run build` | `0` TS errors · **`13 passed`** · Vite build **`366 ms`** |
-| **Offline Startup & Index Smoke Check** | `start_production.sh` (`http://127.0.0.1:8000`) & `validate_search_indexes.py` | Healthy (`200`); `5,000` FTS5 products / `38` policies; valid FAISS manifests; warm query `33.213 ms` |
-| **Playwright Offline Browser Verification** | `e2e_realitycheck_2_3.mjs` + `verify_final_browser.mjs` | **PASS**: `54` viewport checks (`0 px` overflow), `0` external requests, `0` console/page errors, favicon + greeting + Evidence Inspector synced |
-| **Official Development Evaluator** | `generate_predictions.py` (`questions_dev.csv`) + unchanged `FULL_CODE/evaluate.py` | **Primary Score: `1.0000`** (`n=40`, `100%` action/grounded/helpful, **`0`** hallucinated prices, mean `166.67 ms` / P95 `98.66 ms`, `0.0` tokens) |
+| **Backend Automated Tests** | `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 FULL_CODE/.venv/bin/pytest FULL_CODE/backend/tests -q` | **`209 passed`** in `56.21s` (`27` test suites including `test_product_recognition_and_coverage.py` & `test_feedback_and_admin.py`) |
+| **Product Recognition & Coverage** | `10` categories · `91` subcategories · `5,000` SKUs/titles · `100+` out-of-catalogue nouns | **`10/10`** categories, **`91/91`** subcategories, **`5,000/5,000`** SKUs, **`0`** false product citations on `100+` absent items |
+| **TypeScript Compile & Vitest** | `cd FULL_CODE/frontend && npx tsc -b && npm test -- --run && npm run build` | `0` TS errors · **`16 passed`** · Vite build **`396 ms`** |
+| **Jury Feedback & Admin E2E (Offline Chrome)** | Unavailable search (`keychain`) -> `"Request this product"` -> SQLite persist -> `/admin/feedback` `Resolved` + note -> server restart -> reload + `375px` mobile | **PASS**: `0` console/page errors, `0 px` horizontal overflow, full persistence across server restart, `401`/`403`/`409` verified |
+| **Official Development Evaluator** | `generate_predictions.py` (`questions_dev.csv`) + unchanged `FULL_CODE/evaluate.py` | **Primary Score: `1.0000`** (`n=40`, `100%` action/grounded/helpful, **`0`** hallucinated prices, `0.0` tokens) |
 | **Readiness & 12 Official Checksums** | `FULL_CODE/.venv/bin/python FULL_CODE/scripts/check_readiness.py --prestart` | **`READINESS CHECK PASSED`** (`12/12` official files match; submission SHA-256 unchanged) |
 
 ---

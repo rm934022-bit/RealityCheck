@@ -16,6 +16,8 @@ class RefusalBuilder:
 
         if code == DecisionReasonCode.UNSUPPORTED_CATEGORY:
             terms = [t for u in plan.unsupported_signals for t in u.matched_terms]
+            if not terms and decision.refusal_explanation_hint:
+                return decision.refusal_explanation_hint
             item_desc = terms[0].split(" (")[0] if terms else "that product category"
             return (
                 f"Sorry, Saffron Retail Group does not sell {item_desc}. "

@@ -66,6 +66,7 @@ FULL_CODE/frontend/tsconfig.tsbuildinfo
 *.sqlite3
 FULL_CODE/storage/*.db*
 FULL_CODE/storage/indexes/
+FULL_CODE/storage/sandbox/
 FULL_CODE/models/
 
 # Temporary, log, OS, and editor files

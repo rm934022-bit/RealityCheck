@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Layout } from "@/components/Layout";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CategoryIllustration, resolveIllustrationAsset } from "@/components/CategoryIllustration";
+import { MessageFeedbackBar } from "@/components/MessageFeedbackBar";
 import { FactGateBadge } from "@/components/FactGateBadge";
 import { ProductCard } from "@/components/ProductCard";
 import { EvidenceInspector } from "@/components/EvidenceInspector";
@@ -561,7 +562,7 @@ describe("RealityCheck Frontend Components & Evidence Integrity", () => {
     expect(screen.queryByText(/Facts: Unverified/i)).not.toBeInTheDocument();
   });
 
-  it("renders custom BrandLogo shield-checkmark without admin or sandbox controls", () => {
+  it("renders custom BrandLogo shield-checkmark cleanly in official default mode without sandbox clutter", () => {
     const qc = new QueryClient();
     const { container } = render(
       <QueryClientProvider client={qc}>
@@ -571,8 +572,8 @@ describe("RealityCheck Frontend Components & Evidence Integrity", () => {
       </QueryClientProvider>,
     );
     expect(screen.getByText("RealityCheck")).toBeInTheDocument();
-    expect(screen.queryByText(/Admin Portal/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Sandbox/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Admin Portal/i })).toHaveAttribute("href", "/admin");
+    expect(screen.queryByText(/Sandbox Mode/i)).not.toBeInTheDocument();
     const logoRender = render(<BrandLogo className="h-4 w-4" />);
     expect(logoRender.container.querySelectorAll("svg path").length).toBe(2);
     expect(container.querySelectorAll("header svg path").length).toBeGreaterThanOrEqual(2);
@@ -629,5 +630,74 @@ describe("RealityCheck Frontend Components & Evidence Integrity", () => {
     expect(img).toHaveAttribute("src", "/illustrations/categories/default.svg");
     fireEvent.error(img);
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("renders contextual Request this product feedback flow and handles backend failures gracefully", async () => {
+    const savedItems: Array<{ feedback_id: string; message_id: string }> = [];
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ detail: "Database unavailable" }), { status: 503 }),
+    );
+
+    render(
+      <MessageFeedbackBar
+        conversationId="C-FBTEST1"
+        sessionToken="tok-1"
+        messageId="M-FB1"
+        questionId="Q-FB1"
+        userQuery="keychain"
+        action="refuse"
+        answerExcerpt="Sorry, I couldn't find any keychain..."
+        reasonCode="UNSUPPORTED_CATEGORY"
+        citedProductIds={[]}
+        citedPolicySections={[]}
+        absentProductTerm="keychain"
+        existingFeedback={null}
+        onFeedbackSaved={(it) => savedItems.push(it)}
+      />,
+    );
+
+    const reqBtn = screen.getByRole("button", { name: /Request this product/i });
+    fireEvent.click(reqBtn);
+    expect(screen.getByDisplayValue("keychain")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Submit Product Request/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/Could not save feedback/i);
+    });
+    expect(savedItems.length).toBe(0);
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          persisted: true,
+          feedback: {
+            feedback_id: "FB-1001",
+            conversation_id: "C-FBTEST1",
+            message_id: "M-FB1",
+            question_id: "Q-FB1",
+            user_query: "keychain",
+            assistant_action: "refuse",
+            assistant_answer_excerpt: "Sorry, I couldn't find any keychain...",
+            reason_code: "UNSUPPORTED_CATEGORY",
+            cited_product_ids: [],
+            cited_policy_sections: [],
+            sentiment: "negative",
+            category: "missing_product",
+            requested_product_term: "keychain",
+            comment: null,
+            status: "Pending",
+            admin_notes: null,
+            reviewed_by: null,
+            created_at_utc: "2026-12-18T10:00:00Z",
+            updated_at_utc: "2026-12-18T10:00:00Z",
+          },
+        }),
+        { status: 201 },
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Submit Product Request/i }));
+    await waitFor(() => {
+      expect(savedItems.length).toBe(1);
+    });
   });
 });

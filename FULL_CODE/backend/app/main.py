@@ -16,8 +16,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.admin.auth import AdminAuthManager
+from app.admin.router import build_admin_router
+from app.admin.sandbox_manager import SandboxCatalogueManager
+from app.admin.schemas import CatalogueMode, CatalogueModeStatusResponse
 from app.core.config import FULL_CODE_DIR, MAX_REQUEST_BODY_BYTES, Settings, get_settings
-from app.core.exceptions import InvalidFilterError, RealityCheckError
+from app.core.exceptions import InvalidFilterError, RealityCheckError, ResourceNotFoundError
+from app.feedback import FeedbackRepository, build_feedback_router
 from app.intelligence import IntelligenceService, get_cached_intelligence_service
 from app.intelligence.contracts import (
     IntelligenceAnalyzeResponse,
@@ -108,27 +113,68 @@ def get_app_settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
+def resolve_catalogue_mode(
+    request: Request,
+    catalogue_mode: Annotated[CatalogueMode | None, Query(alias="catalogue_mode")] = None,
+    x_catalogue_mode: Annotated[str | None, Header(alias="X-RealityCheck-Catalogue-Mode", max_length=16)] = None,
+    x_simple_mode: Annotated[str | None, Header(alias="X-Catalogue-Mode", max_length=16)] = None,
+) -> CatalogueMode:
+    raw = (catalogue_mode or x_catalogue_mode or x_simple_mode or "official").strip().lower()
+    if raw not in ("official", "sandbox"):
+        raise InvalidFilterError(
+            f"Unsupported catalogue_mode {raw!r}; expected 'official' or 'sandbox'.",
+            details={"catalogue_mode": raw},
+        )
+    if raw == "sandbox":
+        request.app.state.sandbox_manager.ensure_initialized()
+    return raw  # type: ignore[return-value]
+
+
+def ensure_retrieval_index_ready(
+    request: Request,
+    mode: Annotated[CatalogueMode, Depends(resolve_catalogue_mode)],
+) -> CatalogueMode:
+    if mode == "sandbox":
+        mgr = request.app.state.sandbox_manager
+        with mgr._lock:
+            mgr.synchronizer.assert_ready()
+    return mode
+
+
 def get_product_repository(
     cfg: Annotated[Settings, Depends(get_app_settings)],
+    mode: Annotated[CatalogueMode, Depends(resolve_catalogue_mode)],
 ) -> ProductRepository:
-    return ProductRepository(cfg.db_path)
+    return ProductRepository(cfg.sandbox_db_path if mode == "sandbox" else cfg.db_path)
 
 
 def get_policy_repository(
     cfg: Annotated[Settings, Depends(get_app_settings)],
+    mode: Annotated[CatalogueMode, Depends(resolve_catalogue_mode)],
 ) -> PolicyRepository:
-    return PolicyRepository(cfg.db_path)
+    return PolicyRepository(cfg.sandbox_db_path if mode == "sandbox" else cfg.db_path)
 
 
 def get_metadata_repository(
     cfg: Annotated[Settings, Depends(get_app_settings)],
+    mode: Annotated[CatalogueMode, Depends(resolve_catalogue_mode)],
 ) -> MetadataRepository:
-    return MetadataRepository(cfg.db_path)
+    return MetadataRepository(cfg.sandbox_db_path if mode == "sandbox" else cfg.db_path)
 
 
 def get_retrieval_service(
+    request: Request,
     cfg: Annotated[Settings, Depends(get_app_settings)],
+    mode: Annotated[CatalogueMode, Depends(resolve_catalogue_mode)],
 ) -> RetrievalService:
+    if mode == "sandbox":
+        with request.app.state.sandbox_manager._lock:
+            return get_cached_retrieval_service(
+                db_path=cfg.sandbox_db_path,
+                indexes_dir=cfg.sandbox_indexes_dir,
+                models_dir=cfg.models_dir,
+                embedding_model_name=cfg.embedding_model_name,
+            )
     return get_cached_retrieval_service(
         db_path=cfg.db_path,
         indexes_dir=cfg.indexes_dir,
@@ -138,8 +184,18 @@ def get_retrieval_service(
 
 
 def get_intelligence_service(
+    request: Request,
     cfg: Annotated[Settings, Depends(get_app_settings)],
+    mode: Annotated[CatalogueMode, Depends(resolve_catalogue_mode)],
 ) -> IntelligenceService:
+    if mode == "sandbox":
+        with request.app.state.sandbox_manager._lock:
+            return get_cached_intelligence_service(
+                db_path=cfg.sandbox_db_path,
+                indexes_dir=cfg.sandbox_indexes_dir,
+                models_dir=cfg.models_dir,
+                embedding_model_name=cfg.embedding_model_name,
+            )
     return get_cached_intelligence_service(
         db_path=cfg.db_path,
         indexes_dir=cfg.indexes_dir,
@@ -149,8 +205,20 @@ def get_intelligence_service(
 
 
 def get_shopping_assistant_service(
+    request: Request,
     cfg: Annotated[Settings, Depends(get_app_settings)],
+    mode: Annotated[CatalogueMode, Depends(resolve_catalogue_mode)],
 ) -> ShoppingAssistantService:
+    if mode == "sandbox":
+        with request.app.state.sandbox_manager._lock:
+            return get_cached_shopping_assistant_service(
+                db_path=cfg.sandbox_db_path,
+                conversations_db_path=cfg.sandbox_conversations_db_path,
+                indexes_dir=cfg.sandbox_indexes_dir,
+                models_dir=cfg.models_dir,
+                embedding_model_name=cfg.embedding_model_name,
+                enable_optional_llm=cfg.enable_optional_llm,
+            )
     return get_cached_shopping_assistant_service(
         db_path=cfg.db_path,
         conversations_db_path=cfg.conversations_db_path,
@@ -216,13 +284,23 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         redoc_url="/redoc",
     )
     app.state.settings = active_settings
+    app.state.feedback_repo = FeedbackRepository(active_settings.feedback_db_path)
+    app.state.admin_auth = AdminAuthManager(active_settings)
+    app.state.sandbox_manager = SandboxCatalogueManager(active_settings)
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=active_settings.cors_allowed_origins,
-        allow_credentials=False,
-        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "X-Session-Token"],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Content-Type",
+            "X-Session-Token",
+            "X-Catalogue-Mode",
+            "X-RealityCheck-Catalogue-Mode",
+            "X-Admin-CSRF",
+            "Authorization",
+        ],
     )
 
     @app.middleware("http")
@@ -297,6 +375,23 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         return JSONResponse(status_code=500, content=payload.model_dump(mode="json"))
 
     prefix = active_settings.api_prefix.rstrip("/")
+    app.include_router(build_feedback_router(), prefix=prefix)
+    app.include_router(build_admin_router(), prefix=prefix)
+
+    @app.get(
+        f"{prefix}/mode",
+        response_model=CatalogueModeStatusResponse,
+        tags=["System"],
+    )
+    def get_catalogue_mode_status(
+        request: Request,
+        catalogue_mode: Annotated[CatalogueMode | None, Query(alias="catalogue_mode")] = None,
+        x_catalogue_mode: Annotated[str | None, Header(alias="X-RealityCheck-Catalogue-Mode", max_length=16)] = None,
+        x_simple_mode: Annotated[str | None, Header(alias="X-Catalogue-Mode", max_length=16)] = None,
+    ) -> CatalogueModeStatusResponse:
+        raw = (catalogue_mode or x_catalogue_mode or x_simple_mode or "official").strip().lower()
+        mode: CatalogueMode = "sandbox" if raw == "sandbox" else "official"
+        return request.app.state.sandbox_manager.get_mode_status(mode)
 
     @app.get(
         f"{prefix}/health",
@@ -417,9 +512,35 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     )
     def get_product(
         product_id: Annotated[str, ApiPath(min_length=1, max_length=64)],
+        request: Request,
+        mode: Annotated[CatalogueMode, Depends(resolve_catalogue_mode)],
         repo: Annotated[ProductRepository, Depends(get_product_repository)],
     ) -> ProductOut:
-        return repo.get_by_id_or_raise(product_id)
+        prod = repo.get_by_id(product_id)
+        if prod is not None:
+            return prod
+        if mode == "sandbox":
+            tomb = request.app.state.sandbox_manager.get_tombstone(product_id)
+            if tomb is not None:
+                prev = tomb["previous_value"]
+                raise RealityCheckError(
+                    f"Product {product_id!r} was removed from the sandbox catalogue at revision {tomb['deleted_revision']}.",
+                    code="PRODUCT_ARCHIVED",
+                    http_status=404,
+                    details={
+                        "product_id": product_id,
+                        "archived": True,
+                        "deleted_at_utc": tomb["deleted_at_utc"],
+                        "deleted_revision": tomb["deleted_revision"],
+                        "previous_title": prev.get("title"),
+                        "previous_brand": prev.get("brand"),
+                        "previous_price_inr": prev.get("price_inr"),
+                    },
+                )
+        raise ResourceNotFoundError(
+            f"Product {product_id!r} not found in catalogue.",
+            details={"product_id": product_id},
+        )
 
     @app.get(
         f"{prefix}/categories",
@@ -488,6 +609,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     )
     def search_products(
         payload: RetrievalQuery,
+        _sync_ok: Annotated[CatalogueMode, Depends(ensure_retrieval_index_ready)],
         retrieval_svc: Annotated[RetrievalService, Depends(get_retrieval_service)],
     ) -> RetrievalResult:
         return retrieval_svc.retrieve_products(payload)
@@ -499,6 +621,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     )
     def search_policies(
         payload: PolicyRetrievalQuery,
+        _sync_ok: Annotated[CatalogueMode, Depends(ensure_retrieval_index_ready)],
         retrieval_svc: Annotated[RetrievalService, Depends(get_retrieval_service)],
     ) -> PolicyRetrievalResult:
         return retrieval_svc.retrieve_policies(payload)
@@ -602,6 +725,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     )
     def post_chat_turn(
         payload: ChatTurnRequest,
+        _sync_ok: Annotated[CatalogueMode, Depends(ensure_retrieval_index_ready)],
         assistant_svc: Annotated[ShoppingAssistantService, Depends(get_shopping_assistant_service)],
         x_session_token: Annotated[str | None, Header(alias="X-Session-Token", max_length=256)] = None,
     ) -> AssistantTurnResult:

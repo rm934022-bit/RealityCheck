@@ -18,10 +18,11 @@ const DEVELOPER_NAV = [
   { to: "/evaluation", label: "EvalLab", desc: "Stored benchmarks & regression metrics" },
   { to: "/verification", label: "FactGate Lab", desc: "Live claim verification & PriceGuard" },
   { to: "/system", label: "System Status", desc: "SQLite, FAISS worker & offline health" },
+  { to: "/admin", label: "Admin Portal", desc: "Feedback triage & isolated sandbox admin" },
 ];
 
 export function Layout() {
-  const { theme, toggleTheme, compareIds } = useUIStore();
+  const { theme, toggleTheme, compareIds, catalogueMode, setCatalogueMode } = useUIStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [devMenuOpen, setDevMenuOpen] = useState(false);
   const devMenuRef = useRef<HTMLDivElement | null>(null);
@@ -153,6 +154,16 @@ export function Layout() {
           </div>
 
           <div className="flex items-center gap-2">
+            {catalogueMode === "sandbox" && (
+              <button
+                type="button"
+                onClick={() => setCatalogueMode("official")}
+                title="Currently querying isolated Sandbox Catalogue. Click to switch back to Official Catalogue."
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-bg)] px-2.5 py-1 text-xs font-medium text-[var(--warning)]"
+              >
+                Sandbox Mode · Reset to Official
+              </button>
+            )}
             <button
               type="button"
               onClick={toggleTheme}
@@ -260,6 +271,9 @@ export function Layout() {
             </Link>
             <Link to="/system" className="hover:text-[var(--text-primary)]">
               System Status
+            </Link>
+            <Link to="/admin" className="hover:text-[var(--text-primary)]">
+              Admin Portal
             </Link>
             <span>Team Infinity Matrix</span>
           </div>

@@ -496,3 +496,26 @@ def get_cached_intelligence_service(
                     embedding_model_name=embedding_model_name,
                 )
     return _INTELLIGENCE_CACHE[key]
+
+
+def invalidate_intelligence_service_cache(
+    *,
+    db_path: Path | None = None,
+    indexes_dir: Path | None = None,
+) -> int:
+    """Evict cached IntelligenceService instances when catalogue records or indexes change."""
+    with _CACHE_LOCK:
+        if db_path is None and indexes_dir is None:
+            n = len(_INTELLIGENCE_CACHE)
+            _INTELLIGENCE_CACHE.clear()
+            return n
+        db_s = str(db_path.resolve()) if db_path is not None else None
+        idx_s = str(indexes_dir.resolve()) if indexes_dir is not None else None
+        victims = [
+            k
+            for k in _INTELLIGENCE_CACHE
+            if (db_s is None or k[0] == db_s) and (idx_s is None or k[1] == idx_s)
+        ]
+        for k in victims:
+            _INTELLIGENCE_CACHE.pop(k, None)
+        return len(victims)

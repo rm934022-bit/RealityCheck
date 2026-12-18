@@ -18,12 +18,13 @@ import {
   X,
 } from "lucide-react";
 import { api, ApiError } from "@/api/client";
-import type { AssistantTurnResult, VerificationDiagnostics } from "@/api/types";
+import type { AssistantTurnResult, FeedbackSessionItem, VerificationDiagnostics } from "@/api/types";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ChatRecommendationStrip } from "@/components/ChatRecommendationStrip";
 import { CitationPill } from "@/components/CitationPopover";
 import { EvidenceInspector, type InspectedMessage } from "@/components/EvidenceInspector";
 import { FactGateBadge } from "@/components/FactGateBadge";
+import { MessageFeedbackBar } from "@/components/MessageFeedbackBar";
 import { ProgressiveMarkdown } from "@/components/ProgressiveMarkdown";
 import { validateResponseEvidenceSync } from "@/lib/evidenceSync";
 import {
@@ -47,6 +48,8 @@ interface ChatTurnItem {
   response: AssistantTurnResult["response"];
   recommendedProductIds: string[];
   supportingProductIds: string[];
+  reasonCode?: string | null;
+  absentProductTerm?: string | null;
   diagnostics?: AssistantTurnResult["diagnostics"];
   verification?: VerificationDiagnostics | null;
   pendingClarification?: AssistantTurnResult["state"]["pending_clarification"];
@@ -136,6 +139,7 @@ export default function AssistantPage() {
   const [revealPaused, setRevealPaused] = useState(false);
   const [completedQids, setCompletedQids] = useState<Record<string, boolean>>({});
   const [copiedQid, setCopiedQid] = useState<string | null>(null);
+  const [feedbackByMessageId, setFeedbackByMessageId] = useState<Record<string, FeedbackSessionItem>>({});
   const [showScrollDown, setShowScrollDown] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
@@ -274,6 +278,8 @@ export default function AssistantPage() {
               },
               recommendedProductIds: recIds,
               supportingProductIds: suppIds,
+              reasonCode: m.reason_code ?? existing?.reasonCode ?? null,
+              absentProductTerm: existing?.absentProductTerm ?? null,
               diagnostics: existing?.diagnostics,
               verification: existing?.diagnostics?.verification ?? existing?.verification ?? m.verification ?? null,
               pendingClarification: existing?.pendingClarification,
@@ -296,6 +302,22 @@ export default function AssistantPage() {
             vp.scrollTop = saved;
           }
         });
+        void api
+          .listSessionFeedback(targetCid, activeSession.sessionToken, ctrl.signal)
+          .then((fbRes) => {
+            if (requestEpochRef.current !== fetchEpoch || activeCidRef.current !== targetCid) return;
+            if (!Array.isArray(fbRes?.items)) return;
+            setFeedbackByMessageId((prev) => {
+              const next = { ...prev };
+              for (const fi of fbRes.items) {
+                next[fi.message_id] = fi;
+              }
+              return next;
+            });
+          })
+          .catch(() => {
+            // Best-effort lookup; never blocks conversation loading
+          });
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -415,6 +437,8 @@ export default function AssistantPage() {
         response: res.response,
         recommendedProductIds: recIds,
         supportingProductIds: suppIds,
+        reasonCode: res.diagnostics.reason_code,
+        absentProductTerm: res.absent_product_term ?? null,
         diagnostics: res.diagnostics,
         verification: res.diagnostics.verification,
         pendingClarification: res.state.pending_clarification,
@@ -982,7 +1006,25 @@ export default function AssistantPage() {
 
                         {/* Citations, View Evidence, Copy & Retry bar (minimal controls on pure conversational turns) */}
                         {isRevealed && isConversationalTurn && (
-                          <div className="mt-2.5 flex items-center justify-end gap-1.5 text-xs text-[var(--text-secondary)]">
+                          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+                            <MessageFeedbackBar
+                              conversationId={m.conversationId}
+                              sessionToken={activeSession?.sessionToken ?? null}
+                              messageId={m.messageId}
+                              questionId={m.questionId}
+                              userQuery={m.userQuery}
+                              action={m.response.action}
+                              answerExcerpt={m.response.answer_text}
+                              reasonCode={m.reasonCode ?? m.diagnostics?.reason_code ?? null}
+                              citedProductIds={m.response.cited_product_ids}
+                              citedPolicySections={m.response.cited_policy_sections}
+                              absentProductTerm={m.absentProductTerm ?? null}
+                              isConversationalTurn
+                              existingFeedback={feedbackByMessageId[m.messageId] ?? null}
+                              onFeedbackSaved={(fi) =>
+                                setFeedbackByMessageId((prev) => ({ ...prev, [fi.message_id]: fi }))
+                              }
+                            />
                             <button
                               type="button"
                               onClick={() => void handleCopy(qid, m.response.answer_text)}
@@ -995,76 +1037,96 @@ export default function AssistantPage() {
                           </div>
                         )}
                         {isRevealed && !isConversationalTurn && (
-                          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (isInspectedMessage) {
-                                    setInspectorOpen(false);
-                                  } else {
-                                    handleOpenEvidence(m, null);
-                                  }
-                                }}
-                                className={`rc-pressable inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
-                                  isInspectedMessage
-                                    ? "border-[var(--accent)] bg-[var(--accent-subtle)] text-[var(--accent)]"
-                                    : "border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:border-[var(--accent)]"
-                                }`}
-                              >
-                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                View Evidence
-                              </button>
+                          <div className="mt-3.5 space-y-2.5 border-t border-[var(--border)] pt-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (isInspectedMessage) {
+                                      setInspectorOpen(false);
+                                    } else {
+                                      handleOpenEvidence(m, null);
+                                    }
+                                  }}
+                                  className={`rc-pressable inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                                    isInspectedMessage
+                                      ? "border-[var(--accent)] bg-[var(--accent-subtle)] text-[var(--accent)]"
+                                      : "border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:border-[var(--accent)]"
+                                  }`}
+                                >
+                                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                  View Evidence
+                                </button>
 
-                              {m.supportingProductIds.map((pid) => (
-                                <CitationPill
-                                  key={pid}
-                                  kind="product"
-                                  id={pid}
-                                  active={
-                                    isInspectedMessage &&
-                                    selectedCitation?.kind === "product" &&
-                                    selectedCitation.id === pid
-                                  }
-                                  onInspect={() => handleOpenEvidence(m, { kind: "product", id: pid })}
-                                />
-                              ))}
+                                {m.supportingProductIds.map((pid) => (
+                                  <CitationPill
+                                    key={pid}
+                                    kind="product"
+                                    id={pid}
+                                    active={
+                                      isInspectedMessage &&
+                                      selectedCitation?.kind === "product" &&
+                                      selectedCitation.id === pid
+                                    }
+                                    onInspect={() => handleOpenEvidence(m, { kind: "product", id: pid })}
+                                  />
+                                ))}
 
-                              {m.response.cited_policy_sections.map((sec) => (
-                                <CitationPill
-                                  key={sec}
-                                  kind="policy"
-                                  id={sec}
-                                  active={
-                                    isInspectedMessage &&
-                                    selectedCitation?.kind === "policy" &&
-                                    selectedCitation.id === sec
-                                  }
-                                  onInspect={() => handleOpenEvidence(m, { kind: "policy", id: sec })}
-                                />
-                              ))}
+                                {m.response.cited_policy_sections.map((sec) => (
+                                  <CitationPill
+                                    key={sec}
+                                    kind="policy"
+                                    id={sec}
+                                    active={
+                                      isInspectedMessage &&
+                                      selectedCitation?.kind === "policy" &&
+                                      selectedCitation.id === sec
+                                    }
+                                    onInspect={() => handleOpenEvidence(m, { kind: "policy", id: sec })}
+                                  />
+                                ))}
+                              </div>
+
+                              <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCopy(qid, m.response.answer_text)}
+                                  className="rc-pressable inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
+                                  aria-label="Copy assistant response"
+                                >
+                                  {copiedQid === qid ? <Check className="h-3.5 w-3.5 text-[var(--verified)]" /> : <Copy className="h-3.5 w-3.5" />}
+                                  {copiedQid === qid ? "Copied" : "Copy"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void sendQuery(m.userQuery, true)}
+                                  className="rc-pressable inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
+                                  title="Rerun this query in a clean verification thread"
+                                >
+                                  <RotateCcw className="h-3.5 w-3.5" />
+                                  Rerun
+                                </button>
+                              </div>
                             </div>
 
-                            <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-                              <button
-                                type="button"
-                                onClick={() => void handleCopy(qid, m.response.answer_text)}
-                                className="rc-pressable inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
-                                aria-label="Copy assistant response"
-                              >
-                                {copiedQid === qid ? <Check className="h-3.5 w-3.5 text-[var(--verified)]" /> : <Copy className="h-3.5 w-3.5" />}
-                                {copiedQid === qid ? "Copied" : "Copy"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void sendQuery(m.userQuery, true)}
-                                className="rc-pressable inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
-                                title="Rerun this query in a clean verification thread"
-                              >
-                                <RotateCcw className="h-3.5 w-3.5" />
-                                Rerun
-                              </button>
-                            </div>
+                            <MessageFeedbackBar
+                              conversationId={m.conversationId}
+                              sessionToken={activeSession?.sessionToken ?? null}
+                              messageId={m.messageId}
+                              questionId={m.questionId}
+                              userQuery={m.userQuery}
+                              action={m.response.action}
+                              answerExcerpt={m.response.answer_text}
+                              reasonCode={m.reasonCode ?? m.diagnostics?.reason_code ?? null}
+                              citedProductIds={m.response.cited_product_ids}
+                              citedPolicySections={m.response.cited_policy_sections}
+                              absentProductTerm={m.absentProductTerm ?? null}
+                              existingFeedback={feedbackByMessageId[m.messageId] ?? null}
+                              onFeedbackSaved={(fi) =>
+                                setFeedbackByMessageId((prev) => ({ ...prev, [fi.message_id]: fi }))
+                              }
+                            />
                           </div>
                         )}
                       </div>

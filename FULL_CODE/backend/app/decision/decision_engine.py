@@ -24,6 +24,7 @@ from app.intelligence.conversational_intent import PURE_CONVERSATIONAL_INTENTS
 from app.repositories.policy_repository import PolicyRepository
 from app.repositories.product_repository import ProductRepository
 from app.retrieval.contracts import PolicyRetrievalResult, RetrievalResult
+from app.retrieval.subject_grounding import detect_absent_product_term, extract_subject_tokens
 from app.schemas.api import ProductOut
 from app.schemas.submission import FinalAction
 
@@ -175,14 +176,45 @@ class DecisionEngine:
                 rule_trace=trace,
             )
 
-        # 5. Pure greeting / zero-evidence unknown query
+        # 5. Pure zero-evidence or vague no-subject browse query vs recognizable absent product
         if (
-            plan.primary_intent == QueryIntent.UNKNOWN
+            (
+                plan.primary_intent == QueryIntent.UNKNOWN
+                or (
+                    plan.category_gate.status == "insufficient_evidence"
+                    and not extract_subject_tokens(
+                        plan.normalized_query.split(),
+                        plan.resolved_entities,
+                        plan.category_gate,
+                    )
+                )
+            )
             and not plan.resolved_entities
             and not plan.hard_constraints.has_hard_constraints
             and not plan.policy_topics
             and not resolved_context.has_reference
+            and not plan.comparison
+            and not plan.superlative
         ):
+            if not relevant_products:
+                absent_term = detect_absent_product_term(
+                    tokens=plan.normalized_query.split(),
+                    resolved_entities=plan.resolved_entities,
+                    category_gate=plan.category_gate,
+                )
+                if absent_term is not None:
+                    trace.append(f"absent_product_refuse={absent_term}")
+                    return DecisionResult(
+                        action=FinalAction.REFUSE,
+                        reason_code=DecisionReasonCode.UNSUPPORTED_CATEGORY,
+                        refusal_explanation_hint=(
+                            f"Sorry, I couldn't find any {absent_term} in the current Saffron Retail catalogue. "
+                            "Our catalogue covers Apparel, Footwear, Bags & Luggage, Home & Kitchen, Small Appliances, "
+                            "Electronics Accessories, Beauty & Personal Care, Sports & Fitness, Toys & Games, and Stationery & Office."
+                        ),
+                        applicable_constraints=plan.hard_constraints,
+                        rule_trace=trace,
+                    )
             trace.append("insufficient_query_evidence_clarify")
             return DecisionResult(
                 action=FinalAction.CLARIFY,
@@ -286,8 +318,26 @@ class DecisionEngine:
                 rule_trace=trace,
             )
 
-        # 11. Zero eligible products matching all mandatory constraints (Section 15, 16 & PACK_README 6.3)
+        # 11. Zero eligible products matching all mandatory constraints OR unrecognized absent product
         if not sufficiency.product_exists or not relevant_products:
+            absent_term = detect_absent_product_term(
+                tokens=plan.normalized_query.split(),
+                resolved_entities=plan.resolved_entities,
+                category_gate=plan.category_gate,
+            )
+            if absent_term is not None:
+                trace.append(f"absent_product_refuse={absent_term}")
+                return DecisionResult(
+                    action=FinalAction.REFUSE,
+                    reason_code=DecisionReasonCode.UNSUPPORTED_CATEGORY,
+                    refusal_explanation_hint=(
+                        f"Sorry, I couldn't find any {absent_term} in the current Saffron Retail catalogue. "
+                        "Our catalogue covers Apparel, Footwear, Bags & Luggage, Home & Kitchen, Small Appliances, "
+                        "Electronics Accessories, Beauty & Personal Care, Sports & Fitness, Toys & Games, and Stationery & Office."
+                    ),
+                    applicable_constraints=plan.hard_constraints,
+                    rule_trace=trace,
+                )
             trace.append("no_eligible_products_refuse")
             return DecisionResult(
                 action=FinalAction.REFUSE,

@@ -40,6 +40,7 @@ from app.repositories.metadata_repository import MetadataRepository
 from app.repositories.policy_repository import PolicyRepository
 from app.repositories.product_repository import ProductRepository
 from app.response.response_builder import GroundedResponseBuilder
+from app.retrieval.subject_grounding import detect_absent_product_term
 from app.retrieval.contracts import (
     AttributeConstraint,
     ComparisonSideResult,
@@ -112,6 +113,7 @@ class AssistantTurnResult(BaseModel):
     response_id: str
     recommended_product_ids: list[str] = Field(default_factory=list)
     supporting_product_ids: list[str] = Field(default_factory=list)
+    absent_product_term: str | None = None
     session_token: str | None = None
     state: ConversationState
     diagnostics: TurnDiagnostics
@@ -661,6 +663,17 @@ class ShoppingAssistantService:
             verification_latency_ms=ver_diag.verification_latency_ms,
             total_latency_ms=final_total_ms,
         )
+        absent_product_term: str | None = None
+        if record.action == FinalAction.REFUSE and decision.reason_code in (
+            DecisionReasonCode.UNSUPPORTED_CATEGORY,
+            DecisionReasonCode.NO_ELIGIBLE_PRODUCTS,
+        ):
+            absent_product_term = detect_absent_product_term(
+                tokens=plan.normalized_query.split(),
+                resolved_entities=plan.resolved_entities,
+                category_gate=plan.category_gate,
+            )
+
         return AssistantTurnResult(
             response=record,
             conversation_id=cid,
@@ -669,6 +682,7 @@ class ShoppingAssistantService:
             response_id=rid,
             recommended_product_ids=rec_pids,
             supporting_product_ids=supp_pids,
+            absent_product_term=absent_product_term,
             session_token=effective_token,
             state=updated_state,
             diagnostics=diagnostics,
@@ -900,3 +914,26 @@ def get_cached_shopping_assistant_service(
                     enable_optional_llm=enable_optional_llm,
                 )
     return _ASSISTANT_CACHE[key]
+
+
+def invalidate_shopping_assistant_cache(
+    *,
+    db_path: Path | None = None,
+    indexes_dir: Path | None = None,
+) -> int:
+    """Evict cached ShoppingAssistantService instances whose DB or index changed."""
+    with _ASSISTANT_CACHE_LOCK:
+        if db_path is None and indexes_dir is None:
+            n = len(_ASSISTANT_CACHE)
+            _ASSISTANT_CACHE.clear()
+            return n
+        db_s = str(db_path.resolve()) if db_path is not None else None
+        idx_s = str(indexes_dir.resolve()) if indexes_dir is not None else None
+        victims = [
+            k
+            for k in _ASSISTANT_CACHE
+            if (db_s is None or k[0] == db_s) and (idx_s is None or k[2] == idx_s)
+        ]
+        for k in victims:
+            _ASSISTANT_CACHE.pop(k, None)
+        return len(victims)

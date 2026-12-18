@@ -446,6 +446,41 @@ class LexicalSearchEngine:
             for pid, val in ranked
         ]
 
+    def has_conjunctive_product_match(
+        self,
+        tokens: list[str],
+        *,
+        eligible_ids: set[str] | None = None,
+    ) -> bool:
+        """Return True iff all sanitized subject tokens co-occur in at least one catalogue product."""
+        safe_tokens = sanitize_fts5_tokens(tokens)
+        if not safe_tokens:
+            return False
+
+        if not self.fts5_available:
+            if self._product_fallback is None:
+                self.ensure_built()
+            assert self._product_fallback is not None
+            hits = self._product_fallback.search(safe_tokens, limit=1, eligible_ids=eligible_ids)
+            return any(all(tok in self._product_fallback._doc_tokens.get(h.item_id, ()) for tok in safe_tokens) for h in hits)
+
+        if not self._fts_db_path.is_file():
+            self.ensure_built()
+
+        and_expr = build_fts5_match_expression(safe_tokens, operator="AND")
+        if not and_expr:
+            return False
+
+        sql = "SELECT product_id FROM products_fts WHERE products_fts MATCH ? LIMIT ?"
+        fetch_cap = 200 if eligible_ids is not None else 1
+        with sqlite_session(self._fts_db_path, readonly=True) as conn:
+            rows = conn.execute(sql, (and_expr, fetch_cap)).fetchall()
+        if not rows:
+            return False
+        if eligible_ids is None:
+            return True
+        return any(r["product_id"] in eligible_ids for r in rows)
+
     def search_policies(
         self,
         normalized: NormalizedQuery,

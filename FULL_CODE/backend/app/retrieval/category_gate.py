@@ -55,7 +55,7 @@ _SUBCATEGORY_HEAD_NOUN_RULES: tuple[tuple[re.Pattern[str], tuple[str, ...], str]
     (re.compile(r"\b(?:kids\s+wear|shorts\s+set)\b"), ("Kids Wear",), "kids wear"),
     # Home & Kitchen
     (re.compile(r"\b(?:bedsheets?|chadars?)\b"), ("Bedsheets",), "bedsheet"),
-    (re.compile(r"\b(?:curtains?|pardas?)\b"), ("Curtains",), "curtain"),
+    (re.compile(r"\b(?:curtains?(?!\s+rods?)|pardas?)\b"), ("Curtains",), "curtain"),
     (re.compile(r"\b(?:cushion\s+covers?)\b"), ("Cushion Covers",), "cushion cover"),
     (re.compile(r"\b(?:dinner\s+sets?)\b"), ("Dinner Sets",), "dinner set"),
     (re.compile(r"\b(?:frying\s+pans?|fry\s+pans?|skillets?)\b"), ("Frying Pans",), "frying pan"),
@@ -90,7 +90,7 @@ _SUBCATEGORY_HEAD_NOUN_RULES: tuple[tuple[re.Pattern[str], tuple[str, ...], str]
     (re.compile(r"\b(?:hair\s+dryers?|blow\s+dryers?)\b"), ("Hair Dryers",), "hair dryer"),
     (re.compile(r"\b(?:hair\s+straighteners?|flat\s+irons?)\b"), ("Hair Straighteners",), "hair straightener"),
     # Sports & Fitness
-    (re.compile(r"\b(?:yoga\s+mats?|exercise\s+mats?|fitness\s+mats?|mats?)\b"), ("Yoga Mats",), "yoga mat"),
+    (re.compile(r"\b(?:yoga\s+mats?|exercise\s+mats?|fitness\s+mats?)\b|(?<!door\s)(?<!bath\s)(?<!welcome\s)(?<!table\s)(?<!place\s)(?<!dining\s)(?<!floor\s)(?<!mouse\s)\bmats?\b"), ("Yoga Mats",), "yoga mat"),
     (re.compile(r"\b(?:footballs?|soccer\s+balls?)\b"), ("Footballs",), "football"),
     (re.compile(r"\b(?:cricket\s+bats?|willow\s+bats?|bats?)\b"), ("Cricket Bats",), "cricket bat"),
     (re.compile(r"\b(?:badminton\s+rackets?|badminton\s+racquets?|rackets?|racquets?)\b"), ("Badminton Rackets",), "badminton racket"),
@@ -132,6 +132,24 @@ _GENERIC_HEADPHONE_RE = re.compile(
 _GENERIC_HEADPHONE_SUBS: tuple[str, ...] = (
     "Wireless Earbuds",
     "Wired Earphones",
+)
+_TOP_LEVEL_CATEGORY_SYNONYMS: tuple[tuple[re.Pattern[str], str, str], ...] = (
+    (re.compile(r"\b(?:toys?|games?)\b"), "Toys & Games", "toys"),
+    (re.compile(r"\b(?:stationery|office\s+supplies)\b"), "Stationery & Office", "stationery"),
+    (re.compile(r"\b(?:beauty|personal\s+care|skincare|grooming)\b"), "Beauty & Personal Care", "beauty"),
+    (re.compile(r"\b(?:sports|fitness|gym\s+equipment|gym\s+gear)\b"), "Sports & Fitness", "sports"),
+    (re.compile(r"\b(?:electronics?\s+accessories|tech\s+accessories)\b"), "Electronics Accessories", "electronics accessories"),
+    (re.compile(r"\b(?:small\s+appliances|home\s+appliances|kitchen\s+appliances)\b"), "Small Appliances", "small appliances"),
+    (re.compile(r"\b(?:home\s+(?:and|&)\s+kitchen|kitchenware|cookware)\b"), "Home & Kitchen", "home & kitchen"),
+    (re.compile(r"\b(?:apparel|clothing|clothes|garments?)\b"), "Apparel", "apparel"),
+    (re.compile(r"\bfootwear\b"), "Footwear", "footwear"),
+    (re.compile(r"\b(?:bags?\s+(?:and|&)\s+luggage|travel\s+luggage)\b"), "Bags & Luggage", "bags & luggage"),
+)
+_EXTRA_FUZZY_SINGULARS: tuple[str, ...] = (
+    "bottle", "earbud", "earphone", "speaker", "charger", "power bank", "keyboard",
+    "backpack", "handbag", "wallet", "suitcase", "shirt", "kurti", "kurta", "saree",
+    "jacket", "hoodie", "bedsheet", "curtain", "towel", "toaster", "blender", "kettle",
+    "trimmer", "sunscreen", "shampoo", "lotion", "puzzle", "dumbbell", "racket", "football",
 )
 _LAPTOP_CARRY_CONTEXT_RE = re.compile(
     r"\b(?:backpacks?|bags?|sleeves?|compartments?|pockets?|rucksacks?|folios?|covers?|cases?)\b",
@@ -261,6 +279,9 @@ class CategoryGate:
                 self._fuzzy_subcat_terms.append(("speaker", sc))
             elif low == "mixer grinders":
                 self._fuzzy_subcat_terms.append(("mixer", sc))
+            for singular in _EXTRA_FUZZY_SINGULARS:
+                if singular in low and (singular, sc) not in self._fuzzy_subcat_terms:
+                    self._fuzzy_subcat_terms.append((singular, sc))
 
     def evaluate(
         self,
@@ -323,8 +344,11 @@ class CategoryGate:
                 matched_subs.append("Irons")
                 matched_nouns.append("iron")
 
-        # RapidFuzz general spelling-variation fallback against the 91 catalogue sub-categories
-        if not matched_subs and not unsupported_hits:
+        if (
+            not matched_subs
+            and not unsupported_hits
+            and not re.search(r"\bcurtain\s+rods?\b", qtext)
+        ):
             entity_spans_low = {
                 e.matched_span.lower() for e in resolved_entities if e.entity_type in ("brand", "product_line", "product_id")
             }
@@ -342,7 +366,7 @@ class CategoryGate:
                         if abs(len(cand_span) - len(ref_term)) > 3:
                             continue
                         sim = float(fuzz.ratio(cand_span, ref_term))
-                        if sim >= 80.0:
+                        if sim >= 80.0 and (cand_span[0] == ref_term[0] or sim >= 90.0):
                             if best_sub is None or sim > best_score:
                                 if best_sub is not None and sc != best_sub:
                                     second_score = best_score
@@ -379,11 +403,21 @@ class CategoryGate:
             )
         )
 
-        # Also check explicit top-level category names if no sub-category matched
+        # Also check explicit top-level category names (& normalized -> 'and' OR stripped) and category stems
         if not matched_cats:
             for cat in self._lexicon.categories:
-                if cat.lower() in qtext:
+                cat_low = cat.lower()
+                cat_and = re.sub(r"\s+", " ", cat_low.replace("&", "and")).strip()
+                cat_no_amp = re.sub(r"\s+", " ", cat_low.replace("&", " ")).strip()
+                if cat_low in qtext or cat_and in qtext or cat_no_amp in qtext:
                     matched_cats.append(cat)
+                    matched_nouns.append(cat_low)
+        if not matched_cats and not matched_subs and not unsupported_hits:
+            for pat, cat_name, noun_lbl in _TOP_LEVEL_CATEGORY_SYNONYMS:
+                if cat_name in self._lexicon.categories and pat.search(qtext):
+                    if cat_name not in matched_cats:
+                        matched_cats.append(cat_name)
+                        matched_nouns.append(noun_lbl)
 
         if len(matched_subs) == 1:
             return CategoryGateSignal(

@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import type { CatalogueMode } from "@/api/types";
+
 export interface SavedSession {
   conversationId: string;
   sessionToken: string;
@@ -38,6 +40,12 @@ interface UIState {
   addCompareId: (id: string) => void;
   removeCompareId: (id: string) => void;
   clearCompareIds: () => void;
+
+  catalogueMode: CatalogueMode;
+  setCatalogueMode: (mode: CatalogueMode) => void;
+
+  adminToken: string | null;
+  setAdminToken: (token: string | null) => void;
 
   sessions: SavedSession[];
   activeConversationId: string | null;
@@ -77,6 +85,12 @@ export const useUIStore = create<UIState>()(
       removeCompareId: (id) =>
         set((s) => ({ compareIds: s.compareIds.filter((x) => x !== id) })),
       clearCompareIds: () => set({ compareIds: [] }),
+
+      catalogueMode: "official",
+      setCatalogueMode: (catalogueMode) => set({ catalogueMode }),
+
+      adminToken: null,
+      setAdminToken: (adminToken) => set({ adminToken }),
 
       sessions: [],
       activeConversationId: null,

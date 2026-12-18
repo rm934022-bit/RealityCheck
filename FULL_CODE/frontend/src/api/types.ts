@@ -187,6 +187,7 @@ export interface AssistantTurnResult {
   response_id?: string | null;
   recommended_product_ids?: string[];
   supporting_product_ids?: string[];
+  absent_product_term?: string | null;
   session_token: string | null;
   state: ConversationState;
   diagnostics: TurnDiagnostics;
@@ -454,4 +455,272 @@ export interface EvaluationFailuresResponse {
     expected_action: string;
     errors: string[];
   }>;
+}
+
+export type FeedbackSentiment = "positive" | "negative";
+export type FeedbackCategory =
+  | "missing_product"
+  | "incorrect_info"
+  | "irrelevant_recommendation"
+  | "incorrect_price"
+  | "incorrect_policy"
+  | "other";
+export type FeedbackStatus = "Pending" | "Under Review" | "Resolved" | "Rejected";
+
+export interface FeedbackCreatePayload {
+  conversation_id: string;
+  message_id: string;
+  question_id?: string | null;
+  user_query: string;
+  assistant_action: FinalAction;
+  assistant_answer_excerpt?: string;
+  reason_code?: string | null;
+  cited_product_ids?: string[];
+  cited_policy_sections?: string[];
+  sentiment: FeedbackSentiment;
+  category: FeedbackCategory;
+  requested_product_term?: string | null;
+  comment?: string | null;
+}
+
+export interface FeedbackRecord {
+  feedback_id: string;
+  conversation_id: string;
+  message_id: string;
+  question_id: string | null;
+  user_query: string;
+  assistant_action: FinalAction;
+  assistant_answer_excerpt: string;
+  reason_code: string | null;
+  cited_product_ids: string[];
+  cited_policy_sections: string[];
+  sentiment: FeedbackSentiment;
+  category: FeedbackCategory;
+  requested_product_term: string | null;
+  comment: string | null;
+  status: FeedbackStatus;
+  admin_notes: string | null;
+  reviewed_by: string | null;
+  created_at_utc: string;
+  updated_at_utc: string;
+}
+
+export interface FeedbackCreateResponse {
+  persisted: boolean;
+  feedback: FeedbackRecord;
+}
+
+export interface FeedbackSessionItem {
+  feedback_id: string;
+  message_id: string;
+  sentiment: FeedbackSentiment;
+  category: FeedbackCategory;
+  status: FeedbackStatus;
+  requested_product_term: string | null;
+  created_at_utc: string;
+}
+
+export interface FeedbackSessionListResponse {
+  conversation_id: string;
+  items: FeedbackSessionItem[];
+}
+
+export interface MissingProductFrequency {
+  requested_term: string;
+  request_count: number;
+  pending_count: number;
+  latest_requested_at_utc: string;
+}
+
+export interface FeedbackStatsSummary {
+  total_feedback: number;
+  positive_count: number;
+  negative_count: number;
+  missing_product_count: number;
+  incorrect_answer_count: number;
+  pending_count: number;
+  under_review_count: number;
+  resolved_count: number;
+  rejected_count: number;
+  top_missing_products: MissingProductFrequency[];
+}
+
+export interface FeedbackListResponse {
+  items: FeedbackRecord[];
+  total: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
+}
+
+export interface FeedbackAuditEntry {
+  audit_id: number;
+  feedback_id: string;
+  previous_status: FeedbackStatus;
+  new_status: FeedbackStatus;
+  admin_notes: string | null;
+  admin_username: string;
+  timestamp_utc: string;
+}
+
+export type CatalogueMode = "official" | "sandbox";
+export type SyncStateLiteral = "ready" | "syncing" | "failed" | "uninitialized";
+
+export interface CatalogueModeStatusResponse {
+  active_mode: CatalogueMode;
+  official_immutable: boolean;
+  official_checksum_ok: boolean;
+  official_product_count: number;
+  sandbox_initialized: boolean;
+  sandbox_product_count: number;
+  sandbox_revision: number;
+  sandbox_fingerprint: string;
+  sync_status: SyncStateLiteral;
+  last_sync_error: string | null;
+}
+
+export interface AdminSessionResponse {
+  authenticated: boolean;
+  configured: boolean;
+  username: string | null;
+  expires_at_utc: string | null;
+  session_token?: string | null;
+  sandbox_initialized: boolean;
+  sandbox_revision: number;
+  sync_status: SyncStateLiteral;
+}
+
+export interface SandboxSyncStatus {
+  status: SyncStateLiteral;
+  revision: number;
+  content_fingerprint: string;
+  product_count: number;
+  fts5_current: boolean;
+  faiss_current: boolean;
+  fts5_product_count: number;
+  faiss_vector_count: number;
+  last_synced_at_utc: string | null;
+  last_sync_duration_ms: number;
+  steps_completed: string[];
+  last_error: string | null;
+}
+
+export interface CategoryDistributionItem {
+  category: string;
+  total: number;
+  in_stock: number;
+  low_stock: number;
+  out_of_stock: number;
+}
+
+export interface AdminAuditEntry {
+  audit_id: number;
+  action:
+    | "CREATE"
+    | "UPDATE"
+    | "STOCK_UPDATE"
+    | "BULK_STOCK_UPDATE"
+    | "DELETE"
+    | "RESTORE"
+    | "INDEX_REBUILD"
+    | "SANDBOX_RESET";
+  product_id: string | null;
+  previous_value: Record<string, unknown> | null;
+  updated_value: Record<string, unknown> | null;
+  timestamp_utc: string;
+  admin_username: string;
+  dataset_revision: number;
+  content_fingerprint: string;
+  sync_status: SyncStateLiteral;
+  sync_error: string | null;
+  can_restore: boolean;
+  restored_from_audit_id: number | null;
+}
+
+export interface AdminDashboardStatsResponse {
+  total_products: number;
+  in_stock_count: number;
+  low_stock_count: number;
+  out_of_stock_count: number;
+  archived_count: number;
+  category_distribution: CategoryDistributionItem[];
+  recently_modified: AdminAuditEntry[];
+  recent_activity: AdminAuditEntry[];
+  index_sync: SandboxSyncStatus;
+  sandbox_revision: number;
+  sandbox_fingerprint: string;
+  official_checksum_ok: boolean;
+  official_product_count: number;
+  sandbox_conversations_count: number;
+}
+
+export interface AdminAttributeSchemaItem {
+  key: string;
+  value_types: string[];
+  observed_unit: string | null;
+  applicable_categories: string[];
+  applicable_sub_categories: string[];
+  sample_values: unknown[];
+  populated_count: number;
+}
+
+export interface AdminSchemaResponse {
+  categories: string[];
+  sub_categories_by_category: Record<string, string[]>;
+  brands: string[];
+  stock_statuses: string[];
+  attributes: AdminAttributeSchemaItem[];
+}
+
+export interface AdminProductCreatePayload {
+  product_id?: string | null;
+  title: string;
+  brand: string;
+  category: string;
+  sub_category: string;
+  description: string;
+  attributes: Record<string, unknown>;
+  price_inr: number;
+  mrp_inr: number;
+  stock_status: StockStatus;
+  rating?: number | null;
+  review_count?: number;
+}
+
+export interface AdminProductUpdatePayload {
+  title: string;
+  brand: string;
+  category: string;
+  sub_category: string;
+  description: string;
+  attributes: Record<string, unknown>;
+  price_inr: number;
+  mrp_inr: number;
+  stock_status: StockStatus;
+  rating?: number | null;
+  review_count: number;
+}
+
+export interface AdminProductMutationResponse {
+  product: ProductOut | null;
+  deleted_product_id: string | null;
+  updated_count: number;
+  audit_entry: AdminAuditEntry;
+  sync_status: SandboxSyncStatus;
+}
+
+export interface AdminAuditListResponse {
+  total: number;
+  limit: number;
+  offset: number;
+  items: AdminAuditEntry[];
+}
+
+export interface SandboxResetResponse {
+  reset_completed: boolean;
+  product_count: number;
+  sandbox_revision: number;
+  sandbox_fingerprint: string;
+  cleared_conversations: boolean;
+  sync_status: SandboxSyncStatus;
 }

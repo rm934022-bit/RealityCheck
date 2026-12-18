@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from rapidfuzz import fuzz
+
 from app.database.connection import sqlite_session
 from app.repositories.product_repository import ProductRepository, _row_to_product_out
 from app.retrieval.category_gate import CategoryGate
+from app.retrieval.subject_grounding import extract_subject_tokens
 from app.retrieval.constraints import ConstraintEvaluator, ConstraintExtractor
 from app.retrieval.contracts import (
     AmbiguitySummary,
@@ -61,6 +64,26 @@ class ProductRetrievalEngine:
             model_name=embedding_model_name,
         )
         self._fuser = WeightedRankFuser()
+        vocab: set[str] = set()
+        for title_low in self._lexicon.title_lower_to_ids:
+            vocab.update(w.strip("-_.") for w in title_low.split())
+        for sc in self._lexicon.sub_category_to_category:
+            vocab.update(w.strip("-_.") for w in sc.lower().split())
+        self._catalogue_vocab_words: frozenset[str] = frozenset(w for w in vocab if len(w) >= 5)
+
+    def _has_subject_catalogue_grounding(self, subject_tokens: list[str]) -> bool:
+        """Verify unrecognized subject nouns actually exist in SQLite FTS5 or close title/subcategory vocabulary."""
+        if not subject_tokens:
+            return True
+        if self._lexical_engine.has_conjunctive_product_match(subject_tokens):
+            return True
+        if len(subject_tokens) == 1 and len(subject_tokens[0]) >= 6:
+            tok = subject_tokens[0]
+            return any(
+                abs(len(tok) - len(vw)) <= 2 and tok[0] == vw[0] and fuzz.ratio(tok, vw) >= 86.0
+                for vw in self._catalogue_vocab_words
+            )
+        return False
 
     @property
     def lexicon(self) -> CatalogueLexicon:
@@ -163,12 +186,29 @@ class ProductRetrievalEngine:
         eligible_set: set[str] | None = None
         eligible_list: list[str] = []
 
-        # When CategoryGate detects an explicit out-of-catalogue domain (with no caller override constraints),
-        # enforce category gating in hybrid_constrained mode so incidental numbers/colours do not match unrelated SKUs.
+        has_taxonomy_or_id_constraint = bool(
+            active_constraints.exact_product_id
+            or active_constraints.exact_title
+            or active_constraints.category
+            or active_constraints.sub_category
+            or active_constraints.sub_categories
+            or active_constraints.brand
+            or active_constraints.product_line
+        )
         if (
             request.mode == "hybrid_constrained"
             and cat_gate.status == "unsupported_type"
-            and request.constraints is None
+            and not has_taxonomy_or_id_constraint
+        ):
+            eligible_set = set()
+            eligible_list = []
+        elif (
+            request.mode == "hybrid_constrained"
+            and cat_gate.status == "insufficient_evidence"
+            and not has_taxonomy_or_id_constraint
+            and not any(e.entity_type in ("product_id", "brand", "product_line", "category", "sub_category") for e in resolved_entities)
+            and (subj_toks := extract_subject_tokens(norm.content_tokens, resolved_entities, cat_gate))
+            and not self._has_subject_catalogue_grounding(subj_toks)
         ):
             eligible_set = set()
             eligible_list = []

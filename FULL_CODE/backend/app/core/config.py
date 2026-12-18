@@ -48,7 +48,23 @@ class Settings(BaseSettings):
     data_dir: Path = Field(default=FULL_CODE_DIR / "data")
     db_path: Path = Field(default=FULL_CODE_DIR / "storage" / "realitycheck.db")
     conversations_db_path: Path = Field(default=FULL_CODE_DIR / "storage" / "conversations.db")
+    feedback_db_path: Path = Field(default=FULL_CODE_DIR / "storage" / "feedback.db")
     indexes_dir: Path = Field(default=FULL_CODE_DIR / "storage" / "indexes")
+    sandbox_dir: Path = Field(default=FULL_CODE_DIR / "storage" / "sandbox")
+    sandbox_db_path: Path = Field(default=FULL_CODE_DIR / "storage" / "sandbox" / "sandbox_catalogue.db")
+    sandbox_conversations_db_path: Path = Field(
+        default=FULL_CODE_DIR / "storage" / "sandbox" / "conversations.db"
+    )
+    sandbox_indexes_dir: Path = Field(default=FULL_CODE_DIR / "storage" / "sandbox" / "indexes")
+    sandbox_admin_db_path: Path = Field(default=FULL_CODE_DIR / "storage" / "sandbox" / "admin_state.db")
+    admin_credentials_path: Path = Field(
+        default=FULL_CODE_DIR / "storage" / "sandbox" / ".admin_credentials.json"
+    )
+    admin_username: str = "admin"
+    admin_password_hash: str | None = None
+    admin_password: str | None = None
+    admin_session_secret: str | None = None
+    admin_session_ttl_hours: int = Field(default=8, ge=1, le=72)
     models_dir: Path = Field(default=FULL_CODE_DIR / "models")
     reports_dir: Path = Field(default=FULL_CODE_DIR / "evaluation" / "reports")
     embedding_model_name: str = "all-MiniLM-L6-v2"
@@ -70,7 +86,14 @@ class Settings(BaseSettings):
         "data_dir",
         "db_path",
         "conversations_db_path",
+        "feedback_db_path",
         "indexes_dir",
+        "sandbox_dir",
+        "sandbox_db_path",
+        "sandbox_conversations_db_path",
+        "sandbox_indexes_dir",
+        "sandbox_admin_db_path",
+        "admin_credentials_path",
         "models_dir",
         "reports_dir",
         mode="before",
